@@ -1,0 +1,188 @@
+/*
+| > Autor dos Comentários: Luís Gustavo Mendonça Paiva - FTT
+| > Data dos Comentários: 25/08/2025
+|
+|                       =========================================================
+|                       ||             LOGIN - PÁGINA DE LOGIN                 ||
+|                       =========================================================
+|
+| 1. O QUE É ESSE ARQUIVO?
+| > R.: Esse arquivo é o componente de página React que representa a tela de login.
+|
+| 
+| 2. PARA QUE SERVE ESSE ARQUIVO?
+| > R.: Esse arquivo serve para autenticar usuários recebendo o e-mail e senha, fazendo requisição para o backend, redirecionando o usuário para a dashboard se o login for bem-sucedido e exibe mensagem de erro se o login falhar.
+|
+|                       =========================================================
+|                       ||      IMPORTAÇÕES DE BIBLIOTECAS E COMPONENTES       ||
+|                       =========================================================
+*/
+
+// >> INSTRUÇÃO DA DIRETIVA ESPECIAL "use client" <<
+'use client'
+// | O Next.js 13+ usa por padrão Server Components, que são renderizados no servidor. 
+// | Sendo assim, é necessário o uso do comando "use client", o qual transforma o arquivo em um Client Component (que é renderizado no navegador do usuário).
+// | Isso permite o uso de hooks de estado/efeito, de APIs e a manipulação de estados e eventos do usuário.
+
+
+// >> IMPORTAÇÃO DE BIBLIOTECAS E COMPONENTES <<
+import React, { useState } from 'react';
+import { 
+  TextField, 
+  Button, 
+  Link, 
+  Box, 
+  Container, 
+  Paper, 
+  Typography
+} from '@mui/material';
+import axios from 'axios';
+
+
+function LoginPage() {
+  const [email, setEmail] = useState(""); // Estado que armazena o e-mail digitado
+  const [password, setPassword] = useState(""); // Estado que armazena a senha digitada
+
+  // Trata o envio do formulário de login: envia e-mail e senha para o backend, verifica a resposta e redireciona o usuário para a dashboard se o login for bem-sucedido, ou mostra uma mensagem de erro se falhar.
+  const fetchResults = async (e: React.FormEvent) => {
+    e.preventDefault(); // Previne o comportamento padrão do formulário (recarregar a página)
+    try {
+      const response = await axios.post("http://localhost:3001/login", { email, password }, { headers: { "Content-Type": "application/json" } });
+      
+      if (response.status === 200) {
+        console.log("Login bem-sucedido:", response.data);
+  
+        const data = response.data;
+  
+        if (!data.token) {
+          throw new Error("Erro ao pegar o token de acesso do backend");
+        }
+  
+        localStorage.setItem("access_token", data.token);
+      }
+    } catch (err) {
+      console.error("Erro no login:", err);
+      alert("Erro no login. Verifique suas credenciais.");
+    }
+  };
+
+  // Estrutura visual da página de login: define containers, cores de fundo, centralização e painel principal onde todos os elementos do formulário serão exibidos.
+  return (
+    <Box 
+      sx={{ 
+        width: '100%', 
+        height: '100vh', 
+        bgcolor: '#1a2852', 
+        display: 'flex', 
+        justifyContent: 'center', 
+        alignItems: 'center',
+      }}
+    >
+      <Container maxWidth="xs">
+        <Paper 
+          elevation={3} 
+          sx={{ 
+            padding: 4, 
+            borderRadius: 2,
+            bgcolor: 'white',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+          }}
+        >
+          <Box sx={{ mb: 4, textAlign: 'center' }}>
+          </Box>
+
+          <Box 
+            component="form" 
+            sx={{ 
+              width: '100%',
+              display: 'flex', 
+              flexDirection: 'column', 
+              gap: 2
+            }}
+            onSubmit={fetchResults} 
+          >
+            <Box>
+              <Typography variant="body2" sx={{ mb: 1, fontWeight: 500 }}>
+                Identificação do docente *
+              </Typography>
+              
+              <TextField // Inputs para e-mail e senha conectados aos estados, permitindo que o usuário digite as informações do login.
+                required
+                fullWidth
+                id="email"
+                variant="outlined"
+                size="small"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="testinho@gmail.com"
+                sx={{ 
+                  '& .MuiOutlinedInput-root': {
+                    borderRadius: 1,
+                  }
+                }}
+              />
+            </Box>
+            
+            <Box>
+              <Typography variant="body2" sx={{ mb: 1, fontWeight: 500 }}>
+                Senha *
+              </Typography>
+              <TextField
+                required
+                fullWidth
+                id="password"
+                type="password"
+                variant="outlined"
+                size="small"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                sx={{ 
+                  '& .MuiOutlinedInput-root': {
+                    borderRadius: 1,
+                  }
+                }}
+              />
+            </Box>
+
+              
+            <Link // Link visual para recuperar a senha caso o usuário tenha esquecido; atualmente apenas exibido sem funcionalidade real.
+              href="#" 
+              underline="hover" 
+              sx={{ 
+                color: '#1976d2', 
+                alignSelf: 'flex-start',
+                fontSize: '0.875rem',
+                mt: 1
+              }}
+            >
+              Esqueceu a senha?
+            </Link>
+            
+            <Button  // Botão “ACESSAR” que envia o formulário estilizado e com comportamento de hover, responsável por acionar a função de login.
+              variant="contained" 
+              size="medium"
+              type="submit" 
+              sx={{ 
+                mt: 3,
+                bgcolor: '#1a2852',
+                '&:hover': {
+                  bgcolor: '#141e3d',
+                },
+                width: '100%',
+                borderRadius: 1,
+                py: 1,
+                textTransform: 'uppercase'
+              }}
+            >
+              ACESSAR
+            </Button>
+          </Box>
+        </Paper>
+      </Container>
+    </Box>
+  );
+}
+
+export default LoginPage;
