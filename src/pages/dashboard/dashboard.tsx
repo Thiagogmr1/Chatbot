@@ -140,7 +140,6 @@ export default function Dashboard() {
     }
 
     // 2. Move a pergunta para "em atendimento"
-    if (!pergunta) return;
 
     setPendentes((prev) => prev.filter((p) => p.id !== id));
     setEmAtendimento((prev) => [
