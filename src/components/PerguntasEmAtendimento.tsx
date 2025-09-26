@@ -35,7 +35,7 @@ export default function PerguntasEmAtendimento({
 
   return (
     <Box className="mt-2 ml-[29px] p-[1%] w-full rounded-md drop-shadow-md">
-      {perguntas.length === 0 ? (
+      {perguntasFiltradas.length === 0 ? (
         <Typography
           sx={{ ml: "1px", mt: 0.5 }}
           className="text-sm text-gray-500"
