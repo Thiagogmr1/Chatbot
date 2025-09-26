@@ -1,4 +1,4 @@
-// src/app/components/MensagemAluno/DetalhesDoAluno.tsx
+// src/components/DetalhesDoAluno.tsx
 import React from "react";
 import type { Aluno } from "../types/legacy";
 
