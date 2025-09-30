@@ -13,7 +13,7 @@ import Message from "components/CaixaDeMensagem";
 import DetalhesAluno from "components/DetalhesDoAluno";
 import type { Aluno, Pergunta } from "types/legacy";
 import PerguntasEmAtendimento from "components/PerguntasEmAtendimento";
-import { filtrarAlunos } from "utils/filtroAlunos";
+import  filtrarAlunos  from "../../utils/filtroAlunos";
 
 export default function Dashboard() {
   const menuItems = [
@@ -195,7 +195,6 @@ export default function Dashboard() {
 
   return (
     <>
-      {/* <NavBar /> */}
 
       <Box className="flex flex-row">
         {/* COLUNA ESQUERDA */}

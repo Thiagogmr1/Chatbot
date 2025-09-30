@@ -29,7 +29,7 @@ export function removerAcentos(str: string): string { // Função para remover a
   return str.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); // Normaliza a string e remove os caracteres de acentuação
 }
 
-export function filtrarAlunos(alunos: Aluno[], busca: string): Aluno[] {
+export default function FiltrarAlunos(alunos: Aluno[], busca: string): Aluno[] {
   const buscaLimpa = removerAcentos(busca.trim().toLowerCase()); // Remove acentuação, espaços extras e converte para minúsculas
 
   if (!buscaLimpa) return alunos; // Se a busca estiver vazia, retorna todos os alunos
@@ -47,4 +47,3 @@ export function filtrarAlunos(alunos: Aluno[], busca: string): Aluno[] {
   });
 }
 
-export default filtrarAlunos;
