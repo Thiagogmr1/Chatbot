@@ -1,0 +1,173 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* Escala de Cinza */
+  --gray-100: #fcfcff;
+  --gray-200: #f3f4f6;
+  --gray-300: #d7d7d9;
+  --gray-400: #bdbebf;
+  --gray-500: #a4a4a6;
+  --gray-600: #8b8b8c;
+  --gray-700: #727273;
+  --gray-800: #585859;
+  --gray-900: #3f3f40;
+  --gray-1000: #262626;
+  --gray-1100: #0d0d0d;
+
+  /* Cores Primárias */
+  --primary: #102553;
+  --primary-light: #2B288F;
+  --primary-dark: #123F64;
+
+  /* Cores Secundárias */
+  --secondary: #126443;
+  --secondary-light: #198F5F;
+  --secondary-dark: #0E4A34;
+
+  /* Cores Terciárias */
+  --tertiary: #193F8F;
+  --tertiary-light: #2B5AB4;
+  --tertiary-dark: #142C6D;
+
+  /* Cores de Destaque */
+  --accent: #198F5F;
+  --accent-light: #1FBF7A;
+  --accent-dark: #0F6E46;
+
+  --highlight: #2B288F;
+  --highlight-light: #3F3DB2;
+  --highlight-dark: #1E1C6D;
+
+  /* Estados */
+  --error: #f6222e;
+  --error-light: #ffd9d9;
+  --error-dark: #ba000d;
+  
+  --warning: #e18e2a;
+  --warning-light: #ffefc7;
+  --warning-dark: #b26a12;
+  
+  --success: #2b8000;
+  --success-light: #b8e5a1;
+  --success-dark: #006913;
+
+  --info: #4eabe9;
+  --info-light: #cfd8ee;
+  --info-dark: #193580;
+
+  /* Outros tons */
+  --yellow-300: #ffc531;
+  --green-400: #189e67;
+  --green-accent-100: #189e670a;
+  --green-accent-300: #08d868;
+
+  /* Fundos */
+  --background: var(--gray-100);
+  --foreground: var(--gray-1000);
+  --navbar-bg: var(--primary);
+  --bg-contrast: #f6f6fc;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: var(--gray-200);
+    --foreground: var(--gray-100);
+
+    --primary: #102553;
+    --primary-light: #2B288F;
+    --primary-dark: #123F64;
+
+    --secondary: #0f4d37;
+    --secondary-light: #198f5f;
+    --secondary-dark: #0b3b2a;
+
+    --tertiary: #1a3b6b;
+    --tertiary-light: #2d5aa1;
+    --tertiary-dark: #142c4d;
+
+    --accent: #1b724b;
+    --accent-light: #22a36f;
+    --accent-dark: #135738;
+
+    --highlight: #232c6f;
+    --highlight-light: #3844a0;
+    --highlight-dark: #1a2151;
+  }
+}
+
+body {
+  color: var(--foreground);
+  background: var(--background);
+  font-family: 'Roboto', Arial, Helvetica, sans-serif;
+}
+
+/* Navbar */
+.navbar {
+  background-color: var(--navbar-bg);
+}
+
+/* Background Colors */
+.bg-primary { background-color: var(--primary); }
+.bg-primary-light { background-color: var(--primary-light); }
+.bg-primary-dark { background-color: var(--primary-dark); }
+
+.bg-secondary { background-color: var(--secondary); }
+.bg-secondary-light { background-color: var(--secondary-light); }
+.bg-secondary-dark { background-color: var(--secondary-dark); }
+
+.bg-tertiary { background-color: var(--tertiary); }
+.bg-tertiary-light { background-color: var(--tertiary-light); }
+.bg-tertiary-dark { background-color: var(--tertiary-dark); }
+
+.bg-accent { background-color: var(--accent); }
+.bg-accent-light { background-color: var(--accent-light); }
+.bg-accent-dark { background-color: var(--accent-dark); }
+
+.bg-highlight { background-color: var(--highlight); }
+.bg-highlight-light { background-color: var(--highlight-light); }
+.bg-highlight-dark { background-color: var(--highlight-dark); }
+
+/* Text Colors */
+.text-primary { color: var(--primary); }
+.text-primary-light { color: var(--primary-light); }
+.text-primary-dark { color: var(--primary-dark); }
+
+.text-secondary { color: var(--secondary); }
+.text-secondary-light { color: var(--secondary-light); }
+.text-secondary-dark { color: var(--secondary-dark); }
+
+.text-accent { color: var(--accent); }
+.text-accent-light { color: var(--accent-light); }
+.text-accent-dark { color: var(--accent-dark); }
+
+/* Utilitários */
+.c-pointer { cursor: pointer; }
+.text-center { text-align: center; }
+.text-left { text-align: left; }
+.text-right { text-align: right; }
+.text-truncate { 
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.o-hidden { overflow: hidden !important; }
+.h-300p { height: 300px; }
+.h-400p { height: 400px; }
+.transition { transition: 0.2s; }
+
+/* Layout */
+.container {
+  display: block;
+  margin-inline: auto;
+  width: min(960px, 100%);
+}
+
+/* Cards */
+.card {
+  width: 100%;
+  padding: 1rem;
+  border-radius: 1rem;
+  border: 1px solid var(--gray-300);
+}
