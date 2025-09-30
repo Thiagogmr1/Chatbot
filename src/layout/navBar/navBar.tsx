@@ -32,8 +32,7 @@ import React, { useState } from 'react';
 import { AppBar, Toolbar, IconButton, Stack, Button, Tooltip, Avatar, Box, Menu, MenuItem } from '@mui/material';
 
 // >> IMPORTAÇÃO DE COMPONENTES <<
-import Logo from './logo uni.svg';
-import Image from 'next/image';
+import Logo from '../../assets/Logo/logoUni.svg';
 
 /*
 |                       =========================================================
@@ -66,7 +65,7 @@ export default function NavBar() {
       <Toolbar className="bg-primary flex-row justify-between" sx={{ minHeight: '59px !important' }}>
       <Box display="flex" alignItems="center">
         <IconButton size="large" edge="start" color="inherit" aria-label="logo">
-        <Image alt='Logo uni' src={Logo} width={200}/>
+        <img alt="Logo uni" src={Logo} width={200} />
         </IconButton>
       </Box>
       <Stack direction="row" spacing={0} className="absolute left-1/2 -translate-x-1/2 flex items-center h-full">
