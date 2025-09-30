@@ -1,9 +1,11 @@
 'use client'
 
 import React, { useState } from 'react';
-import { AppBar, Toolbar, IconButton, Button, Tooltip, Avatar, Box, Menu, MenuItem,
+import { IconButton, Button, Box, Menu, MenuItem,
 Card, Modal, Typography, TextField, FormControl, InputLabel, ToggleButton, ListItemIcon, Select, } from '@mui/material';
 import type { SelectChangeEvent } from '@mui/material/Select';
+
+import style from './cadastro.module.css';
    
 import AddIcon from '@mui/icons-material/Add';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
@@ -73,20 +75,8 @@ export default function Register() {
   ];
 
   // Estados para menus
-  const [avatarMenuAnchorEl, setAvatarMenuAnchorEl] = useState<HTMLElement | null>(null);
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
   const openUser = Boolean(anchorEl);
-
-  // Funções para menu do avatar
-  const openAvatarMenu = (event: React.MouseEvent<HTMLElement>) => {
-    setAvatarMenuAnchorEl(event.currentTarget);
-  };
-
-  const closeAvatarMenu = () => {
-    setAvatarMenuAnchorEl(null);
-  };
-
-  
 
   // Funções para menu de usuário
   const handleClick = (event: React.MouseEvent<HTMLElement>) => {
@@ -163,42 +153,12 @@ const handleSelect= (e: SelectChangeEvent<string>) => {
 
 
   return (
-    <Box>
+      <Box className="flex flex-row">
       {/* Navbar */}
-      <AppBar position="static" className="w-full">
-        <Toolbar className="bg-primary flex-row justify-between">
-          <Box>
-            <Tooltip title="Abrir Preferências">
-              <IconButton onClick={openAvatarMenu}>
-                <Avatar alt="Remy Sharp" src="/static/images/avatar/2.jpg" sx={{ width: 36, height: 36 }} />
-              </IconButton>
-            </Tooltip>
-            <Menu
-              sx={{mt:'45px'}}
-              id="avatar-menu"
-              anchorEl={avatarMenuAnchorEl}
-              anchorOrigin={{
-                vertical: 'bottom',
-                horizontal: 'right',
-              }}
-              keepMounted
-              transformOrigin={{
-                vertical: 'bottom',
-                horizontal: 'right',
-              }}
-              open={Boolean(avatarMenuAnchorEl)}
-              onClose={closeAvatarMenu}
-            >
-              <MenuItem onClick={closeAvatarMenu}>Perfil</MenuItem>
-              <MenuItem onClick={closeAvatarMenu}>Configurações</MenuItem>
-              <MenuItem onClick={closeAvatarMenu}>Sair</MenuItem>
-            </Menu>
-          </Box>
-        </Toolbar>
-      </AppBar>
+      {/* Implementar aqui */ }
 
       {/* Card de bem-vindo */}
-      <Card className="flex justify-between bg-[#ECECEC] w-[95%] p-[1%] mt-[1.5%] ml-[2%] rounded-md drop-shadow-md">
+      <Card className={style.cardBemVindo}>
         <Box>
           <h1 className="text-lg font-extrabold mb-[1%]">Bem-vindo(a) a Central de Cadastro!</h1>
           <p className="text-sm font-normal text-[#4B5563]">Aqui, você pode gerenciar todos os usuários do sistema, adicionando, removendo ou alterando seus níveis de acesso de forma rápida e segura.</p>
@@ -360,7 +320,7 @@ const handleSelect= (e: SelectChangeEvent<string>) => {
         </Button>
       </Card>
 
-      <Card className="flex justify-between bg-[#ECECEC] w-[95%] p-[1%] mt-[1.5%] mb-0 ml-[2%] rounded-md drop-shadow-md"> 
+      <Card className={style.cardUsuariosCadastrados}> 
         <div className='flex'>
           <h1 className="text-lg font-extrabold w-[40%] mr-5">Usuários cadastrados</h1>
           <div className="flex items-center justify-center bg-primary text-white text-lg h-7 w-7 ml-[10%] mt-[2%] p-[10%] rounded-md">1</div>
