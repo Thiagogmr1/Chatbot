@@ -200,9 +200,9 @@ export default function Dashboard() {
         {/* COLUNA ESQUERDA */}
         <Box className="flex flex-col h-full w-1/2">
           <Card className="w-full p-[1%] mt-[81px] ml-[29px] rounded-md drop-shadow-md">
-            <h1 className="text-lg font-extrabold mb-[1%] ml-[10px]">
+            <p className="text-lg font-extrabold mb-[1%] ml-[10px]">
               Bem vindo(a) ao Dashboard!
-            </h1>
+            </p>
             <p className="text-sm font-normal text-[#4B5563] ml-[10px]">
               Aqui você encontra as perguntas pendentes e em atendimento, e pode
               acompanhar outras informações importantes.
@@ -210,9 +210,9 @@ export default function Dashboard() {
           </Card>
 
           <Card className="flex items-stretch w-full p-[1.1%] mt-[20px] ml-[29px] rounded-md drop-shadow-md">
-            <h1 className="text-lg font-bold ml-[10px] mb-1 mt-1">
+            <p className="text-lg font-bold ml-[10px] mb-1 mt-1">
               Perguntas Pendentes
-            </h1>
+            </p>
             <div className="flex items-center justify-center bg-primary text-white h-7 w-7 ml-[2%] mb-1 mt-1 rounded-md">
               {pendentes.length}
             </div>
@@ -241,9 +241,9 @@ export default function Dashboard() {
             setExpandedAtendimento={setExpandedAtendimento}
           />
           <Card className="flex items-stretch w-full p-[1.1%] mt-[20px] ml-[29px] rounded-md drop-shadow-md">
-            <h1 className="text-lg font-bold ml-[10px] mb-1 mt-1">
+            <p className="text-lg font-bold ml-[10px] mb-1 mt-1">
               Perguntas em Atendimento
-            </h1>
+            </p>
             <div className="flex items-center justify-center bg-primary text-white h-7 w-7 ml-[2%] mb-1 mt-1 rounded-md">
               {emAtendimento.length}
             </div>
@@ -278,7 +278,7 @@ export default function Dashboard() {
 
           <Card className="w-510 p-[1%] mt-[20px] ml-[60px] mr-[29px] rounded-md drop-shadow-md">
             <section className="flex border-b-4 border-white">
-              <h1 className="text-lg font-extrabold ml-4">Reuniões do dia</h1>
+              <p className="text-lg font-extrabold ml-4">Reuniões do dia</p>
               <div className="flex items-center justify-center bg-primary text-white mb-[1%] h-7 w-7 ml-[2%] rounded-md">
                 6
               </div>

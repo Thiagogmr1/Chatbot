@@ -194,6 +194,7 @@ const handleSelect= (e: SelectChangeEvent<string>) => {
               <MenuItem onClick={closeAvatarMenu}>Sair</MenuItem>
             </Menu>
           </Box>
+          
         </Toolbar>
       </AppBar>
 
