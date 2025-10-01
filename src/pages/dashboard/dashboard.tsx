@@ -8,6 +8,8 @@ import CheckBoxRoundedIcon from "@mui/icons-material/CheckBoxRounded";
 import DisabledByDefaultRoundedIcon from "@mui/icons-material/DisabledByDefaultRounded";
 import Swal from "sweetalert2";
 
+import styles from "./dashboard.module.css";
+
 // import NavBar from "../components/NavBar/page";
 import Message from "components/CaixaDeMensagem";
 import DetalhesAluno from "components/DetalhesDoAluno";
@@ -199,7 +201,7 @@ export default function Dashboard() {
       <Box className="flex flex-row">
         {/* COLUNA ESQUERDA */}
         <Box className="flex flex-col h-full w-1/2">
-          <Card className="w-full p-[1%] mt-[81px] ml-[29px] rounded-md drop-shadow-md">
+          <Card className={`${styles.cardBemVindoDashboard}`}>
             <p className="text-lg font-extrabold mb-[1%] ml-[10px]">
               Bem vindo(a) ao Dashboard!
             </p>
@@ -210,7 +212,7 @@ export default function Dashboard() {
           </Card>
 
           <Card className="flex items-stretch w-full p-[1.1%] mt-[20px] ml-[29px] rounded-md drop-shadow-md">
-            <p className="text-lg font-bold ml-[10px] mb-1 mt-1">
+            <p className="text-lg font-extrabold ml-[10px] mb-1 mt-1">
               Perguntas Pendentes
             </p>
             <div className="flex items-center justify-center bg-primary text-white h-7 w-7 ml-[2%] mb-1 mt-1 rounded-md">
@@ -241,7 +243,7 @@ export default function Dashboard() {
             setExpandedAtendimento={setExpandedAtendimento}
           />
           <Card className="flex items-stretch w-full p-[1.1%] mt-[20px] ml-[29px] rounded-md drop-shadow-md">
-            <p className="text-lg font-bold ml-[10px] mb-1 mt-1">
+            <p className="text-lg font-extrabold ml-[10px] mb-1 mt-1">
               Perguntas em Atendimento
             </p>
             <div className="flex items-center justify-center bg-primary text-white h-7 w-7 ml-[2%] mb-1 mt-1 rounded-md">
@@ -272,11 +274,11 @@ export default function Dashboard() {
 
         {/* COLUNA DIREITA */}
         <Box className="flex flex-col w-1/2">
-          <Card className="w-510 p-[1%] mt-[81px] ml-[60px] mr-[29px] rounded-md drop-shadow-md">
+          <Card className="w-95% p-[1%] mt-[81px] ml-[60px] mr-[29px] rounded-md drop-shadow-md">
             <DetalhesAluno aluno={alunoSelecionado} />
           </Card>
 
-          <Card className="w-510 p-[1%] mt-[20px] ml-[60px] mr-[29px] rounded-md drop-shadow-md">
+          <Card className="w-95% p-[1%] mt-[20px] ml-[60px] mr-[29px] rounded-md drop-shadow-md">
             <section className="flex border-b-4 border-white">
               <p className="text-lg font-extrabold ml-4">Reuniões do dia</p>
               <div className="flex items-center justify-center bg-primary text-white mb-[1%] h-7 w-7 ml-[2%] rounded-md">
