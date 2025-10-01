@@ -38,7 +38,7 @@ import {
 } from '@mui/material';
 import axios from 'axios';
 
-import Logo from '../../assets/Logo/logo.login.svg';
+import Logo from '../../assets/Logo/logoUni.png';
 
 function LoginPage() {
   const [email, setEmail] = useState(""); // Estado que armazena o e-mail digitado
@@ -105,7 +105,7 @@ function LoginPage() {
             onSubmit={fetchResults} 
           >
             <Box>
-              <img src={Logo} alt="Logo da Uni" />
+              <img src={Logo} alt="Logo da Uni" className="relative -top-5"/>
               <Typography variant="body2" sx={{ mb: 1, fontWeight: 500 }}>
                 Identificação do docente *
               </Typography>
