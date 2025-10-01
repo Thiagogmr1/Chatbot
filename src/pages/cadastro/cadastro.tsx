@@ -155,8 +155,7 @@ const handleSelect= (e: SelectChangeEvent<string>) => {
   return (
       <Box className="flex flex-row">
       {/* Navbar */}
-      {/* Implementar aqui */ }
-
+      
       {/* Card de bem-vindo */}
       <Card className={style.cardBemVindo}>
         <Box>

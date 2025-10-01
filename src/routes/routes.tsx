@@ -9,7 +9,7 @@ import {
 import Login from "../pages/login/login";
 import Register from "../pages/cadastro/cadastro";
 import Dashboard from "../pages/dashboard/dashboard";
-import MainLayout from "../layout/main/mainlayout";
+import MainLayout from "../layout/main/mainLayout";
 
 const AppRoutes = () => {
   return (
