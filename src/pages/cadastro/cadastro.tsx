@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { IconButton, Button, Box, Menu, MenuItem,
-Card, Modal, Typography, TextField, FormControl, InputLabel, ToggleButton, ListItemIcon, Select, } from '@mui/material';
+Card, Modal, Typography, TextField, FormControl, InputLabel, ToggleButton, ListItemIcon, Select, AppBar, Toolbar, Tooltip, Avatar } from '@mui/material';
 import type { SelectChangeEvent } from '@mui/material/Select';
 
 import style from './cadastro.module.css';
@@ -152,9 +152,51 @@ const handleSelect= (e: SelectChangeEvent<string>) => {
 };
 
 
+  const [avatarMenuAnchorEl, setAvatarMenuAnchorEl] = React.useState<null | HTMLElement>(null);
+
+  function openAvatarMenu(event: React.MouseEvent<HTMLButtonElement>): void {
+    setAvatarMenuAnchorEl(event.currentTarget);
+  }
+
+  function closeAvatarMenu(): void {
+    setAvatarMenuAnchorEl(null);
+  }
+
   return (
-      <Box className="flex flex-row">
-      {/* Navbar */}
+    <Box>
+    {/* Navbar */}
+    <AppBar position="static" className="w-full">
+      <Toolbar className="bg-primary flex-row justify-between">
+        <Box>
+          <Tooltip title="Abrir Preferências">
+            <IconButton onClick={openAvatarMenu}>
+              <Avatar alt="Remy Sharp" src="/static/images/avatar/2.jpg" sx={{ width: 36, height: 36 }} />
+            </IconButton>
+          </Tooltip>
+          <Menu
+            sx={{mt:'45px'}}
+            id="avatar-menu"
+            anchorEl={avatarMenuAnchorEl}
+            anchorOrigin={{
+              vertical: 'bottom',
+              horizontal: 'right',
+            }}
+            keepMounted
+            transformOrigin={{
+              vertical: 'bottom',
+              horizontal: 'right',
+            }}
+            open={Boolean(avatarMenuAnchorEl)}
+            onClose={closeAvatarMenu}
+          >
+            <MenuItem onClick={closeAvatarMenu}>Perfil</MenuItem>
+            <MenuItem onClick={closeAvatarMenu}>Configurações</MenuItem>
+            <MenuItem onClick={closeAvatarMenu}>Sair</MenuItem>
+          </Menu>
+        </Box>
+        
+      </Toolbar>
+    </AppBar>
       
       {/* Card de bem-vindo */}
       <Card className={style.cardBemVindo}>
