@@ -201,7 +201,7 @@ const handleSelect= (e: SelectChangeEvent<string>) => {
       {/* Card de bem-vindo */}
       <Card className={style.cardBemVindo}>
         <Box>
-          <h1 className="text-lg font-extrabold mb-[1%]">Bem-vindo(a) a Central de Cadastro!</h1>
+          <h1 className="text-lg font-extrabold mb-[1%]">Bem-vindo(a) à Central de Cadastro!</h1>
           <p className="text-sm font-normal text-[#4B5563]">Aqui, você pode gerenciar todos os usuários do sistema, adicionando, removendo ou alterando seus níveis de acesso de forma rápida e segura.</p>
         </Box>
         <Button color="inherit" className='bg-primary text-white'>
@@ -362,42 +362,50 @@ const handleSelect= (e: SelectChangeEvent<string>) => {
       </Card>
 
       <Card className={style.cardUsuariosCadastrados}> 
-        <div className='flex'>
-          <h1 className="text-lg font-extrabold w-[40%] mr-5">Usuários cadastrados</h1>
-          <div className="flex items-center justify-center bg-primary text-white text-lg h-7 w-7 ml-[10%] mt-[2%] p-[10%] rounded-md">1</div>
+        <div className='flex items-center'>
+          <h1 className="text-lg font-extrabold w-[40%] mr-5 whitespace-nowrap flex-1">Usuários cadastrados</h1>
+          <div className="flex items-center justify-center bg-primary text-white h-7 w-7 ml-[2%] mb-1 mt-1 rounded-md">1</div>
         </div>
 
         <input type="search" placeholder="Buscar" className="w-[40%] ml-[25%] bg-gray-100 p-2 border border-gray-200 rounded-lg text-sm" />
       </Card>
 
-      <TableContainer component={Paper}>
-        <Table sx={{ minWidth: 650 }} aria-label="simple table" className='ml-[4%] w-[95%]'>
-          <TableHead>
-            <TableRow>
-              <TableCell>Nome</TableCell>
-              <TableCell align="center">Cargo Universitário</TableCell>
-              <TableCell align="center">E-mail</TableCell>
-              <TableCell align="center">Curso</TableCell>
-              <TableCell align="center">Nº de telefone</TableCell>
-              <TableCell align="center">Matrícula</TableCell>
-              <TableCell align="center">Situação</TableCell>
-              <TableCell align="center">Ações</TableCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {rows.map((row) => (
-              <TableRow
-                key={row.name}
-                sx={{ '&:last-child td, &:last-child th': { border: 0 } }}
-              >
-                <TableCell component="th" scope="row">{row.name}</TableCell>
-                <TableCell align="center">{row.role}</TableCell>
-                <TableCell align="center">{row.email}</TableCell>
-                <TableCell align="center">{row.course}</TableCell>
-                <TableCell align="center">{row.phone}</TableCell>
-                <TableCell align="center">{row.ra}</TableCell>
-                <TableCell align="center">{row.situation}</TableCell>
-                <TableCell align="center">
+      <Box sx={{ width: '100%', overflowX: 'auto' }} className="mt-4">
+        <TableContainer component={Paper}>
+          <Table aria-label="simple table" className="w-full">
+            <TableHead>
+              <TableRow>
+                <TableCell>Nome</TableCell>
+                <TableCell align="center">Cargo Universitário</TableCell>
+                <TableCell align="center">E-mail</TableCell>
+                <TableCell align="center">Curso</TableCell>
+                <TableCell align="center">Nº de telefone</TableCell>
+                <TableCell align="center">Matrícula</TableCell>
+                <TableCell align="center">Situação</TableCell>
+                <TableCell align="center">Ações</TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {rows.map((row) => (
+                <TableRow key={row.name}>
+                  <TableCell component="th" scope="row">{row.name}</TableCell>
+                  <TableCell align="center">{row.role}</TableCell>
+                  <TableCell
+                    align="center"
+                    sx={{ maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+                  >
+                    {row.email}
+                  </TableCell>
+                  <TableCell
+                    align="center"
+                    sx={{ maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+                  >
+                    {row.course}
+                  </TableCell>
+                  <TableCell align="center">{row.phone}</TableCell>
+                  <TableCell align="center">{row.ra}</TableCell>
+                  <TableCell align="center">{row.situation}</TableCell>
+                  <TableCell align="center">
                   <IconButton
                     id="user-menu-button"
                     aria-controls={openUser ? 'user-menu' : undefined}
@@ -438,10 +446,12 @@ const handleSelect= (e: SelectChangeEvent<string>) => {
                   </Menu>
                 </TableCell>
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </TableContainer>
+              ))}
+            </TableBody>
+          </Table>
+        </TableContainer>
+      </Box>
+
 
       {/* Modal de Edição */}
 

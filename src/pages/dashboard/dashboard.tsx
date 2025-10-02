@@ -201,18 +201,17 @@ export default function Dashboard() {
       <Box className="flex flex-row">
         {/* COLUNA ESQUERDA */}
         <Box className="flex flex-col h-full w-1/2">
-          <Card className={`${styles.cardBemVindoDashboard}`}>
+          <Card className={styles.cardBemVindoDashboard}>
             <p className="text-lg font-extrabold mb-[1%] ml-[10px]">
               Bem vindo(a) ao Dashboard!
             </p>
             <p className="text-sm font-normal text-[#4B5563] ml-[10px]">
-              Aqui você encontra as perguntas pendentes e em atendimento, e pode
-              acompanhar outras informações importantes.
+              Aqui você encontra as perguntas pendentes e em atendimento, e pode acompanhar outras informações importantes.
             </p>
           </Card>
 
-          <Card className="flex items-stretch w-full p-[1.1%] mt-[20px] ml-[29px] rounded-md drop-shadow-md">
-            <p className="text-lg font-extrabold ml-[10px] mb-1 mt-1">
+          <Card className={styles.cardPerguntasPendentes}>
+            <p className="text-lg font-extrabold ml-[10px] mb-1 mt-1 whitespace-nowrap">
               Perguntas Pendentes
             </p>
             <div className="flex items-center justify-center bg-primary text-white h-7 w-7 ml-[2%] mb-1 mt-1 rounded-md">
@@ -243,7 +242,7 @@ export default function Dashboard() {
             setExpandedAtendimento={setExpandedAtendimento}
           />
           <Card className="flex items-stretch w-full p-[1.1%] mt-[20px] ml-[29px] rounded-md drop-shadow-md">
-            <p className="text-lg font-extrabold ml-[10px] mb-1 mt-1">
+            <p className="text-lg font-extrabold ml-[10px] mb-1 mt-1 whitespace-nowrap">
               Perguntas em Atendimento
             </p>
             <div className="flex items-center justify-center bg-primary text-white h-7 w-7 ml-[2%] mb-1 mt-1 rounded-md">
