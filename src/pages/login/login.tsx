@@ -37,12 +37,13 @@ import {
   Typography
 } from '@mui/material';
 import axios from 'axios';
-
+import { useNavigate } from "react-router-dom";
 import Logo from '../../assets/Logo/logo.login.svg';
 
 function LoginPage() {
   const [email, setEmail] = useState(""); // Estado que armazena o e-mail digitado
   const [password, setPassword] = useState(""); // Estado que armazena a senha digitada
+  const navigate = useNavigate(); // Hook do React Router para navegação programática
 
   // Trata o envio do formulário de login: envia e-mail e senha para o backend, verifica a resposta e redireciona o usuário para a dashboard se o login for bem-sucedido, ou mostra uma mensagem de erro se falhar.
   const fetchResults = async (e: React.FormEvent) => {
@@ -60,6 +61,9 @@ function LoginPage() {
         }
   
         localStorage.setItem("access_token", data.token);
+
+        // Redireciona para a dashboard após o login bem-sucedido
+        navigate("/dashboard");
       }
     } catch (err) {
       console.error("Erro no login:", err);
