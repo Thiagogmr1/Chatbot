@@ -10,6 +10,7 @@ import Login from "../pages/login/login";
 import Register from "../pages/cadastro/cadastro";
 import Dashboard from "../pages/dashboard/dashboard";
 import MainLayout from "../layout/main/mainLayout";
+import ProtectedRoute from "./ProtectedRoute";
 
 const AppRoutes = () => {
   return (
@@ -22,12 +23,12 @@ const AppRoutes = () => {
         <Route path="/login" element={<Login />} />
 
         {/* Página de registro */}
-        <Route path="/register" element={<Register />} />
+        <Route path="/register" element={<ProtectedRoute allowedRoles={['ADMIN']} > <Register /> </ProtectedRoute>} />
 
         <Route element={<MainLayout />}>
 
-          {/* Rotas privadas */}
-          <Route path="/dashboard" element={<Dashboard />} />
+          {/* Página do dashboard */}
+          <Route path="/dashboard" element={<ProtectedRoute allowedRoles={['ADMIN', 'SUPERVISOR', 'COORDINATOR']} > <Dashboard /> </ProtectedRoute>} />
 
         </Route>
       </Routes>

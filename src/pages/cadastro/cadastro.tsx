@@ -73,6 +73,8 @@ export default function Cadastro() {
     ),
   ];
 
+  const [users, setUsers] = useState<FormDataType[]>([]); // Estado para armazenar os usuários cadastrados
+
   // Funções de manipulação
   const handleClick = (event: React.MouseEvent<HTMLElement>) => setAnchorEl(event.currentTarget);
   const handleCloseUser = () => setAnchorEl(null);
@@ -94,23 +96,52 @@ export default function Cadastro() {
 
   const handleSubmitCadastrar = async (e: React.FormEvent) => {
     e.preventDefault();
-
+  
     if (formData.password !== formData.confirmPassword) {
       alert('As senhas não coincidem!');
       return;
     }
-
+  
     try {
-      const response = await axios.post('http://localhost:5002/register', formData, {
-        headers: { 'Content-Type': 'application/json' },
-      });
+      const token = localStorage.getItem('token') || '';
+      
+      // Envia para o backend
+      const response = await axios.post(
+        'http://localhost:3001/register',
+        formData,
+        {
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`,
+          },
+        }
+      );
+      
+  
       console.log('Usuário cadastrado:', response.data);
+  
+      // Adiciona na tabela
+      setUsers(prevUsers => [...prevUsers, formData]);
+  
+      // Fecha o modal
       setOpenCadastrar(false);
+  
+      // Reset do formulário (opcional)
+      setFormData({
+        name: '',
+        email: '',
+        password: '',
+        confirmPassword: '',
+        role: '',
+        course: '',
+        phone: '',
+        ra: '',
+      });
     } catch (err) {
       console.error('Erro no cadastro:', err);
       alert('Erro ao cadastrar usuário. Verifique o console.');
     }
-  };
+  };  
 
   const handleSubmitEditar = (e: React.FormEvent) => {
     e.preventDefault();

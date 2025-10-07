@@ -73,9 +73,9 @@ export default function ModalCadastrarUsuario({
               onChange={onSelect}
               label="Perfil"
             >
-              <MenuItem value={'Coordenador(a) Geral'}>Coordenador(a) Geral</MenuItem>
-              <MenuItem value={'Coordenador(a) Pedagógico'}>Coordenador(a) Pedagógico</MenuItem>
-              <MenuItem value={'Aluno'}>Aluno(a)</MenuItem>
+            <MenuItem value="COORDINATOR">Coordenador(a) Geral</MenuItem>
+            <MenuItem value="SUPERVISOR">Coordenador(a) Pedagógico</MenuItem>
+            <MenuItem value="STUDENT">Aluno(a)</MenuItem>
             </Select>
           </FormControl>
 
@@ -105,11 +105,11 @@ export default function ModalCadastrarUsuario({
             required
             fullWidth
             name='phone'
-            type="tel"
+            type="text"
             size="small"
             onChange={onChange}
             value={formData.phone}
-            placeholder='Telefone*'
+            placeholder="Telefone*"
           />
 
           <TextField
@@ -122,27 +122,34 @@ export default function ModalCadastrarUsuario({
             placeholder='Curso*'
           />
 
-          <TextField
-            required
-            fullWidth
-            name='password'
-            type="password"
-            size="small"
-            onChange={onChange}
-            value={formData.password}
-            placeholder='Senha*'
-          />
+          {/* Condicional: os campos de "Senha" e de "Confirmar Senha" só aparecem caso o perfil do usuário seja diferente de "Aluno".*/}
+          {formData.role !== 'STUDENT' && (
+            <>
+              <TextField
+                required
+                fullWidth
+                name="password"
+                type="password"
+                size="small"
+                onChange={onChange}
+                value={formData.password}
+                placeholder="Senha*"
+                className="w-full mb-2"
+              />
 
-          <TextField
-            required
-            fullWidth
-            name='confirmPassword'
-            type="password"
-            size="small"
-            onChange={onChange}
-            value={formData.confirmPassword}
-            placeholder='Confirmação de senha*'
-          />
+              <TextField
+                required
+                fullWidth
+                name="confirmPassword"
+                type="password"
+                size="small"
+                onChange={onChange}
+                value={formData.confirmPassword}
+                placeholder="Confirmação de senha*"
+                className="w-full mb-2"
+              />
+            </>
+          )}
 
           <Button
             className="bg-primary w-full h-12"
@@ -152,6 +159,29 @@ export default function ModalCadastrarUsuario({
               fontWeight: 'medium',
             }}
             type="submit"
+            
+            // Manter o botão desabilitado enquanto os campos obrigatórios não estiverem preenchidos
+            disabled={
+              !formData.name ||
+              !formData.email ||
+              !formData.role ||
+              !formData.course ||
+              !formData.phone ||
+              !formData.ra ||
+              (formData.role !== 'STUDENT' && (!formData.password || !formData.confirmPassword))
+            }
+            // Deixar o botão semi-transparente enquanto os campos obrigatórios não estiverem preenchidos
+            sx={{
+              opacity: !formData.name ||
+                !formData.email ||
+                !formData.role ||
+                !formData.course ||
+                !formData.phone ||
+                !formData.ra ||
+                (formData.role !== 'STUDENT' && (!formData.password || !formData.confirmPassword))
+                ? 0.5 : 1
+            }}
+
           >
             Cadastrar
           </Button>

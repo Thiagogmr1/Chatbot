@@ -52,9 +52,11 @@ function LoginPage() {
       const response = await axios.post("http://localhost:3001/login", { email, password }, { headers: { "Content-Type": "application/json" } });
       
       if (response.status === 200) {
-        console.log("Login bem-sucedido:", response.data);
-  
         const data = response.data;
+
+        console.log("Login bem-sucedido:", response.data);
+        console.log("Role recebida do backend:", data.user.role);
+        console.log(response.data.user);
   
         if (!data.token) {
           throw new Error("Erro ao pegar o token de acesso do backend");
@@ -62,8 +64,14 @@ function LoginPage() {
   
         localStorage.setItem("access_token", data.token);
 
-        // Redireciona para a dashboard após o login bem-sucedido
-        navigate("/dashboard");
+        const userRole = data.user.role;
+
+        // Redirecionamento baseado na role
+        if (userRole === "ADMIN") {
+          navigate("/register");
+        } else {
+          navigate("/dashboard");
+        }
       }
     } catch (err) {
       console.error("Erro no login:", err);
