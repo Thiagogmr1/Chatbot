@@ -26,8 +26,9 @@ function createData(
   role: string,
   email: string,
   course: string,
+  cpf: string,
   phone: string,
-  ra: number,
+  ra: string,
   situation: React.ReactNode,
 ) {
   return { name, role, email, course, phone, ra, situation };
@@ -48,6 +49,7 @@ export default function Cadastro() {
     email: '',
     password: '',
     confirmPassword: '',
+    cpf: '',
     role: '',
     course: '',
     phone: '',
@@ -61,8 +63,9 @@ export default function Cadastro() {
       'Coordenador(a) Geral',
       'natashasophie@unievangelica.edu.br',
       'Eng. de Software e ADS',
+      '123.456.789-00',
       '(61) 99957-2186',
-      1234567,
+      '1234567',
       <ToggleButton
         value="check"
         selected={selected}
@@ -97,18 +100,36 @@ export default function Cadastro() {
   const handleSubmitCadastrar = async (e: React.FormEvent) => {
     e.preventDefault();
   
-    if (formData.password !== formData.confirmPassword) {
+    if (formData.role !== 'STUDENT' && formData.password !== formData.confirmPassword) {
       alert('As senhas não coincidem!');
       return;
     }
   
     try {
-      const token = localStorage.getItem('token') || '';
+      const userString = localStorage.getItem('user');
+      const user = userString ? JSON.parse(userString) : null;
+      const token = user?.token || '';
+  
+      if (!token) {
+        console.warn('⚠️ Nenhum token encontrado! Você está autenticado?');
+      }
+
+      // Prepara o payload removendo campos desnecessários para STUDENT
+      const payload = {
+        name: formData.name,
+        email: formData.email,
+        cpf: formData.cpf,
+        role: formData.role,
+        phone: formData.phone,
+        ra: formData.ra,
+        course: formData.course,
+        ...(formData.role !== 'STUDENT' && { password: formData.password }) // Só inclui a senha se não for aluno
+      };
       
-      // Envia para o backend
+  
       const response = await axios.post(
         'http://localhost:3001/register',
-        formData,
+        payload,
         {
           headers: {
             'Content-Type': 'application/json',
@@ -116,7 +137,6 @@ export default function Cadastro() {
           },
         }
       );
-      
   
       console.log('Usuário cadastrado:', response.data);
   
@@ -126,12 +146,13 @@ export default function Cadastro() {
       // Fecha o modal
       setOpenCadastrar(false);
   
-      // Reset do formulário (opcional)
+      // Reset do formulário
       setFormData({
         name: '',
         email: '',
         password: '',
         confirmPassword: '',
+        cpf: '',
         role: '',
         course: '',
         phone: '',
@@ -141,7 +162,8 @@ export default function Cadastro() {
       console.error('Erro no cadastro:', err);
       alert('Erro ao cadastrar usuário. Verifique o console.');
     }
-  };  
+  };
+  
 
   const handleSubmitEditar = (e: React.FormEvent) => {
     e.preventDefault();
@@ -248,6 +270,7 @@ export default function Cadastro() {
                           email: row.email,
                           password: '',
                           confirmPassword: '',
+                          cpf: '',
                           role: row.role,
                           course: row.course,
                           phone: row.phone,

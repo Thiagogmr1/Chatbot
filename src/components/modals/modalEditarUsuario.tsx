@@ -112,6 +112,31 @@ export default function ModalEditarUsuario({
             placeholder='Curso'
           />
 
+          {formData.role !== 'STUDENT' && (
+          <>
+            <TextField
+              required
+              fullWidth
+              name='password'
+              type="password"
+              size="small"
+              onChange={onChange}
+              value={formData.password}
+              placeholder='Senha'
+            />
+            <TextField
+              required
+              fullWidth
+              name='confirmPassword'
+              type="password"
+              size="small"
+              onChange={onChange}
+              value={formData.confirmPassword}
+              placeholder='Confirmar Senha'
+            />
+          </>
+          )}
+          
           <Button
             className="bg-primary w-full h-12"
             style={{

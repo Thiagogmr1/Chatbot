@@ -12,6 +12,7 @@ export type FormDataType = {
   email: string;
   password: string;
   confirmPassword: string;
+  cpf: string;
   role: string;
   course: string;
   phone: string;
@@ -35,6 +36,16 @@ export default function ModalCadastrarUsuario({
   onSelect,
   onSubmit
 }: ModalCadastrarUsuarioProps) {
+  // Variável para identificar se o formulário não está completamente preenchido
+  const isFormIncomplete = !formData.name ||
+    !formData.email ||
+    !formData.role ||
+    !formData.course ||
+    !formData.phone ||
+    !formData.ra ||
+    !formData.cpf ||
+    (formData.role !== 'STUDENT' && (!formData.password || !formData.confirmPassword));
+
   return (
     <Modal open={open} onClose={onClose}>
       <Box
@@ -58,6 +69,7 @@ export default function ModalCadastrarUsuario({
             required
             fullWidth
             name='name'
+            type="string"
             size="small"
             onChange={onChange}
             value={formData.name}
@@ -82,8 +94,19 @@ export default function ModalCadastrarUsuario({
           <TextField
             required
             fullWidth
+            name='cpf'
+            type="string"
+            size="small"
+            onChange={onChange}
+            value={formData.cpf}
+            placeholder='CPF*'
+          />
+
+          <TextField
+            required
+            fullWidth
             name='ra'
-            type="number"
+            type="string"
             size="small"
             onChange={onChange}
             value={formData.ra}
@@ -105,7 +128,7 @@ export default function ModalCadastrarUsuario({
             required
             fullWidth
             name='phone'
-            type="text"
+            type="string"
             size="small"
             onChange={onChange}
             value={formData.phone}
@@ -116,6 +139,7 @@ export default function ModalCadastrarUsuario({
             required
             fullWidth
             name='course'
+            type="string"
             size="small"
             onChange={onChange}
             value={formData.course}
@@ -156,30 +180,17 @@ export default function ModalCadastrarUsuario({
             style={{
               background: 'rgb(16, 37, 83)',
               color: 'white',
-              fontWeight: 'medium',
+              fontWeight: '500',
             }}
             type="submit"
             
             // Manter o botão desabilitado enquanto os campos obrigatórios não estiverem preenchidos
-            disabled={
-              !formData.name ||
-              !formData.email ||
-              !formData.role ||
-              !formData.course ||
-              !formData.phone ||
-              !formData.ra ||
-              (formData.role !== 'STUDENT' && (!formData.password || !formData.confirmPassword))
-            }
+            disabled={isFormIncomplete}
+
             // Deixar o botão semi-transparente enquanto os campos obrigatórios não estiverem preenchidos
             sx={{
-              opacity: !formData.name ||
-                !formData.email ||
-                !formData.role ||
-                !formData.course ||
-                !formData.phone ||
-                !formData.ra ||
-                (formData.role !== 'STUDENT' && (!formData.password || !formData.confirmPassword))
-                ? 0.5 : 1
+              opacity: isFormIncomplete ? 0.5 : 1,
+              cursor: isFormIncomplete ? 'not-allowed' : 'pointer',
             }}
 
           >

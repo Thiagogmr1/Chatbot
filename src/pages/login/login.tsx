@@ -54,17 +54,18 @@ function LoginPage() {
       if (response.status === 200) {
         const data = response.data;
 
-        console.log("Login bem-sucedido:", response.data);
-        console.log("Role recebida do backend:", data.user.role);
-        console.log(response.data.user);
+        console.log("Login bem-sucedido:");
   
         if (!data.token) {
           throw new Error("Erro ao pegar o token de acesso do backend");
         }
   
-        localStorage.setItem("access_token", data.token);
-
-        const userRole = data.user.role;
+        localStorage.setItem("user", JSON.stringify({
+          token: data.token,
+          role: data.role
+        }));
+        
+        const userRole = data.role;
 
         // Redirecionamento baseado na role
         if (userRole === "ADMIN") {
