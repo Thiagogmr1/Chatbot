@@ -15,24 +15,12 @@ import MoreVertIcon from '@mui/icons-material/MoreVert';
 import CheckIcon from '@mui/icons-material/Check';
 import EditIcon from '@mui/icons-material/Edit';
 import axios from 'axios';
+import { useEffect } from 'react';
 
 import style from './cadastro.module.css';
 import ModalCadastrarUsuario from 'components/modals/modalCadastrarUsuario';
 import type { FormDataType } from 'components/modals/modalCadastrarUsuario';
 import ModalEditarUsuario from 'components/modals/modalEditarUsuario';
-
-function createData(
-  name: string,
-  role: string,
-  email: string,
-  course: string,
-  cpf: string,
-  phone: string,
-  ra: string,
-  situation: React.ReactNode,
-) {
-  return { name, role, email, course, phone, ra, situation };
-}
 
 export default function Cadastro() {
   // Estados de controle
@@ -55,26 +43,6 @@ export default function Cadastro() {
     phone: '',
     ra: '',
   });
-
-  // Mock da tabela
-  const rows = [
-    createData(
-      'Natasha Sophie Pereira',
-      'Coordenador(a) Geral',
-      'natashasophie@unievangelica.edu.br',
-      'Eng. de Software e ADS',
-      '123.456.789-00',
-      '(61) 99957-2186',
-      '1234567',
-      <ToggleButton
-        value="check"
-        selected={selected}
-        onChange={() => setSelected((prev) => !prev)}
-      >
-        <CheckIcon />
-      </ToggleButton>
-    ),
-  ];
 
   const [users, setUsers] = useState<FormDataType[]>([]); // Estado para armazenar os usuários cadastrados
 
@@ -171,6 +139,27 @@ export default function Cadastro() {
     setOpenEditar(false);
   };
 
+  useEffect(() => {
+    const fetchUsers = async () => {
+      const userString = localStorage.getItem('user');
+      const user = userString ? JSON.parse(userString) : null;
+      const token = user?.token || '';
+  
+      try {
+        const response = await axios.get('http://localhost:3001/users', {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+        setUsers(response.data);
+      } catch (err) {
+        console.error('Erro ao buscar usuários:', err);
+      }
+    };
+  
+    fetchUsers();
+  }, []);
+
   return (
     <Box>
       {/* Navbar */}
@@ -216,7 +205,7 @@ export default function Cadastro() {
       <Card className={style.cardUsuariosCadastrados}>
         <div className="flex items-center">
           <h1 className="text-lg font-extrabold w-[40%] mr-5 whitespace-nowrap flex-1">Usuários cadastrados</h1>
-          <div className="flex items-center justify-center bg-primary text-white h-7 w-7 ml-[2%] mb-1 mt-1 rounded-md">1</div>
+          <div className="flex items-center justify-center bg-primary text-white h-7 w-7 ml-[2%] mb-1 mt-1 rounded-md">{users.length}</div>
         </div>
         <input
           type="search"
@@ -242,15 +231,23 @@ export default function Cadastro() {
               </TableRow>
             </TableHead>
             <TableBody>
-              {rows.map((row) => (
-                <TableRow key={row.name}>
-                  <TableCell>{row.name}</TableCell>
-                  <TableCell align="center">{row.role}</TableCell>
-                  <TableCell align="center">{row.email}</TableCell>
-                  <TableCell align="center">{row.course}</TableCell>
-                  <TableCell align="center">{row.phone}</TableCell>
-                  <TableCell align="center">{row.ra}</TableCell>
-                  <TableCell align="center">{row.situation}</TableCell>
+              {users.map((user) => (
+                <TableRow key={user.email}>
+                  <TableCell>{user.name}</TableCell>
+                  <TableCell align="center">{user.role}</TableCell>
+                  <TableCell align="center">{user.email}</TableCell>
+                  <TableCell align="center">{user.course}</TableCell>
+                  <TableCell align="center">{user.phone}</TableCell>
+                  <TableCell align="center">{user.ra}</TableCell>
+                  <TableCell align="center">
+                    <ToggleButton
+                      value="check"
+                      selected={selected}
+                      onChange={() => setSelected(prev => !prev)}
+                    >
+                      <CheckIcon />
+                    </ToggleButton>
+                  </TableCell>
                   <TableCell align="center">
                     <IconButton onClick={handleClick}>
                       <MoreVertIcon />
@@ -262,27 +259,25 @@ export default function Cadastro() {
                       anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
                       transformOrigin={{ vertical: 'top', horizontal: 'right' }}
                     >
-                    <MenuItem
-                      onClick={() => {
+                      <MenuItem onClick={() => {
                         handleCloseUser();
                         handleEditarUsuario({
-                          name: row.name,
-                          email: row.email,
+                          name: user.name,
+                          email: user.email,
                           password: '',
                           confirmPassword: '',
-                          cpf: '',
-                          role: row.role,
-                          course: row.course,
-                          phone: row.phone,
-                          ra: String(row.ra),
+                          cpf: user.cpf || '',
+                          role: user.role,
+                          course: user.course,
+                          phone: user.phone,
+                          ra: user.ra,
                         });
-                      }}
-                    >
-                      <ListItemIcon>
-                        <EditIcon />
-                      </ListItemIcon>
-                      Editar
-                    </MenuItem>
+                      }}>
+                        <ListItemIcon>
+                          <EditIcon />
+                        </ListItemIcon>
+                        Editar
+                      </MenuItem>
                     </Menu>
                   </TableCell>
                 </TableRow>
