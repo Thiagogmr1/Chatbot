@@ -39,6 +39,7 @@ import {
 import axios from 'axios';
 import { useNavigate } from "react-router-dom";
 import Logo from '../../assets/Logo/logo.login.svg';
+import Swal from 'sweetalert2';
 
 function LoginPage() {
   const [email, setEmail] = useState(""); // Estado que armazena o e-mail digitado
@@ -59,7 +60,18 @@ function LoginPage() {
         if (!data.token) {
           throw new Error("Erro ao pegar o token de acesso do backend");
         }
+
+        // Pop-up de sucesso
+        await Swal.fire({
+          icon: 'success',
+          title: 'Login realizado com sucesso!',
+          text: 'Redirecionando...',
+          showConfirmButton: false,
+          timer: 1500,
+          timerProgressBar: true
+        });
   
+        // Armazena o token e a role no localStorage para manter o usuário logado
         localStorage.setItem("user", JSON.stringify({
           token: data.token,
           role: data.role
@@ -74,9 +86,18 @@ function LoginPage() {
           navigate("/dashboard");
         }
       }
+
     } catch (err) {
+      // Pop-up de erro
+      await Swal.fire({
+        icon: 'error',
+        title: 'Erro no login',
+        text: 'Verifique suas credenciais e tente novamente.',
+        showConfirmButton: false
+      });
+
+      // Alerta no console para depuração
       console.error("Erro no login:", err);
-      alert("Erro no login. Verifique suas credenciais.");
     }
   };
 
@@ -161,7 +182,6 @@ function LoginPage() {
               />
             </Box>
 
-              
             <Link // Link visual para recuperar a senha caso o usuário tenha esquecido; atualmente apenas exibido sem funcionalidade real.
               href="#" 
               underline="hover" 
@@ -174,11 +194,12 @@ function LoginPage() {
             >
               Esqueceu a senha?
             </Link>
-            
+
             <Button  // Botão “ACESSAR” que envia o formulário estilizado e com comportamento de hover, responsável por acionar a função de login.
               variant="contained" 
               size="medium"
-              type="submit" 
+              type="submit"
+              disabled = {!email || !password} // Desabilita o botão se e-mail ou senha estiverem vazios
               sx={{ 
                 mt: 3,
                 bgcolor: '#1a2852',
@@ -188,7 +209,9 @@ function LoginPage() {
                 width: '100%',
                 borderRadius: 1,
                 py: 1,
-                textTransform: 'uppercase'
+                textTransform: 'uppercase',
+                opacity: (!email || !password) ? 0.5 : 1, // Deixa o botão semi-transparente se desabilitado
+                cursor: (!email || !password) ? 'not-allowed' : 'pointer', // Muda o cursor se desabilitado
               }}
             >
               ACESSAR

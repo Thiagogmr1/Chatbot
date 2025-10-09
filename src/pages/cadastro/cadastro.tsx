@@ -132,7 +132,6 @@ export default function Cadastro() {
     }
   };
   
-
   const handleSubmitEditar = (e: React.FormEvent) => {
     e.preventDefault();
     console.log('Usuário atualizado:', formData);
