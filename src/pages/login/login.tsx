@@ -64,6 +64,7 @@ function LoginPage() {
         // Pop-up de sucesso
         await Swal.fire({
           icon: 'success',
+          iconColor: 'rgb(16, 37, 83)',
           title: 'Login realizado com sucesso!',
           text: 'Redirecionando...',
           showConfirmButton: false,
