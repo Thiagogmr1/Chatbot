@@ -20,6 +20,7 @@ interface MessageProps {
   setExpandedPendente: (id: number | null) => void;
   setExpandedAtendimento: (id: number | null) => void;
   onSelectAluno: (aluno: Aluno | null) => void;
+  onFinalizarAtendimento?: (pergunta: Pergunta) => void;
 }
 
 export default function Message({

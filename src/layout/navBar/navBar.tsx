@@ -33,6 +33,7 @@ import { AppBar, Toolbar, IconButton, Stack, Button, Tooltip, Avatar, Box, Menu,
 
 // >> IMPORTAÇÃO DE COMPONENTES <<
 import Logo from '../../assets/Logo/logoUni.svg';
+import { useNavigate } from "react-router-dom";
 
 /*
 |                       =========================================================
@@ -42,6 +43,7 @@ import Logo from '../../assets/Logo/logoUni.svg';
 
 // Exporta o componente NavBar para ser usado em page.tsx/Dashboard
 export default function NavBar() {
+  const navigate = useNavigate();
 
   // Declaração de estado para o menu do usuário, permitindo que o usuário abra e feche o menu de preferências.
   // O tipo HTMLElement | null é usado para garantir que o estado possa ser um elemento HTML ou null.
@@ -69,8 +71,8 @@ export default function NavBar() {
         </IconButton>
       </Box>
       <Stack direction="row" spacing={0} className="absolute left-1/2 -translate-x-1/2 flex items-center h-full">
-        <Button color="inherit" sx={{ minWidth: '151px', height: '59px' }}>Home</Button>
-        <Button color="inherit" sx={{ minWidth: '151px', height: '59px' }}>Perguntas</Button>
+      <Button color="inherit" sx={{ minWidth: '151px', height: '59px' }} onClick={() => navigate("/dashboard")}>Home</Button>
+        <Button color="inherit" sx={{ minWidth: '151px', height: '59px' }} onClick={() => navigate("/historico")}> Perguntas</Button>
         <Button color="inherit" sx={{ minWidth: '151px', height: '59px' }}>Reuniões</Button>
       </Stack>
 

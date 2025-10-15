@@ -15,6 +15,7 @@ interface Props {
   setExpandedPendente: (id: number | null) => void;
   adicionarResposta: (perguntaId: number) => void;
   buscaAtendimento: string;
+  onFinalizarAtendimento: (pergunta: Pergunta) => void; 
 }
 
 export default function PerguntasEmAtendimento({
@@ -27,7 +28,9 @@ export default function PerguntasEmAtendimento({
   setExpandedPendente,
   adicionarResposta,
   buscaAtendimento,
+  onFinalizarAtendimento,
 }: Props) {
+  
   // Filtra as perguntas de acordo com o termo de busca no nome do aluno
   const perguntasFiltradas = perguntas.filter(
     (p) => filtrarAlunos([p.aluno], buscaAtendimento).length > 0
@@ -111,6 +114,16 @@ export default function PerguntasEmAtendimento({
               >
                 Enviar outra Resposta
               </Button>
+
+              <Button
+                color="secondary"
+                variant="outlined"
+                className="mt-2"
+                onClick={() => onFinalizarAtendimento(p)}
+              >
+                Finalizar Atendimento
+              </Button>
+
             </AccordionDetails>
           </Accordion>
         ))
