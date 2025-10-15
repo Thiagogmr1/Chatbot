@@ -6,7 +6,7 @@ import {
   InputLabel, Select, MenuItem, Button
 } from '@mui/material';
 import type { SelectChangeEvent } from '@mui/material/Select';
-import InputMask from 'react-input-mask';
+import { IMaskInput } from "react-imask";
 
 export type FormDataType = {
   id?: number;
@@ -20,6 +20,43 @@ export type FormDataType = {
   ra: { value: string; course?: string; class?: string | null; semester?: string | null }[];
   situation?: string;
 };
+
+// Componente adaptado para funcionar como input customizado
+const TextMaskCustom = React.forwardRef<HTMLInputElement, any>(
+  function TextMaskCustom(props, ref) {
+    const { onChange, ...other } = props;
+
+    return (
+      <IMaskInput
+        {...other}
+        mask="(00) 00000-0000"
+        inputRef={ref}
+        onAccept={(value: any) =>
+          onChange({ target: { name: props.name, value } })
+        }
+        overwrite
+      />
+    );
+  }
+);
+
+// Componente adaptado para funcionar como input customizado
+const TextMaskCpfCustom = React.forwardRef<HTMLInputElement, any>(
+  function TextMaskCpfCustom(props, ref) {
+    const { onChange, ...other } = props;
+    return (
+      <IMaskInput
+        {...other}
+        mask="000.000.000-00"
+        inputRef={ref}
+        onAccept={(value: any) =>
+          onChange({ target: { name: props.name, value } })
+        }
+        overwrite
+      />
+    );
+  }
+);
 
 type ModalCadastrarUsuarioProps = {
   open: boolean;
@@ -77,7 +114,7 @@ export default function ModalCadastrarUsuario({
             size="small"
             onChange={onChange}
             value={formData.name}
-            placeholder='Nome*'
+            placeholder='Nome *'
           />
 
           <FormControl fullWidth>
@@ -95,15 +132,20 @@ export default function ModalCadastrarUsuario({
             </Select>
           </FormControl>
 
+          {/* CPF */}
           <TextField
             required
             fullWidth
-            name='cpf'
-            type="string"
             size="small"
+            label="CPF"
+            name="cpf"
+            value={formData.cpf || ''}
             onChange={onChange}
-            value={formData.cpf}
-            placeholder='CPF*'
+            slotProps={{
+              input: {
+                inputComponent: TextMaskCpfCustom as any,
+              },
+            }}
           />
 
           {/* Matrícula (ra[0].value) */}
@@ -115,7 +157,7 @@ export default function ModalCadastrarUsuario({
             size="small"
             onChange={onChange}
             value={formData.ra?.[0]?.value || ''}
-            placeholder='Matrícula*'
+            placeholder='Matrícula *'
           />
 
           <TextField
@@ -126,19 +168,23 @@ export default function ModalCadastrarUsuario({
             size="small"
             onChange={onChange}
             value={formData.email}
-            placeholder='E-mail*'
+            placeholder='E-mail *'
           />
 
           {/* Telefone (phone[0].value) */}
           <TextField
             required
             fullWidth
-            name='phone[0].value'
-            type="string"
             size="small"
-            onChange={onChange}
+            label="Telefone"
+            name="phone[0].value"
             value={formData.phone?.[0]?.value || ''}
-            placeholder="Telefone*"
+            onChange={onChange}
+            slotProps={{
+              input: {
+                inputComponent: TextMaskCustom as any,
+              },
+            }}
           />
 
           {/* Curso (ra[0].course) */}
@@ -164,7 +210,7 @@ export default function ModalCadastrarUsuario({
                 size="small"
                 onChange={onChange}
                 value={formData.password}
-                placeholder="Senha*"
+                placeholder="Senha *"
                 className="w-full mb-2"
               />
 
@@ -176,7 +222,7 @@ export default function ModalCadastrarUsuario({
                 size="small"
                 onChange={onChange}
                 value={formData.confirmPassword}
-                placeholder="Confirmação de senha*"
+                placeholder="Confirmação de senha *"
                 className="w-full mb-2"
               />
             </>

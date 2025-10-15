@@ -109,13 +109,20 @@ export default function Cadastro() {
         console.warn('⚠️ Nenhum token encontrado! Você está autenticado?');
       }
 
+      // Remove máscara do CPF e telefone antes de enviar:
+      const cleanedCpf = formData.cpf.replace(/\D/g, '');
+      const cleanedPhone = formData.phone?.map(p => ({
+        ...p,
+        value: p.value.replace(/\D/g, ''),
+      }));
+
       // Prepara o payload removendo campos desnecessários para STUDENT
       const payload: any = {
         name: formData.name,
         email: formData.email,
-        cpf: formData.cpf,
+        cpf: cleanedCpf,
         role: formData.role,
-        phone: formData.phone?.[0]?.value || '',
+        phone: cleanedPhone?.[0]?.value || '',
         ra: formData.ra?.[0]?.value || '',
         course: formData.ra?.[0]?.course || '',
       };
@@ -182,6 +189,13 @@ export default function Cadastro() {
       });
     } catch (err) {
       console.error('Erro no cadastro:', err);
+      Swal.fire({
+        icon: 'error',
+        title: 'Erro!',
+        text: 'Não foi possível cadastrar o usuário. Tente novamente.',
+        confirmButtonColor: '#102753',
+        width: '450px',
+      });
     }
   };
   
