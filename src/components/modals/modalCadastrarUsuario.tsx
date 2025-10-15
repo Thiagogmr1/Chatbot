@@ -6,17 +6,19 @@ import {
   InputLabel, Select, MenuItem, Button
 } from '@mui/material';
 import type { SelectChangeEvent } from '@mui/material/Select';
+import InputMask from 'react-input-mask';
 
 export type FormDataType = {
+  id?: number;
   name: string;
   email: string;
   password: string;
   confirmPassword: string;
   cpf: string;
   role: string;
-  course: string;
-  phone: string;
-  ra: string;
+  phone: { value: string }[]; 
+  ra: { value: string; course?: string; class?: string | null; semester?: string | null }[];
+  situation?: string;
 };
 
 type ModalCadastrarUsuarioProps = {
@@ -36,13 +38,14 @@ export default function ModalCadastrarUsuario({
   onSelect,
   onSubmit
 }: ModalCadastrarUsuarioProps) {
+
   // Variável para identificar se o formulário não está completamente preenchido
   const isFormIncomplete = !formData.name ||
     !formData.email ||
     !formData.role ||
-    !formData.course ||
-    !formData.phone ||
-    !formData.ra ||
+    !formData.ra?.[0]?.course || 
+    !formData.phone?.[0]?.value ||
+    !formData.ra?.[0]?.value ||
     !formData.cpf ||
     (formData.role !== 'STUDENT' && (!formData.password || !formData.confirmPassword));
 
@@ -65,6 +68,7 @@ export default function ModalCadastrarUsuario({
         </Typography>
 
         <form onSubmit={onSubmit} className="flex flex-col gap-3 w-full">
+
           <TextField
             required
             fullWidth
@@ -85,9 +89,9 @@ export default function ModalCadastrarUsuario({
               onChange={onSelect}
               label="Perfil"
             >
-            <MenuItem value="COORDINATOR">Coordenador(a) Geral</MenuItem>
-            <MenuItem value="SUPERVISOR">Coordenador(a) Pedagógico</MenuItem>
-            <MenuItem value="STUDENT">Aluno(a)</MenuItem>
+              <MenuItem value="COORDINATOR">Coordenador(a) Geral</MenuItem>
+              <MenuItem value="SUPERVISOR">Coordenador(a) Pedagógico</MenuItem>
+              <MenuItem value="STUDENT">Aluno(a)</MenuItem>
             </Select>
           </FormControl>
 
@@ -102,14 +106,15 @@ export default function ModalCadastrarUsuario({
             placeholder='CPF*'
           />
 
+          {/* Matrícula (ra[0].value) */}
           <TextField
             required
             fullWidth
-            name='ra'
+            name='ra[0].value'
             type="string"
             size="small"
             onChange={onChange}
-            value={formData.ra}
+            value={formData.ra?.[0]?.value || ''}
             placeholder='Matrícula*'
           />
 
@@ -124,29 +129,31 @@ export default function ModalCadastrarUsuario({
             placeholder='E-mail*'
           />
 
+          {/* Telefone (phone[0].value) */}
           <TextField
             required
             fullWidth
-            name='phone'
+            name='phone[0].value'
             type="string"
             size="small"
             onChange={onChange}
-            value={formData.phone}
+            value={formData.phone?.[0]?.value || ''}
             placeholder="Telefone*"
           />
 
+          {/* Curso (ra[0].course) */}
           <TextField
             required
             fullWidth
-            name='course'
+            name='ra[0].course'
             type="string"
             size="small"
             onChange={onChange}
-            value={formData.course}
+            value={formData.ra?.[0]?.course || ''}
             placeholder='Curso*'
           />
 
-          {/* Condicional: os campos de "Senha" e de "Confirmar Senha" só aparecem caso o perfil do usuário seja diferente de "Aluno".*/}
+          {/* Senhas só para perfis diferentes de STUDENT */}
           {formData.role !== 'STUDENT' && (
             <>
               <TextField
@@ -183,16 +190,11 @@ export default function ModalCadastrarUsuario({
               fontWeight: '500',
             }}
             type="submit"
-            
-            // Manter o botão desabilitado enquanto os campos obrigatórios não estiverem preenchidos
             disabled={isFormIncomplete}
-
-            // Deixar o botão semi-transparente enquanto os campos obrigatórios não estiverem preenchidos
             sx={{
               opacity: isFormIncomplete ? 0.5 : 1,
               cursor: isFormIncomplete ? 'not-allowed' : 'pointer',
             }}
-
           >
             Cadastrar
           </Button>

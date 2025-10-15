@@ -87,7 +87,7 @@ export default function Dashboard() {
   useEffect(() => {
     async function fetchPendentes() {
       try {
-        const response = await axios.get("http://localhost:3001/ainda-nao-definido"); 
+        const response = await axios.get("http://localhost:3001/tickets"); 
         setPendentes(Array.isArray(response.data) ? response.data : []);
       } catch (error) {
         console.error("Erro ao buscar pendentes:", error);
@@ -214,7 +214,7 @@ export default function Dashboard() {
             <p className="text-lg font-extrabold ml-[10px] mb-1 mt-1 whitespace-nowrap">
               Perguntas Pendentes
             </p>
-            <div className="flex items-center justify-center bg-primary text-white h-7 w-7 ml-[2%] mb-1 mt-1 rounded-md">
+            <div className="flex items-center justify-center bg-primary text-white h-7 ml-[2%] mb-1 mt-1 rounded-md px-2 min-w-[28px]">
               {pendentes.length}
             </div>
 
@@ -245,7 +245,7 @@ export default function Dashboard() {
             <p className="text-lg font-extrabold ml-[10px] mb-1 mt-1 whitespace-nowrap">
               Perguntas em Atendimento
             </p>
-            <div className="flex items-center justify-center bg-primary text-white h-7 w-7 ml-[2%] mb-1 mt-1 rounded-md">
+            <div className="flex items-center justify-center bg-primary text-white h-7 ml-[2%] mb-1 mt-1 rounded-md px-2 min-w-[28px]">
               {emAtendimento.length}
             </div>
             <input

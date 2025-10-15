@@ -21,6 +21,7 @@ import style from './cadastro.module.css';
 import ModalCadastrarUsuario from 'components/modals/modalCadastrarUsuario';
 import type { FormDataType } from 'components/modals/modalCadastrarUsuario';
 import ModalEditarUsuario from 'components/modals/modalEditarUsuario';
+import Swal from 'sweetalert2';
 
 export default function Cadastro() {
   // Estados de controle
@@ -39,10 +40,31 @@ export default function Cadastro() {
     confirmPassword: '',
     cpf: '',
     role: '',
-    course: '',
-    phone: '',
-    ra: '',
+    phone: [{ value: '' }],
+    ra: [{ value: '', course: '' }],
   });
+
+  const onChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { name, value } = e.target;
+
+    setFormData((prev) => {
+      const newData = { ...prev };
+      const path = name
+        .replace(/\[(\d+)\]/g, '.$1') // transforma ra[0].value → ra.0.value
+        .split('.');
+
+      let current: any = newData;
+      for (let i = 0; i < path.length - 1; i++) {
+        const key = path[i];
+        if (!(key in current))
+          current[key] = isNaN(Number(path[i + 1])) ? {} : [];
+        current = current[key];
+      }
+
+      current[path[path.length - 1]] = value;
+      return newData;
+    });
+  };
 
   const [users, setUsers] = useState<FormDataType[]>([]); // Estado para armazenar os usuários cadastrados
 
@@ -54,9 +76,6 @@ export default function Cadastro() {
     setAvatarMenuAnchorEl(e.currentTarget);
   const closeAvatarMenu = () => setAvatarMenuAnchorEl(null);
 
-  const handleChangeValue = (e: React.ChangeEvent<HTMLInputElement>) =>
-    setFormData({ ...formData, [e.target.name]: e.target.value });
-
   const handleSelect = (e: SelectChangeEvent<string>) =>
     setFormData({ ...formData, [e.target.name]: e.target.value });
 
@@ -65,11 +84,19 @@ export default function Cadastro() {
     setOpenEditar(true);
   };
 
+
+
   const handleSubmitCadastrar = async (e: React.FormEvent) => {
     e.preventDefault();
   
     if (formData.role !== 'STUDENT' && formData.password !== formData.confirmPassword) {
-      alert('As senhas não coincidem!');
+      Swal.fire({
+        icon: 'error',
+        title: 'Erro!',
+        text: 'As senhas não coincidem!',
+        showConfirmButton: false,
+        width: '450px',
+      });
       return;
     }
   
@@ -83,20 +110,36 @@ export default function Cadastro() {
       }
 
       // Prepara o payload removendo campos desnecessários para STUDENT
-      const payload = {
+      const payload: any = {
         name: formData.name,
         email: formData.email,
         cpf: formData.cpf,
         role: formData.role,
-        phone: formData.phone,
-        ra: formData.ra,
-        course: formData.course,
-        ...(formData.role !== 'STUDENT' && { password: formData.password }) // Só inclui a senha se não for aluno
+        phone: formData.phone?.[0]?.value || '',
+        ra: formData.ra?.[0]?.value || '',
+        course: formData.ra?.[0]?.course || '',
       };
       
-  
+      // Para coordenador/supervisor, adiciona a senha
+      if (formData.role !== 'STUDENT') {
+        payload.password = formData.password;
+      }
+      
+      let endpoint = '';
+      
+      if (formData.role === 'STUDENT') {
+        endpoint = 'http://localhost:3001/admin/register/student'; // Endpoint para estudantes
+      } 
+      else if (formData.role === 'SUPERVISOR' || formData.role === 'COORDINATOR') {
+        endpoint = 'http://localhost:3001/admin/register/academic'; // Endpoint para acadêmicos
+      }
+      else {
+        alert('Cargo inválido!');
+        return;
+      }
+
       const response = await axios.post(
-        'http://localhost:3001/register',
+        endpoint,
         payload,
         {
           headers: {
@@ -105,7 +148,19 @@ export default function Cadastro() {
           },
         }
       );
-  
+
+      // Pop-up de sucesso
+      Swal.fire({
+        icon: 'success',
+        iconColor: '#102753',
+        title: 'Sucesso!',
+        text: 'Usuário cadastrado com sucesso.',
+        confirmButtonText: 'OK',
+        confirmButtonColor: '#102753',
+        width: '450px',
+      });
+
+      // Aviso no console
       console.log('Usuário cadastrado:', response.data);
   
       // Adiciona na tabela
@@ -122,13 +177,11 @@ export default function Cadastro() {
         confirmPassword: '',
         cpf: '',
         role: '',
-        course: '',
-        phone: '',
-        ra: '',
+        phone: [{ value: '' }],
+        ra: [{ value: '', course: '' }],
       });
     } catch (err) {
       console.error('Erro no cadastro:', err);
-      alert('Erro ao cadastrar usuário. Verifique o console.');
     }
   };
   
@@ -145,12 +198,13 @@ export default function Cadastro() {
       const token = user?.token || '';
   
       try {
-        const response = await axios.get('http://localhost:3001/users', {
+        const response = await axios.get('http://localhost:3001/admin/users', {
           headers: {
             Authorization: `Bearer ${token}`,
           },
         });
-        setUsers(response.data);
+        console.log('Resposta da API:', response.data);
+        setUsers(response.data.data);
       } catch (err) {
         console.error('Erro ao buscar usuários:', err);
       }
@@ -158,6 +212,14 @@ export default function Cadastro() {
   
     fetchUsers();
   }, []);
+
+  // Mapeamento de roles para labels amigáveis
+  const roleLabels: Record<string, string> = {
+    STUDENT: 'Aluno',
+    COORDINATOR: 'Coordenador(a) Geral',
+    SUPERVISOR: 'Coordenador(a) Pedagógico',
+    ADMIN: 'Administrador',
+  };
 
   return (
     <Box>
@@ -204,7 +266,7 @@ export default function Cadastro() {
       <Card className={style.cardUsuariosCadastrados}>
         <div className="flex items-center">
           <h1 className="text-lg font-extrabold w-[40%] mr-5 whitespace-nowrap flex-1">Usuários cadastrados</h1>
-          <div className="flex items-center justify-center bg-primary text-white h-7 w-7 ml-[2%] mb-1 mt-1 rounded-md">{users.length}</div>
+          <div className="flex items-center justify-center bg-primary text-white h-7 ml-[2%] mb-1 mt-1 rounded-md px-2 min-w-[28px]">{users.length}</div>
         </div>
         <input
           type="search"
@@ -219,25 +281,25 @@ export default function Cadastro() {
           <Table aria-label="tabela de usuários">
             <TableHead>
               <TableRow>
-                <TableCell>Nome</TableCell>
-                <TableCell align="center">Cargo Universitário</TableCell>
-                <TableCell align="center">E-mail</TableCell>
-                <TableCell align="center">Curso</TableCell>
-                <TableCell align="center">Telefone</TableCell>
-                <TableCell align="center">Matrícula</TableCell>
-                <TableCell align="center">Situação</TableCell>
-                <TableCell align="center">Ações</TableCell>
+                <TableCell align="center" sx={{ fontWeight: 'bold' }}>Nome</TableCell>
+                <TableCell align="center" sx={{ fontWeight: 'bold' }}>Cargo Universitário</TableCell>
+                <TableCell align="center" sx={{ fontWeight: 'bold' }}>E-mail</TableCell>
+                <TableCell align="center" sx={{ fontWeight: 'bold' }}>Curso</TableCell>
+                <TableCell align="center" sx={{ fontWeight: 'bold' }}>Telefone</TableCell>
+                <TableCell align="center" sx={{ fontWeight: 'bold' }}>Matrícula</TableCell>
+                <TableCell align="center" sx={{ fontWeight: 'bold' }}>Situação</TableCell>
+                <TableCell align="center" sx={{ fontWeight: 'bold' }}>Ações</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
               {users.map((user) => (
                 <TableRow key={user.email}>
-                  <TableCell>{user.name}</TableCell>
-                  <TableCell align="center">{user.role}</TableCell>
+                  <TableCell align="center">{user.name}</TableCell>
+                  <TableCell align="center">{roleLabels[user.role] || user.role}</TableCell>
                   <TableCell align="center">{user.email}</TableCell>
-                  <TableCell align="center">{user.course}</TableCell>
-                  <TableCell align="center">{user.phone}</TableCell>
-                  <TableCell align="center">{user.ra}</TableCell>
+                  <TableCell align="center">{user.ra?.[0]?.course || '-'}</TableCell>
+                  <TableCell align="center">{user.phone?.[0]?.value || '-'}</TableCell>
+                  <TableCell align="center">{user.ra?.[0]?.value || '-'}</TableCell>
                   <TableCell align="center">
                     <ToggleButton
                       value="check"
@@ -267,7 +329,6 @@ export default function Cadastro() {
                           confirmPassword: '',
                           cpf: user.cpf || '',
                           role: user.role,
-                          course: user.course,
                           phone: user.phone,
                           ra: user.ra,
                         });
@@ -291,7 +352,7 @@ export default function Cadastro() {
         open={openCadastrar}
         onClose={() => setOpenCadastrar(false)}
         formData={formData}
-        onChange={handleChangeValue}
+        onChange={onChange}
         onSelect={handleSelect}
         onSubmit={handleSubmitCadastrar}
       />
@@ -299,7 +360,7 @@ export default function Cadastro() {
         open={openEditar}
         onClose={() => setOpenEditar(false)}
         formData={formData}
-        onChange={handleChangeValue}
+        onChange={onChange}
         onSelect={handleSelect}
         onSubmit={handleSubmitEditar}
       />
