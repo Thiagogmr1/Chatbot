@@ -63,9 +63,9 @@ export default function ModalEditarUsuario({
               onChange={onSelect}
               label="Perfil"
             >
-              <MenuItem value={'Coordenador(a) Geral'}>Coordenador(a) Geral</MenuItem>
-              <MenuItem value={'Coordenador(a) Pedagógico'}>Coordenador(a) Pedagógico</MenuItem>
-              <MenuItem value={'Aluno'}>Aluno(a)</MenuItem>
+              <MenuItem value="COORDINATOR">Coordenador(a) Geral</MenuItem>
+              <MenuItem value="SUPERVISOR">Coordenador(a) Pedagógico</MenuItem>
+              <MenuItem value="STUDENT">Aluno(a)</MenuItem>
             </Select>
           </FormControl>
 
@@ -76,7 +76,7 @@ export default function ModalEditarUsuario({
             type="number"
             size="small"
             onChange={onChange}
-            value={formData.ra}
+            value={formData.ra?.[0]?.value || ''}
             placeholder='Matrícula'
           />
 
@@ -98,7 +98,7 @@ export default function ModalEditarUsuario({
             type="tel"
             size="small"
             onChange={onChange}
-            value={formData.phone}
+            value={formData.phone?.[0]?.value || ''}
             placeholder='Telefone'
           />
 
@@ -108,7 +108,7 @@ export default function ModalEditarUsuario({
             name='course'
             size="small"
             onChange={onChange}
-            value={formData.course}
+            value={formData.ra?.[0]?.course || ''}
             placeholder='Curso'
           />
 
@@ -121,7 +121,7 @@ export default function ModalEditarUsuario({
               type="password"
               size="small"
               onChange={onChange}
-              value={formData.password}
+              value={formData.password || ''}
               placeholder='Senha'
             />
             <TextField
@@ -131,7 +131,7 @@ export default function ModalEditarUsuario({
               type="password"
               size="small"
               onChange={onChange}
-              value={formData.confirmPassword}
+              value={formData.confirmPassword || ''}
               placeholder='Confirmar Senha'
             />
           </>

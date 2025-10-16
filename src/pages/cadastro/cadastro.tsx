@@ -68,6 +68,18 @@ export default function Cadastro() {
 
   const [users, setUsers] = useState<FormDataType[]>([]); // Estado para armazenar os usuários cadastrados
 
+  // Função para formatar CPF (XXX.XXX.XXX-XX)
+  const formatCpf = (cpf: string) => {
+    return cpf.replace(/\D/g, '') // Remove tudo o que não é número
+      .replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4');
+  };
+
+  // Função para formatar Telefone (XX) XXXXX-XXXX
+  const formatPhone = (phone: string) => {
+    return phone.replace(/\D/g, '') // Remove tudo o que não é número
+      .replace(/^(\d{2})(\d{5})(\d{4})$/, '($1) $2-$3');
+  };
+
   // Funções de manipulação
   const handleClick = (event: React.MouseEvent<HTMLElement>) => setAnchorEl(event.currentTarget);
   const handleCloseUser = () => setAnchorEl(null);
@@ -79,12 +91,12 @@ export default function Cadastro() {
   const handleSelect = (e: SelectChangeEvent<string>) =>
     setFormData({ ...formData, [e.target.name]: e.target.value });
 
+  const [userToEdit, setUserToEdit] = useState<FormDataType | null>(null);
+
   const handleEditarUsuario = (usuario: FormDataType) => {
     setFormData(usuario); // Preenche os campos com os dados do usuário selecionado
     setOpenEditar(true);
   };
-
-
 
   const handleSubmitCadastrar = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -132,6 +144,8 @@ export default function Cadastro() {
         payload.password = formData.password;
       }
       
+      console.log('Payload enviado:', payload);
+
       let endpoint = '';
       
       if (formData.role === 'STUDENT') {
@@ -188,14 +202,25 @@ export default function Cadastro() {
         ra: [{ value: '', course: '' }],
       });
     } catch (err) {
-      console.error('Erro no cadastro:', err);
-      Swal.fire({
-        icon: 'error',
-        title: 'Erro!',
-        text: 'Não foi possível cadastrar o usuário. Tente novamente.',
-        confirmButtonColor: '#102753',
-        width: '450px',
-      });
+      if (axios.isAxiosError(err) && err.response) {
+        console.error('Erro no cadastro:', err.response.data);  // Aqui você captura a resposta do servidor
+        Swal.fire({
+          icon: 'error',
+          title: 'Erro!',
+          text: `Não foi possível cadastrar o usuário. Detalhes: ${err.response.data.message || 'Tente novamente.'}`,
+          confirmButtonColor: '#102753',
+          width: '450px',
+        });
+      } else {
+        console.error('Erro desconhecido no cadastro:', err);
+        Swal.fire({
+          icon: 'error',
+          title: 'Erro!',
+          text: 'Não foi possível cadastrar o usuário. Tente novamente.',
+          confirmButtonColor: '#102753',
+          width: '450px',
+        });
+      }
     }
   };
   
@@ -312,7 +337,7 @@ export default function Cadastro() {
                   <TableCell align="center">{roleLabels[user.role] || user.role}</TableCell>
                   <TableCell align="center">{user.email}</TableCell>
                   <TableCell align="center">{user.ra?.[0]?.course || '-'}</TableCell>
-                  <TableCell align="center">{user.phone?.[0]?.value || '-'}</TableCell>
+                  <TableCell align="center">{formatPhone(user.phone?.[0]?.value || '-')}</TableCell>
                   <TableCell align="center">{user.ra?.[0]?.value || '-'}</TableCell>
                   <TableCell align="center">
                     <ToggleButton
@@ -373,7 +398,7 @@ export default function Cadastro() {
       <ModalEditarUsuario
         open={openEditar}
         onClose={() => setOpenEditar(false)}
-        formData={formData}
+        formData={userToEdit || formData}
         onChange={onChange}
         onSelect={handleSelect}
         onSubmit={handleSubmitEditar}
