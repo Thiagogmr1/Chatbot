@@ -27,6 +27,15 @@ export default function ModalEditarUsuario({
 }: ModalEditarUsuarioProps) {
   const [editPassword, setEditPassword] = React.useState(false);
 
+  // Variável para verificar se o formulário está completamente preenchido ou não
+  const isFormIncomplete = !formData.name ||
+  !formData.email ||
+  !formData.role ||
+  !formData.ra?.[0]?.course ||
+  !formData.phone?.[0]?.value ||
+  !formData.ra?.[0]?.value ||
+  (formData.role !== 'STUDENT' && editPassword && (!formData.password || !formData.confirmPassword));
+
   React.useEffect(() => {
     if (!open) {
       setEditPassword(false);
@@ -169,9 +178,14 @@ export default function ModalEditarUsuario({
             style={{
               background: 'rgb(16, 37, 83)',
               color: 'white',
-              fontWeight: 'medium',
+              fontWeight: '500',
             }}
             type="submit"
+            disabled={isFormIncomplete}
+            sx={{
+              opacity: isFormIncomplete ? 0.5 : 1,
+              cursor: isFormIncomplete ? 'not-allowed' : 'pointer',
+            }}
           >
             Salvar Alterações
           </Button>
