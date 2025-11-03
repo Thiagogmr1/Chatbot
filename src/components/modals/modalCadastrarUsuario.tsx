@@ -76,7 +76,7 @@ export default function ModalCadastrarUsuario({
   onSubmit
 }: ModalCadastrarUsuarioProps) {
 
-  // Variável para identificar se o formulário não está completamente preenchido
+  // Variável para verificar se o formulário está completamente preenchido ou não
   const isFormIncomplete = !formData.name ||
     !formData.email ||
     !formData.role ||

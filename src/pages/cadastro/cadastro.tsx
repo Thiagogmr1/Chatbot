@@ -28,12 +28,13 @@ export default function Cadastro() {
   const [openCadastrar, setOpenCadastrar] = useState(false);
   const [openEditar, setOpenEditar] = useState(false);
   const [selected, setSelected] = useState(false);
-  const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
+  const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
+  const [menuUser, setMenuUser] = useState<FormDataType | null>(null);
   const [avatarMenuAnchorEl, setAvatarMenuAnchorEl] = useState<null | HTMLElement>(null);
   const openUser = Boolean(anchorEl);
 
   // Estado do formulário
-  const [formData, setFormData] = useState<FormDataType>({
+  const [formDataCadastrar, setFormDataCadastrar] = useState<FormDataType>({
     name: '',
     email: '',
     password: '',
@@ -44,10 +45,21 @@ export default function Cadastro() {
     ra: [{ value: '', course: '' }],
   });
 
-  const onChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const [formDataEditar, setFormDataEditar] = useState<FormDataType>({
+    name: '',
+    email: '',
+    password: '',
+    confirmPassword: '',
+    cpf: '',
+    role: '',
+    phone: [{ value: '' }],
+    ra: [{ value: '', course: '' }],
+  });
+
+  const onChangeCadastrar = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
 
-    setFormData((prev) => {
+    setFormDataCadastrar((prev) => {
       const newData = { ...prev };
       const path = name
         .replace(/\[(\d+)\]/g, '.$1') // transforma ra[0].value → ra.0.value
@@ -61,6 +73,28 @@ export default function Cadastro() {
         current = current[key];
       }
 
+      current[path[path.length - 1]] = value;
+      return newData;
+    });
+  };
+
+  const onChangeEditar = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { name, value } = e.target;
+
+    setFormDataEditar((prev) => {
+      const newData = { ...prev };
+      const path = name
+        .replace(/\[(\d+)\]/g, '.$1') // transforma ra[0].value → ra.0.value
+        .split('.');
+
+      let current: any = newData;
+      for (let i = 0; i < path.length - 1; i++) {
+        const key = path[i];
+        if (!(key in current))
+          current[key] = isNaN(Number(path[i + 1])) ? {} : [];
+        current = current[key];
+      }
+      
       current[path[path.length - 1]] = value;
       return newData;
     });
@@ -81,27 +115,47 @@ export default function Cadastro() {
   };
 
   // Funções de manipulação
-  const handleClick = (event: React.MouseEvent<HTMLElement>) => setAnchorEl(event.currentTarget);
+  const handleClick = (event: React.MouseEvent<HTMLElement>, user: FormDataType) => {
+    setAnchorEl(event.currentTarget);
+    setMenuUser(user); // ← salva o usuário do botão clicado
+  };
   const handleCloseUser = () => setAnchorEl(null);
 
   const openAvatarMenu = (e: React.MouseEvent<HTMLButtonElement>) =>
     setAvatarMenuAnchorEl(e.currentTarget);
   const closeAvatarMenu = () => setAvatarMenuAnchorEl(null);
 
-  const handleSelect = (e: SelectChangeEvent<string>) =>
-    setFormData({ ...formData, [e.target.name]: e.target.value });
+  const handleSelectCadastrar = (e: SelectChangeEvent<string>) =>
+    setFormDataCadastrar({ ...formDataCadastrar, [e.target.name]: e.target.value });
+
+  const handleSelectEditar = (e: SelectChangeEvent<string>) =>
+    setFormDataEditar({ ...formDataEditar, [e.target.name]: e.target.value });
 
   const [userToEdit, setUserToEdit] = useState<FormDataType | null>(null);
 
   const handleEditarUsuario = (usuario: FormDataType) => {
-    setFormData(usuario); // Preenche os campos com os dados do usuário selecionado
+    setUserToEdit(usuario);
+
+    setFormDataEditar({
+      name: usuario.name || '',
+      email: usuario.email || '',
+      password: '',
+      confirmPassword: '',
+      cpf: usuario.cpf || '',
+      role: usuario.role || '',
+      phone: usuario.phone?.length ? usuario.phone : [{ value: '' }],
+      ra: usuario.ra?.length ? usuario.ra : [{ value: '', course: '' }],
+    });
+  
+    console.log('Editando usuário:', usuario);
+  
     setOpenEditar(true);
   };
-
+  
   const handleSubmitCadastrar = async (e: React.FormEvent) => {
     e.preventDefault();
   
-    if (formData.role !== 'STUDENT' && formData.password !== formData.confirmPassword) {
+    if (formDataCadastrar.role !== 'STUDENT' && formDataCadastrar.password !== formDataCadastrar.confirmPassword) {
       Swal.fire({
         icon: 'error',
         title: 'Erro!',
@@ -122,36 +176,36 @@ export default function Cadastro() {
       }
 
       // Remove máscara do CPF e telefone antes de enviar:
-      const cleanedCpf = formData.cpf.replace(/\D/g, '');
-      const cleanedPhone = formData.phone?.map(p => ({
+      const cleanedCpf = formDataCadastrar.cpf.replace(/\D/g, '');
+      const cleanedPhone = formDataCadastrar.phone?.map(p => ({
         ...p,
         value: p.value.replace(/\D/g, ''),
       }));
 
       // Prepara o payload removendo campos desnecessários para STUDENT
       const payload: any = {
-        name: formData.name,
-        email: formData.email,
+        name: formDataCadastrar.name,
+        email: formDataCadastrar.email,
         cpf: cleanedCpf,
-        role: formData.role,
+        role: formDataCadastrar.role,
         phone: cleanedPhone?.[0]?.value || '',
-        ra: formData.ra?.[0]?.value || '',
-        course: formData.ra?.[0]?.course || '',
+        ra: formDataCadastrar.ra?.[0]?.value || '',
+        course: formDataCadastrar.ra?.[0]?.course || '',
       };
       
       // Para coordenador/supervisor, adiciona a senha
-      if (formData.role !== 'STUDENT') {
-        payload.password = formData.password;
+      if (formDataCadastrar.role !== 'STUDENT') {
+        payload.password = formDataCadastrar.password;
       }
       
       console.log('Payload enviado:', payload);
 
       let endpoint = '';
       
-      if (formData.role === 'STUDENT') {
+      if (formDataCadastrar.role === 'STUDENT') {
         endpoint = 'http://localhost:3001/admin/register/student'; // Endpoint para estudantes
       } 
-      else if (formData.role === 'SUPERVISOR' || formData.role === 'COORDINATOR') {
+      else if (formDataCadastrar.role === 'SUPERVISOR' || formDataCadastrar.role === 'COORDINATOR') {
         endpoint = 'http://localhost:3001/admin/register/academic'; // Endpoint para acadêmicos
       }
       else {
@@ -185,13 +239,13 @@ export default function Cadastro() {
       console.log('Usuário cadastrado:', response.data);
   
       // Adiciona na tabela
-      setUsers(prevUsers => [...prevUsers, formData]);
+      setUsers(prevUsers => [...prevUsers, formDataCadastrar]);
   
       // Fecha o modal
       setOpenCadastrar(false);
   
       // Reset do formulário
-      setFormData({
+      setFormDataCadastrar({
         name: '',
         email: '',
         password: '',
@@ -226,7 +280,7 @@ export default function Cadastro() {
   
   const handleSubmitEditar = (e: React.FormEvent) => {
     e.preventDefault();
-    console.log('Usuário atualizado:', formData);
+    console.log('Usuário atualizado:', formDataEditar);
     setOpenEditar(false);
   };
 
@@ -349,29 +403,28 @@ export default function Cadastro() {
                     </ToggleButton>
                   </TableCell>
                   <TableCell align="center">
-                    <IconButton onClick={handleClick}>
+                    <IconButton onClick={(e) => handleClick(e, user)}>
                       <MoreVertIcon />
                     </IconButton>
                     <Menu
                       anchorEl={anchorEl}
-                      open={openUser}
-                      onClose={handleCloseUser}
+                      open={Boolean(anchorEl)}
+                      onClose={() => {
+                        setAnchorEl(null);
+                        setMenuUser(null);
+                      }}
                       anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
                       transformOrigin={{ vertical: 'top', horizontal: 'right' }}
                     >
-                      <MenuItem onClick={() => {
-                        handleCloseUser();
-                        handleEditarUsuario({
-                          name: user.name,
-                          email: user.email,
-                          password: '',
-                          confirmPassword: '',
-                          cpf: user.cpf || '',
-                          role: user.role,
-                          phone: user.phone,
-                          ra: user.ra,
-                        });
-                      }}>
+                      <MenuItem
+                        onClick={() => {
+                          if (menuUser) {
+                            handleEditarUsuario(menuUser);
+                          }
+                          setAnchorEl(null);
+                          setMenuUser(null);
+                        }}
+                      >
                         <ListItemIcon>
                           <EditIcon />
                         </ListItemIcon>
@@ -390,17 +443,17 @@ export default function Cadastro() {
       <ModalCadastrarUsuario
         open={openCadastrar}
         onClose={() => setOpenCadastrar(false)}
-        formData={formData}
-        onChange={onChange}
-        onSelect={handleSelect}
+        formData={formDataCadastrar}
+        onChange={onChangeCadastrar}
+        onSelect={handleSelectCadastrar}
         onSubmit={handleSubmitCadastrar}
       />
       <ModalEditarUsuario
         open={openEditar}
         onClose={() => setOpenEditar(false)}
-        formData={userToEdit || formData}
-        onChange={onChange}
-        onSelect={handleSelect}
+        formData={formDataEditar}
+        onChange={onChangeEditar}
+        onSelect={handleSelectEditar}
         onSubmit={handleSubmitEditar}
       />
     </Box>

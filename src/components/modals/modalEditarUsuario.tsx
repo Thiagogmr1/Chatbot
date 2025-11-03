@@ -25,6 +25,14 @@ export default function ModalEditarUsuario({
   onSelect,
   onSubmit
 }: ModalEditarUsuarioProps) {
+  const [editPassword, setEditPassword] = React.useState(false);
+
+  React.useEffect(() => {
+    if (!open) {
+      setEditPassword(false);
+    }
+  }, [open]);
+
   return (
     <Modal open={open} onClose={onClose}>
       <Box
@@ -111,30 +119,49 @@ export default function ModalEditarUsuario({
             value={formData.ra?.[0]?.course || ''}
             placeholder='Curso'
           />
-
           {formData.role !== 'STUDENT' && (
-          <>
-            <TextField
-              required
-              fullWidth
-              name='password'
-              type="password"
-              size="small"
-              onChange={onChange}
-              value={formData.password || ''}
-              placeholder='Senha'
-            />
-            <TextField
-              required
-              fullWidth
-              name='confirmPassword'
-              type="password"
-              size="small"
-              onChange={onChange}
-              value={formData.confirmPassword || ''}
-              placeholder='Confirmar Senha'
-            />
-          </>
+            <>
+              {!editPassword ? (
+                <Button
+                  variant="outlined"
+                  fullWidth
+                  color="primary"
+                  style={{ height: '40px' }}
+                  onClick={() => setEditPassword(true)}
+                >
+                  Editar Senha
+                </Button>
+              ) : (
+                <>
+                  <TextField
+                    fullWidth
+                    name="password"
+                    type="password"
+                    size="small"
+                    onChange={onChange}
+                    value={formData.password || ''}
+                    placeholder="Nova senha"
+                  />
+                  <TextField
+                    fullWidth
+                    name="confirmPassword"
+                    type="password"
+                    size="small"
+                    onChange={onChange}
+                    value={formData.confirmPassword || ''}
+                    placeholder="Confirmar nova senha"
+                  />
+                  <Button
+                    variant="outlined"
+                    fullWidth
+                    style={{ height: '40px' }}
+                    onClick={() => setEditPassword(false)}
+                  >
+                    Cancelar
+                  </Button>
+                </>
+              )}
+            </>
           )}
           
           <Button
