@@ -14,9 +14,8 @@ export type FormDataType = {
   email: string;
   password: string;
   confirmPassword: string;
-  cpf: string;
   role: string;
-  phone: { value: string }[]; 
+  phone: { id?: number; value: string }[];
   ra: { value: string; course?: string; class?: string | null; semester?: string | null }[];
   situation?: string;
 };
@@ -30,24 +29,6 @@ const TextMaskCustom = React.forwardRef<HTMLInputElement, any>(
       <IMaskInput
         {...other}
         mask="(00) 00000-0000"
-        inputRef={ref}
-        onAccept={(value: any) =>
-          onChange({ target: { name: props.name, value } })
-        }
-        overwrite
-      />
-    );
-  }
-);
-
-// Componente adaptado para funcionar como input customizado
-const TextMaskCpfCustom = React.forwardRef<HTMLInputElement, any>(
-  function TextMaskCpfCustom(props, ref) {
-    const { onChange, ...other } = props;
-    return (
-      <IMaskInput
-        {...other}
-        mask="000.000.000-00"
         inputRef={ref}
         onAccept={(value: any) =>
           onChange({ target: { name: props.name, value } })
@@ -83,7 +64,6 @@ export default function ModalCadastrarUsuario({
     !formData.ra?.[0]?.course || 
     !formData.phone?.[0]?.value ||
     !formData.ra?.[0]?.value ||
-    !formData.cpf ||
     (formData.role !== 'STUDENT' && (!formData.password || !formData.confirmPassword));
 
   return (
@@ -131,22 +111,6 @@ export default function ModalCadastrarUsuario({
               <MenuItem value="STUDENT">Aluno(a)</MenuItem>
             </Select>
           </FormControl>
-
-          {/* CPF */}
-          <TextField
-            required
-            fullWidth
-            size="small"
-            label="CPF"
-            name="cpf"
-            value={formData.cpf || ''}
-            onChange={onChange}
-            slotProps={{
-              input: {
-                inputComponent: TextMaskCpfCustom as any,
-              },
-            }}
-          />
 
           {/* Matrícula (ra[0].value) */}
           <TextField

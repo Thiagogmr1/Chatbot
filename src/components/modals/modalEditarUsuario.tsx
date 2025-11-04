@@ -15,6 +15,9 @@ type ModalEditarUsuarioProps = {
   onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
   onSelect: (e: SelectChangeEvent<string>) => void;
   onSubmit: (e: React.FormEvent) => void;
+
+  editPassword: boolean;
+  setEditPassword: React.Dispatch<React.SetStateAction<boolean>>;
 };
 
 export default function ModalEditarUsuario({

@@ -39,7 +39,6 @@ export default function Cadastro() {
     email: '',
     password: '',
     confirmPassword: '',
-    cpf: '',
     role: '',
     phone: [{ value: '' }],
     ra: [{ value: '', course: '' }],
@@ -50,11 +49,12 @@ export default function Cadastro() {
     email: '',
     password: '',
     confirmPassword: '',
-    cpf: '',
     role: '',
     phone: [{ value: '' }],
-    ra: [{ value: '', course: '' }],
+    ra: [{ value: '', course: '' }]
   });
+
+  const [editPassword, setEditPassword] = useState(false);
 
   const onChangeCadastrar = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
@@ -102,12 +102,6 @@ export default function Cadastro() {
 
   const [users, setUsers] = useState<FormDataType[]>([]); // Estado para armazenar os usuários cadastrados
 
-  // Função para formatar CPF (XXX.XXX.XXX-XX)
-  const formatCpf = (cpf: string) => {
-    return cpf.replace(/\D/g, '') // Remove tudo o que não é número
-      .replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4');
-  };
-
   // Função para formatar Telefone (XX) XXXXX-XXXX
   const formatPhone = (phone: string) => {
     return phone.replace(/\D/g, '') // Remove tudo o que não é número
@@ -137,11 +131,11 @@ export default function Cadastro() {
     setUserToEdit(usuario);
 
     setFormDataEditar({
+      id: usuario.id,
       name: usuario.name || '',
       email: usuario.email || '',
       password: '',
       confirmPassword: '',
-      cpf: usuario.cpf || '',
       role: usuario.role || '',
       phone: usuario.phone?.length ? usuario.phone : [{ value: '' }],
       ra: usuario.ra?.length ? usuario.ra : [{ value: '', course: '' }],
@@ -175,8 +169,7 @@ export default function Cadastro() {
         console.warn('⚠️ Nenhum token encontrado! Você está autenticado?');
       }
 
-      // Remove máscara do CPF e telefone antes de enviar:
-      const cleanedCpf = formDataCadastrar.cpf.replace(/\D/g, '');
+      // Remove máscara do telefone antes de enviar:
       const cleanedPhone = formDataCadastrar.phone?.map(p => ({
         ...p,
         value: p.value.replace(/\D/g, ''),
@@ -186,7 +179,6 @@ export default function Cadastro() {
       const payload: any = {
         name: formDataCadastrar.name,
         email: formDataCadastrar.email,
-        cpf: cleanedCpf,
         role: formDataCadastrar.role,
         phone: cleanedPhone?.[0]?.value || '',
         ra: formDataCadastrar.ra?.[0]?.value || '',
@@ -250,14 +242,13 @@ export default function Cadastro() {
         email: '',
         password: '',
         confirmPassword: '',
-        cpf: '',
         role: '',
         phone: [{ value: '' }],
         ra: [{ value: '', course: '' }],
       });
     } catch (err) {
       if (axios.isAxiosError(err) && err.response) {
-        console.error('Erro no cadastro:', err.response.data);  // Aqui você captura a resposta do servidor
+        console.error('Erro no cadastro:', err.response.data); 
         Swal.fire({
           icon: 'error',
           title: 'Erro!',
@@ -277,11 +268,60 @@ export default function Cadastro() {
       }
     }
   };
-  
-  const handleSubmitEditar = (e: React.FormEvent) => {
+
+  const handleSubmitEditar = async (e: React.FormEvent) => {
     e.preventDefault();
-    console.log('Usuário atualizado:', formDataEditar);
-    setOpenEditar(false);
+
+    // Monta o objeto no formato que o backend espera
+    const dadosAtualizados: any = {
+      user: {
+        name: formDataEditar.name,
+        email: formDataEditar.email,
+      },
+      phone: {
+        id: formDataEditar.phone?.[0]?.id,
+        value: formDataEditar.phone?.[0]?.value || '',
+      },
+    };
+
+    // Se o admin estiver editando a senha
+    if (editPassword && formDataEditar.password) {
+      dadosAtualizados.user.password = formDataEditar.password;
+    }
+
+    try {
+      const userString = localStorage.getItem('user');
+      const user = userString ? JSON.parse(userString) : null;
+      const token = user?.token || '';
+
+      if (!token) {
+        console.error('Token não encontrado');
+        return;
+      }
+
+      const response = await fetch(`http://localhost:3001/update/${formDataEditar.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify(dadosAtualizados),
+      });
+
+      console.log('Requisição PUT:', dadosAtualizados);
+  
+      if (!response.ok) {
+        const errorData = await response.json();
+        console.error('Erro ao atualizar usuário:', errorData);
+        return;
+      }
+  
+      // Sucesso: fecha modal e reseta estado de senha
+      setOpenEditar(false);
+      setEditPassword(false);
+  
+      console.log('Usuário atualizado com sucesso!');
+  
+    } catch (error) {
+      console.error('Erro na requisição:', error);
+    }
   };
 
   useEffect(() => {
@@ -455,6 +495,8 @@ export default function Cadastro() {
         onChange={onChangeEditar}
         onSelect={handleSelectEditar}
         onSubmit={handleSubmitEditar}
+        editPassword={editPassword}
+        setEditPassword={setEditPassword}
       />
     </Box>
   );
