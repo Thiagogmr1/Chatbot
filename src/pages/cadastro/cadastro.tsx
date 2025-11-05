@@ -128,20 +128,22 @@ export default function Cadastro() {
   const [userToEdit, setUserToEdit] = useState<FormDataType | null>(null);
 
   const handleEditarUsuario = (usuario: FormDataType) => {
-    setUserToEdit(usuario);
-
+    // Faz um clone profundo pra quebrar a referência
+    const clonedUser = JSON.parse(JSON.stringify(usuario));
+  
+    setUserToEdit(clonedUser);
     setFormDataEditar({
-      id: usuario.id,
-      name: usuario.name || '',
-      email: usuario.email || '',
+      id: clonedUser.id,
+      name: clonedUser.name || '',
+      email: clonedUser.email || '',
       password: '',
       confirmPassword: '',
-      role: usuario.role || '',
-      phone: usuario.phone?.length ? usuario.phone : [{ value: '' }],
-      ra: usuario.ra?.length ? usuario.ra : [{ value: '', course: '' }],
+      role: clonedUser.role || '',
+      phone: clonedUser.phone?.length ? clonedUser.phone : [{ value: '' }],
+      ra: clonedUser.ra?.length ? clonedUser.ra : [{ value: '', course: '' }],
     });
-  
-    console.log('Editando usuário:', usuario);
+
+    console.log('Editando usuário:', clonedUser);
   
     setOpenEditar(true);
   };
@@ -319,6 +321,22 @@ export default function Cadastro() {
   
       console.log('Usuário atualizado com sucesso!');
   
+      // Atualiza o estado local dos usuários
+      setUsers((prevUsers) =>
+        prevUsers.map((u) =>
+          u.id === formDataEditar.id
+            ? {
+                ...u,
+                name: formDataEditar.name,
+                email: formDataEditar.email,
+                phone: formDataEditar.phone,
+                ra: formDataEditar.ra,
+                role: formDataEditar.role,
+              }
+            : u
+        )
+      );
+
     } catch (error) {
       console.error('Erro na requisição:', error);
     }
@@ -427,12 +445,52 @@ export default function Cadastro() {
             <TableBody>
               {users.map((user) => (
                 <TableRow key={user.email}>
-                  <TableCell align="center">{user.name}</TableCell>
-                  <TableCell align="center">{roleLabels[user.role] || user.role}</TableCell>
-                  <TableCell align="center">{user.email}</TableCell>
-                  <TableCell align="center">{user.ra?.[0]?.course || '-'}</TableCell>
-                  <TableCell align="center">{formatPhone(user.phone?.[0]?.value || '-')}</TableCell>
-                  <TableCell align="center">{user.ra?.[0]?.value || '-'}</TableCell>
+                  <TableCell align="center" 
+                    sx={{
+                      maxWidth: 150,            // largura máxima da célula
+                      whiteSpace: 'nowrap',     // não quebrar linha
+                      overflow: 'hidden',       // esconder o texto que passar do limite
+                      textOverflow: 'ellipsis', // mostrar reticências
+                    }}>{user.name}</TableCell>
+                  <TableCell align="center"
+                    sx={{
+                      maxWidth: 150,
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                    }}
+                  >{roleLabels[user.role] || user.role}</TableCell>
+                  <TableCell align="center"
+                    sx={{
+                      maxWidth: 150,
+                      whiteSpace: 'nowrap',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                    }}
+                  >{user.email}</TableCell>
+                  <TableCell align="center"
+                    sx={{
+                      maxWidth: 150,
+                      whiteSpace: 'nowrap',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                    }}
+                  >{user.ra?.[0]?.course || '-'}</TableCell>
+                  <TableCell align="center"
+                    sx={{
+                      maxWidth: 150,
+                      whiteSpace: 'nowrap',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                    }}
+                  >{formatPhone(user.phone?.[0]?.value || '-')}</TableCell>
+                  <TableCell align="center"
+                    sx={{
+                      maxWidth: 150,
+                      whiteSpace: 'nowrap',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                    }}
+                  >{user.ra?.[0]?.value || '-'}</TableCell>
                   <TableCell align="center">
                     <ToggleButton
                       value="check"
