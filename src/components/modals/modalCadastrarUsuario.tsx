@@ -98,14 +98,13 @@ export default function ModalCadastrarUsuario({
           />
 
           <FormControl fullWidth>
-            <InputLabel id="perfil-select-label">Perfil</InputLabel>
+            <InputLabel id="perfil-select-label">Cargo Universitário *</InputLabel>
             <Select
               labelId="perfil-select-label"
               name='role'
               value={formData.role}
               onChange={onSelect}
-              label="Perfil"
-            >
+              label='Cargo Universitário *'>
               <MenuItem value="COORDINATOR">Coordenador(a) Geral</MenuItem>
               <MenuItem value="SUPERVISOR">Coordenador(a) Pedagógico</MenuItem>
               <MenuItem value="STUDENT">Aluno(a)</MenuItem>
@@ -140,7 +139,7 @@ export default function ModalCadastrarUsuario({
             required
             fullWidth
             size="small"
-            label="Telefone"
+            placeholder='Telefone *'
             name="phone[0].value"
             value={formData.phone?.[0]?.value || ''}
             onChange={onChange}

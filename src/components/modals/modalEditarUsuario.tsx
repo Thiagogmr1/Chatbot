@@ -3,12 +3,14 @@
 import React from 'react';
 import {
   Box, Modal, Typography, TextField, FormControl,
-  InputLabel, Select, MenuItem, Button
+  InputLabel, Select, MenuItem, Button, IconButton
 } from '@mui/material';
 import type { SelectChangeEvent } from '@mui/material/Select';
 import type { FormDataType } from '../../components/modals/modalCadastrarUsuario';
 import { IMaskInput } from "react-imask";
 import Swal from 'sweetalert2';
+import CloseIcon from '@mui/icons-material/Close';
+import axios from 'axios';
 
 // Componente adaptado para funcionar como input customizado
 const TextMaskCustom = React.forwardRef<HTMLInputElement, any>(
@@ -61,7 +63,7 @@ export default function ModalEditarUsuario({
   }, [formData.phone, open]);
   
   // --- SUBMIT com validações ---
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     // Validação de telefone
@@ -73,9 +75,39 @@ export default function ModalEditarUsuario({
         text: 'O número de telefone deve conter exatamente 11 dígitos.',
         confirmButtonColor: '#102753',
         width: '450px',
-        showConfirmButton: false,
       });
       return;
+    }
+
+    // Validação de e-mail duplicado
+    try {
+      const userString = localStorage.getItem('user');
+      const user = userString ? JSON.parse(userString) : null;
+      const token = user?.token || '';
+
+      const response = await axios.get('http://localhost:3001/admin/users', {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      const users: { id?: string | number; email?: string }[] = response?.data?.data ?? [];
+      const currentId = formData.id != null ? String(formData.id) : undefined;
+      const emailDuplicado = users.some(
+        u => u.email === formData.email && (!currentId || String(u.id ?? '') !== currentId)
+      );
+      if (emailDuplicado) {
+        Swal.fire({
+          icon: 'error',
+          title: 'E-mail já cadastrado',
+          text: 'Esse e-mail já está cadastrado para outro usuário.',
+          confirmButtonColor: '#102753',
+          width: '450px',
+        });
+        return;
+      }
+    } catch (err) {
+      console.error('Falha ao validar e-mail duplicado', err);
     }
 
     // Validação de senha (apenas se for campo de senha)
@@ -112,6 +144,37 @@ export default function ModalEditarUsuario({
         });
         return;
       }
+    }
+
+    // Validação de telefone duplicado
+    try {
+      const userString = localStorage.getItem('user');
+      const user = userString ? JSON.parse(userString) : null;
+      const token = user?.token || '';
+    
+      const response = await axios.get('http://localhost:3001/admin/users', {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      const users: { id?: string | number; phone?: { value?: string }[] }[] = response?.data?.data ?? [];
+      const currentId = formData.id != null ? String(formData.id) : undefined;
+      const phoneDuplicado = users.some(
+        u => u.phone?.[0]?.value === phoneDigits && (!currentId || String(u.id ?? '') !== currentId)
+      );
+      if (phoneDuplicado) {
+        Swal.fire({
+          icon: 'error',
+          title: 'Telefone já cadastrado',
+          text: 'Esse telefone já está cadastrado para outro usuário.',
+          confirmButtonColor: '#102753',
+          width: '450px',
+        });
+        return;
+      }
+    } catch (err) {
+      console.error('Falha ao validar telefone duplicado', err);
     }
 
     // Atualiza o estado pai com o telefone limpo (sem máscara)
@@ -158,16 +221,27 @@ export default function ModalEditarUsuario({
                    w-[400px] bg-white border-2 border-white shadow-lg
                    p-4 flex flex-col items-center justify-center space-y-4 gap-3"
       >
+      <Box className="w-full flex items-center justify-between mb-2 relative">
+        <Box className="w-8 h-8" />  
         <Typography
           variant="h6"
-          className="w-full text-center mb-2 text-[rgb(16,37,83)]"
+          className="text-[rgb(16,37,83)]"
         >
           Editar Usuário
         </Typography>
 
-        <Typography className="w-full text-center mb-2 text-gray-600">
-          Atualize as informações necessárias e salve as alterações.
-        </Typography>
+        <IconButton 
+          onClick={onClose} 
+          size="small"
+          className="absolute right-0 top-0"
+        >
+          <CloseIcon />
+        </IconButton>
+      </Box>
+
+      <Typography className="w-full text-center mb-2 text-gray-600">
+        Atualize as informações necessárias e salve as alterações.
+      </Typography>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-3 w-full">
           <TextField
@@ -181,13 +255,14 @@ export default function ModalEditarUsuario({
           />
           
           <FormControl fullWidth>
-            <InputLabel id="perfil-select-label">Perfil</InputLabel>
+            <InputLabel id="perfil-select-label">Cargo Universitário</InputLabel>
             <Select
+              required
               labelId="perfil-select-label"
               name='role'
               value={formData.role}
               onChange={onSelect}
-              label="Perfil"
+              label='Cargo Universitário'
               disabled={formData.role === 'ADMIN'}
             >
               <MenuItem value="COORDINATOR">Coordenador(a) Geral</MenuItem>
@@ -206,12 +281,7 @@ export default function ModalEditarUsuario({
             name='ra[0].value'
             type="number"
             size="small"
-            onChange={(e) => {
-              const fakeEvent = {
-                target: { name: 'ra[0].value', value: e.target.value }
-              } as unknown as React.ChangeEvent<HTMLInputElement>;
-              onChange(fakeEvent);
-            }}
+            onChange={onChange}
             value={formData.ra?.[0]?.value || ''}
             placeholder='Matrícula'
           />

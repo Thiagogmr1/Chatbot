@@ -6,32 +6,31 @@ import {
   Card, Toolbar, Tooltip, Avatar, AppBar,
   ListItemIcon, Table, TableBody, TableCell,
   TableContainer, TableHead, TableRow, Paper,
-  ToggleButton,
+  Switch, FormControlLabel, Typography
 } from '@mui/material';
 import type { SelectChangeEvent } from '@mui/material/Select';
-
 import AddIcon from '@mui/icons-material/Add';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
-import CheckIcon from '@mui/icons-material/Check';
 import EditIcon from '@mui/icons-material/Edit';
 import axios from 'axios';
 import { useEffect } from 'react';
+import Swal from 'sweetalert2';
 
 import style from './cadastro.module.css';
 import ModalCadastrarUsuario from 'components/modals/modalCadastrarUsuario';
 import type { FormDataType } from 'components/modals/modalCadastrarUsuario';
 import ModalEditarUsuario from 'components/modals/modalEditarUsuario';
-import Swal from 'sweetalert2';
 
 export default function Cadastro() {
   // Estados de controle
   const [openCadastrar, setOpenCadastrar] = useState(false);
   const [openEditar, setOpenEditar] = useState(false);
-  const [selected, setSelected] = useState(false);
+  const [selectedUsers, setSelectedUsers] = useState<{ [id: number]: boolean }>({});
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const [menuUser, setMenuUser] = useState<FormDataType | null>(null);
   const [avatarMenuAnchorEl, setAvatarMenuAnchorEl] = useState<null | HTMLElement>(null);
-  const openUser = Boolean(anchorEl);
+  const [page, setPage] = useState(0);
+  const [rowsPerPage, setRowsPerPage] = useState(6);
 
   // Estado do formulário
   const [formDataCadastrar, setFormDataCadastrar] = useState<FormDataType>({
@@ -113,7 +112,6 @@ export default function Cadastro() {
     setAnchorEl(event.currentTarget);
     setMenuUser(user); // ← salva o usuário do botão clicado
   };
-  const handleCloseUser = () => setAnchorEl(null);
 
   const openAvatarMenu = (e: React.MouseEvent<HTMLButtonElement>) =>
     setAvatarMenuAnchorEl(e.currentTarget);
@@ -318,6 +316,17 @@ export default function Cadastro() {
       // Sucesso: fecha modal e reseta estado de senha
       setOpenEditar(false);
       setEditPassword(false);
+
+      // Pop-up de sucesso
+      Swal.fire({
+        icon: 'success',
+        iconColor: '#102753',
+        title: 'Sucesso!',
+        text: 'Usuário atualizado com sucesso.',
+        confirmButtonText: 'OK',
+        confirmButtonColor: '#102753',
+        width: '450px',
+      });
   
       console.log('Usuário atualizado com sucesso!');
   
@@ -349,13 +358,35 @@ export default function Cadastro() {
       const token = user?.token || '';
   
       try {
-        const response = await axios.get('http://localhost:3001/admin/users', {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        });
-        console.log('Resposta da API:', response.data);
-        setUsers(response.data.data);
+        let allUsers: any[] = [];
+        let page = 1;
+        let hasMore = true;
+  
+        while (hasMore) {
+          const response = await axios.get(`http://localhost:3001/admin/users?page=${page}&limit=10`, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+  
+          const data = response.data.data;
+          if (data.length === 0) {
+            hasMore = false;
+          } else {
+            allUsers = [...allUsers, ...data];
+            page++;
+          }
+        }
+  
+        // Filtro para remover usuários com situação 'DELETED'
+        const filtered = allUsers.filter((u: any) => u.situation !== 'DELETED');
+        setUsers(filtered);
+  
+        // Mapeia os status atuais no estado selectedUsers
+        const statusMap = filtered.reduce((acc: any, u: any) => {
+          acc[u.id] = u.situation === 'ACTIVE';
+          return acc;
+        }, {});
+        setSelectedUsers(statusMap);
+  
       } catch (err) {
         console.error('Erro ao buscar usuários:', err);
       }
@@ -363,6 +394,27 @@ export default function Cadastro() {
   
     fetchUsers();
   }, []);
+  
+  const handleToggleSituacao = async (userId: number, currentValue: boolean) => {
+    const newStatus = !currentValue;
+    setSelectedUsers((prev) => ({ ...prev, [userId]: newStatus }));
+  
+    try {
+      const userString = localStorage.getItem('user');
+      const user = userString ? JSON.parse(userString) : null;
+      const token = user?.token || '';
+  
+      await axios.put(
+        `http://localhost:3001/update/${userId}`,
+        { situation: newStatus ? 'ACTIVE' : 'INACTIVE' },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+  
+      console.log(`Usuário ${userId} agora está ${newStatus ? 'ATIVO' : 'INATIVO'}`);
+    } catch (err) {
+      console.error('Erro ao atualizar situação do usuário:', err);
+    }
+  };
 
   // Mapeamento de roles para labels amigáveis
   const roleLabels: Record<string, string> = {
@@ -443,7 +495,16 @@ export default function Cadastro() {
               </TableRow>
             </TableHead>
             <TableBody>
-              {users.map((user) => (
+              {rowsPerPage === 0 ? (
+              <TableRow>
+                <TableCell colSpan={8} align="center">
+                  Nenhum usuário exibido (defina "Usuários por página" maior que 0)
+                </TableCell>
+              </TableRow>
+            ) : (
+              users
+                .slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage)
+                .map((user) => (
                 <TableRow key={user.email}>
                   <TableCell align="center" 
                     sx={{
@@ -470,7 +531,6 @@ export default function Cadastro() {
                   <TableCell align="center"
                     sx={{
                       maxWidth: 150,
-                      whiteSpace: 'nowrap',
                       overflow: 'hidden',
                       textOverflow: 'ellipsis',
                     }}
@@ -491,14 +551,53 @@ export default function Cadastro() {
                       textOverflow: 'ellipsis',
                     }}
                   >{user.ra?.[0]?.value || '-'}</TableCell>
-                  <TableCell align="center">
-                    <ToggleButton
-                      value="check"
-                      selected={selected}
-                      onChange={() => setSelected(prev => !prev)}
-                    >
-                      <CheckIcon />
-                    </ToggleButton>
+                  <TableCell align="center"
+                    sx={{
+                      maxWidth: 10,
+                      whiteSpace: 'nowrap',
+                      overflow: 'hidden',
+                      textOverflow: 'clip',
+                    }}
+                  >
+                  <FormControlLabel
+                    control={
+                      <Switch
+                        checked={!!selectedUsers[user.id!]}
+                        onChange={() =>
+                          handleToggleSituacao(user.id!, !!selectedUsers[user.id!])
+                        }
+                        disabled={user.situation === 'DELETED'} // desativa o switch se o usuário estiver deletado
+                        sx={{
+                          '& .MuiSwitch-switchBase.Mui-checked': {
+                            color: '#102753',
+                          },
+                          '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': {
+                            backgroundColor: '#102753',
+                          },
+                        }}
+                      />
+                    }
+                    label={
+                      user.situation === 'DELETED'
+                        ? 'Deletado'
+                        : selectedUsers[user.id!]
+                        ? 'Ativo'
+                        : 'Inativo'
+                    }
+                    labelPlacement="end"
+                    sx={{
+                      '& .MuiFormControlLabel-label': {
+                        fontWeight: 'bold',
+                        fontSize: '0.875rem',
+                        color:
+                          user.situation === 'DELETED'
+                            ? '#9CA3AF'
+                            : selectedUsers[user.id!]
+                            ? '#102753'
+                            : '#9CA3AF',
+                      },
+                    }}
+                  />
                   </TableCell>
                   <TableCell align="center">
                     <IconButton onClick={(e) => handleClick(e, user)}>
@@ -531,9 +630,124 @@ export default function Cadastro() {
                     </Menu>
                   </TableCell>
                 </TableRow>
-              ))}
+              ))
+            )}
             </TableBody>
           </Table>
+          <Box
+            display="flex"
+            justifyContent="center"
+            alignItems="center"
+            sx={{
+              mt: 1.5,
+              p: 1,
+              mb: 1.5
+            }}
+          >
+            {/* Barra de paginação compacta */}
+            <Box display="flex" alignItems="center" gap={2}>
+              <Typography variant="body2">
+                {`${page * rowsPerPage + 1}-${Math.min(
+                  (page + 1) * rowsPerPage,
+                  users.length
+                )} de ${users.length}`}
+              </Typography>
+
+              {/* Controles de navegação */}
+              <Box display="flex" gap={1} alignItems="center">
+                {/* Ir para o início */}
+                <Button
+                  variant="outlined"
+                  size="small"
+                  onClick={() => setPage(0)}
+                  disabled={page === 0}
+                  sx={{ minWidth: 32, borderColor: '#102753', color: '#102753' }}
+                >
+                  «
+                </Button>
+
+                {/* Voltar uma */}
+                <Button
+                  variant="outlined"
+                  size="small"
+                  onClick={() => setPage((prev) => Math.max(prev - 1, 0))}
+                  disabled={page === 0}
+                  sx={{ minWidth: 32, borderColor: '#102753', color: '#102753' }}
+                >
+                  ‹
+                </Button>
+
+                {/* Botões de páginas visíveis */}
+                {(() => {
+                  const totalPages = Math.ceil(users.length / rowsPerPage);
+                  const maxVisible = 3;
+
+                  // Define o primeiro e último botão visível
+                  let start = Math.max(0, page - 1);
+                  let end = Math.min(totalPages, start + maxVisible);
+
+                  // Ajusta se estiver perto do final
+                  if (end - start < maxVisible) {
+                    start = Math.max(0, end - maxVisible);
+                  }
+
+                  const pages = [];
+                  for (let i = start; i < end; i++) {
+                    pages.push(
+                      <Button
+                        key={i}
+                        variant={i === page ? 'contained' : 'outlined'}
+                        size="small"
+                        onClick={() => setPage(i)}
+                        sx={{
+                          minWidth: 32,
+                          padding: '4px 8px',
+                          backgroundColor: i === page ? '#102753' : 'transparent',
+                          color: i === page ? 'white' : '#102753',
+                          borderColor: '#102753',
+                          '&:hover': {
+                            backgroundColor: i === page ? '#102753' : '#e5e7eb',
+                          },
+                        }}
+                      >
+                        {i + 1}
+                      </Button>
+                    );
+                  }
+
+                  return pages;
+                })()}
+
+                {/* Avançar uma */}
+                <Button
+                  variant="outlined"
+                  size="small"
+                  onClick={() =>
+                    setPage((prev) =>
+                      Math.min(prev + 1, Math.ceil(users.length / rowsPerPage) - 1)
+                    )
+                  }
+                  disabled={page >= Math.ceil(users.length / rowsPerPage) - 1}
+                  sx={{ minWidth: 32, borderColor: '#102753', color: '#102753' }}
+                >
+                  ›
+                </Button>
+
+                {/* Ir para o fim */}
+                <Button
+                  variant="outlined"
+                  size="small"
+                  onClick={() =>
+                    setPage(Math.ceil(users.length / rowsPerPage) - 1)
+                  }
+                  disabled={page >= Math.ceil(users.length / rowsPerPage) - 1}
+                  sx={{ minWidth: 32, borderColor: '#102753', color: '#102753' }}
+                >
+                  »
+                </Button>
+              </Box>
+            </Box>
+          </Box>
         </TableContainer>
       </div>
 
