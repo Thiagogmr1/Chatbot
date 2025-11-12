@@ -28,8 +28,11 @@
 // | Isso permite o uso de hooks de estado/efeito, de APIs e a manipulação de estados e eventos do usuário.
 
 // >> IMPORTAÇÃO DE BIBLIOTECAS <<
-import React, { useState } from 'react';
-import { AppBar, Toolbar, IconButton, Stack, Button, Tooltip, Avatar, Box, Menu, MenuItem } from '@mui/material';
+import React, { useState, useEffect } from 'react';
+import { AppBar, Toolbar, IconButton, Stack, Button, Tooltip, Avatar, Box, Menu, MenuItem, Typography } from '@mui/material';
+import LogoutIcon from '@mui/icons-material/Logout';
+import axios from 'axios';
+import { useNavigate } from "react-router-dom";
 
 // >> IMPORTAÇÃO DE COMPONENTES <<
 import Logo from '../../assets/Logo/logoUni.svg';
@@ -40,12 +43,19 @@ import Logo from '../../assets/Logo/logoUni.svg';
 |                       =========================================================
 */
 
+// Define os tipos possíveis de navbar
+type NavBarType = 'admin' | 'dashboard';
+
+interface NavBarProps {
+  type: NavBarType;
+}
 // Exporta o componente NavBar para ser usado em page.tsx/Dashboard
-export default function NavBar() {
+export default function NavBar({ type }: NavBarProps) {
 
   // Declaração de estado para o menu do usuário, permitindo que o usuário abra e feche o menu de preferências.
   // O tipo HTMLElement | null é usado para garantir que o estado possa ser um elemento HTML ou null.
   const [avatarMenuAnchorEl, setAvatarMenuAnchorEl] = useState<HTMLElement | null>(null);
+  const [userInfo, setUserInfo] = useState<{ name: string; email: string } | null>(null);
 
   // Abre o menu do usuário.
   // O evento.currentTarget é usado para definir o elemento que será o âncora do menu.
@@ -58,23 +68,73 @@ export default function NavBar() {
     setAvatarMenuAnchorEl(null);
   };
 
+  // Define os botões de navegação com base no tipo de navbar
+  const navButtons = type === 'admin'
+    ? [{ label: 'Central de Cadastro', onClick: () => console.log('Central de Cadastro') }]
+    : [
+        { label: 'Home', onClick: () => console.log('Home') },
+        { label: 'Histórico', onClick: () => console.log('Histórico') },
+      ];
+
+   // Busca os dados do usuário logado
+   useEffect(() => {
+    const fetchUserInfo = async () => {
+      try {
+        const userString = localStorage.getItem("user");
+        const user = userString ? JSON.parse(userString) : null;
+        const token = user?.token || "";
+        if (!token) return;
+  
+        const response = await axios.get("http://localhost:3001/me", {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+  
+        console.log("Resposta do backend:", response.data);
+  
+        if (response.data.success && response.data.data?.userInfo) {
+          setUserInfo(response.data.data.userInfo);
+        }
+      } catch (err) {
+        console.error("Erro ao buscar info do usuário:", err);
+      }
+    };
+  
+    fetchUserInfo();
+  }, []);
+  
+  // -- Função de logout --
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    // 1. Limpa o usuário do localStorage
+    localStorage.removeItem("user");
+
+    // 2. Redireciona para login
+    navigate("/login");
+  };
+
   return (
     
     // Renderiza a barra de navegação com o logo, botões de navegação e menu do usuário
     <AppBar position="fixed" className="w-full" sx={{ height: '59px' }}>
       <Toolbar className="bg-primary flex-row justify-between" sx={{ minHeight: '59px !important' }}>
       <Box display="flex" alignItems="center">
-        <IconButton size="large" edge="start" color="inherit" aria-label="logo">
         <img alt="Logo uni" src={Logo} width={200} />
-        </IconButton>
       </Box>
       <Stack direction="row" spacing={0} className="absolute left-1/2 -translate-x-1/2 flex items-center h-full">
-        <Button color="inherit" sx={{ minWidth: '151px', height: '59px' }}>Home</Button>
-        <Button color="inherit" sx={{ minWidth: '151px', height: '59px' }}>Perguntas</Button>
-        <Button color="inherit" sx={{ minWidth: '151px', height: '59px' }}>Reuniões</Button>
+        {navButtons.map((btn) => (
+          <Button
+            key={btn.label}
+            color="inherit"
+            sx={{ minWidth: '151px', height: '59px' }}
+            onClick={btn.onClick}
+          >
+            {btn.label}
+          </Button>
+        ))}
       </Stack>
 
-      { /* Renderiza o menu do usuário com um avatar e opções de perfil, configurações e sair */ }
+      { /* Renderiza o menu do usuário com um avatar e opções de perfil e sair */ }
       <Box>
         <Tooltip title="Abrir Preferências">
         <IconButton onClick={openAvatarMenu}>
@@ -97,9 +157,13 @@ export default function NavBar() {
         open={Boolean(avatarMenuAnchorEl)}
         onClose={closeAvatarMenu}
         >
-        <MenuItem onClick={closeAvatarMenu}>Perfil</MenuItem>
-        <MenuItem onClick={closeAvatarMenu}>Configurações</MenuItem>
-        <MenuItem onClick={closeAvatarMenu}>Sair</MenuItem>
+        <Box sx={{ px: 2, py: 1 }}>
+          <Typography variant="subtitle1">{userInfo?.name}</Typography>
+          <Typography variant="body2" color="text.secondary">{userInfo?.email}</Typography>
+        </Box>
+        <MenuItem onClick={handleLogout}>
+          <LogoutIcon fontSize="small" sx={{ mr: 1 }} />Sair
+        </MenuItem>
         </Menu>
       </Box>
       </Toolbar>
