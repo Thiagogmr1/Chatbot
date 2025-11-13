@@ -207,13 +207,6 @@ export default function ModalEditarUsuario({
   !formData.ra?.[0]?.value ||
   (formData.role !== 'STUDENT' && editPassword && (!formData.password || !formData.confirmPassword));
 
-  React.useEffect(() => {
-    if (!open) {
-      setEditPassword(false);
-    }
-  }, [open]);
-
-
   return (
     <Modal open={open} onClose={onClose}>
       <Box
@@ -223,21 +216,21 @@ export default function ModalEditarUsuario({
       >
       <Box className="w-full flex items-center justify-between mb-2 relative">
         <Box className="w-8 h-8" />  
-        <Typography
-          variant="h6"
-          className="text-[rgb(16,37,83)]"
-        >
-          Editar Usuário
-        </Typography>
+          <Typography
+            variant="h6"
+            className="text-[rgb(16,37,83)]"
+          >
+            Editar Usuário
+          </Typography>
 
-        <IconButton 
-          onClick={onClose} 
-          size="small"
-          className="absolute right-0 top-0"
-        >
-          <CloseIcon />
-        </IconButton>
-      </Box>
+          <IconButton 
+            onClick={onClose} 
+            size="small"
+            className="absolute right-0 top-0"
+          >
+            <CloseIcon />
+          </IconButton>
+        </Box>
 
       <Typography className="w-full text-center mb-2 text-gray-600">
         Atualize as informações necessárias e salve as alterações.
