@@ -202,7 +202,7 @@ function LoginPage() {
               type="submit"
               disabled = {!email || !password} // Desabilita o botão se e-mail ou senha estiverem vazios
               sx={{ 
-                mt: 3,
+                mt: 1,
                 bgcolor: '#1a2852',
                 '&:hover': {
                   bgcolor: '#141e3d',

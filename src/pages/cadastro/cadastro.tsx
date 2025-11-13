@@ -3,8 +3,7 @@
 import React, { useState } from 'react';
 import {
   IconButton, Button, Box, Menu, MenuItem,
-  Card, Toolbar, Tooltip, Avatar, AppBar,
-  ListItemIcon, Table, TableBody, TableCell,
+  Card, ListItemIcon, Table, TableBody, TableCell,
   TableContainer, TableHead, TableRow, Paper,
   Switch, FormControlLabel, Typography
 } from '@mui/material';
@@ -20,6 +19,7 @@ import style from './cadastro.module.css';
 import ModalCadastrarUsuario from 'components/modals/modalCadastrarUsuario';
 import type { FormDataType } from 'components/modals/modalCadastrarUsuario';
 import ModalEditarUsuario from 'components/modals/modalEditarUsuario';
+import NavBar from 'layout/navBar/navBar';
 
 export default function Cadastro() {
   // Estados de controle
@@ -28,7 +28,6 @@ export default function Cadastro() {
   const [selectedUsers, setSelectedUsers] = useState<{ [id: number]: boolean }>({});
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const [menuUser, setMenuUser] = useState<FormDataType | null>(null);
-  const [avatarMenuAnchorEl, setAvatarMenuAnchorEl] = useState<null | HTMLElement>(null);
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(6);
 
@@ -112,10 +111,6 @@ export default function Cadastro() {
     setAnchorEl(event.currentTarget);
     setMenuUser(user); // ← salva o usuário do botão clicado
   };
-
-  const openAvatarMenu = (e: React.MouseEvent<HTMLButtonElement>) =>
-    setAvatarMenuAnchorEl(e.currentTarget);
-  const closeAvatarMenu = () => setAvatarMenuAnchorEl(null);
 
   const handleSelectCadastrar = (e: SelectChangeEvent<string>) =>
     setFormDataCadastrar({ ...formDataCadastrar, [e.target.name]: e.target.value });
@@ -425,29 +420,10 @@ export default function Cadastro() {
   };
 
   return (
-    <Box>
+    <Box className="pt-[59px]">
       {/* Navbar */}
-      <AppBar position="static" className="w-full">
-        <Toolbar className="bg-primary flex-row justify-between">
-          <Tooltip title="Abrir Preferências">
-            <IconButton onClick={openAvatarMenu}>
-              <Avatar alt="Remy Sharp" src="/static/images/avatar/2.jpg" sx={{ width: 36, height: 36 }} />
-            </IconButton>
-          </Tooltip>
-          <Menu
-            id="avatar-menu"
-            anchorEl={avatarMenuAnchorEl}
-            open={Boolean(avatarMenuAnchorEl)}
-            onClose={closeAvatarMenu}
-            anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-            transformOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-          >
-            <MenuItem onClick={closeAvatarMenu}>Perfil</MenuItem>
-            <MenuItem onClick={closeAvatarMenu}>Configurações</MenuItem>
-            <MenuItem onClick={closeAvatarMenu}>Sair</MenuItem>
-          </Menu>
-        </Toolbar>
-      </AppBar>
+      <NavBar type="admin" />
+
 
       {/* Card de boas-vindas */}
       <Card className={style.cardBemVindo}>
