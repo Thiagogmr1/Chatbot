@@ -47,8 +47,15 @@ export default function AtendimentosFinalizados({
             }}
           >
             <Typography>
-              <strong>{p.aluno.nome}</strong> • {p.topico} • {p.data} {p.hora}
+              <strong>{p.aluno.nome}</strong>
+              <span style={{ color: '#385187', margin: '0 6px' }}>•</span>
+              <span style={{ fontSize: '0.90rem', color: '#385187' }}>(RA: {p.aluno.matricula})</span>
+              <br />
+              <span style={{ fontSize: '0.9rem', color: '#4B5563' }}>
+                Clique para ver mais detalhes sobre os atendimentos.
+              </span>
             </Typography>
+
           </Box>
         );
       })}
