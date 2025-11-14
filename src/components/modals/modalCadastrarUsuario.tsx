@@ -57,6 +57,18 @@ export default function ModalCadastrarUsuario({
   onSubmit
 }: ModalCadastrarUsuarioProps) {
 
+  // Define o curso padrão ao abrir o modal
+  React.useEffect(() => {
+    if (open) {
+      onChange({
+        target: {
+          name: "ra[0].course",
+          value: "Engenharia de Software",
+        },
+      } as any);
+    }
+  }, [open]);
+
   // Variável para verificar se o formulário está completamente preenchido ou não
   const isFormIncomplete = !formData.name ||
     !formData.email ||
@@ -90,7 +102,7 @@ export default function ModalCadastrarUsuario({
             required
             fullWidth
             name='name'
-            type="string"
+            type="text"
             size="small"
             onChange={onChange}
             value={formData.name}
@@ -116,7 +128,7 @@ export default function ModalCadastrarUsuario({
             required
             fullWidth
             name='ra[0].value'
-            type="string"
+            type="text"
             size="small"
             onChange={onChange}
             value={formData.ra?.[0]?.value || ''}
@@ -155,7 +167,7 @@ export default function ModalCadastrarUsuario({
             required
             fullWidth
             name='ra[0].course'
-            type="string"
+            type="text"
             size="small"
             onChange={onChange}
             value={formData.ra?.[0]?.course || ''}

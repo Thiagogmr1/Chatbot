@@ -272,7 +272,7 @@ export default function ModalEditarUsuario({
             required
             fullWidth
             name='ra[0].value'
-            type="number"
+            type="text"
             size="small"
             onChange={onChange}
             value={formData.ra?.[0]?.value || ''}
@@ -309,6 +309,7 @@ export default function ModalEditarUsuario({
           <TextField
             required
             fullWidth
+            disabled
             name='ra[0].course'
             size="small"
             onChange={onChange}
