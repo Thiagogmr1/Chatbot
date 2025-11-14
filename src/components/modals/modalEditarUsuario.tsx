@@ -55,28 +55,52 @@ export default function ModalEditarUsuario({
 }: ModalEditarUsuarioProps) {
 
   // --- ESTADO LOCAL PARA TELEFONE ---
-  const [localPhone, setLocalPhone] = React.useState(formData.phone?.[0]?.value || '');
+  const [localPhones, setLocalPhones] = React.useState<{ id?: number; value: string }[]>([]);
 
   // Sincroniza localPhone sempre que o modal abre ou formData.phone muda
   React.useEffect(() => {
-    setLocalPhone(formData.phone?.[0]?.value || '');
-  }, [formData.phone, open]);
+    const phones = formData.phone?.map(p => ({
+      id: p.id,
+      value: p.value
+    })) || [{ value: '' }];
   
+    setLocalPhones(phones);
+  }, [formData.phone, open]);
+
+  // Adiciona um novo campo de telefone
+  const handleAddPhone = () => {
+    setLocalPhones([...localPhones, { value: '' }]);
+  };
+
+  // Remove um campo de telefone
+  const handleRemovePhone = (index: number) => {
+    setLocalPhones(prev => prev.filter((_, i) => i !== index));
+  };
+
+  // Atualiza o valor de um telefone específico enquanto digita
+  const handleChangePhone = (index: number, value: string) => {
+    setLocalPhones(prev =>
+      prev.map((p, i) =>
+        i === index ? { ...p, value } : p
+      )
+    );
+  };
+
   // --- SUBMIT com validações ---
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     // Validação de telefone
-    const phoneDigits = localPhone.replace(/\D/g, ''); // remove máscara
-    if (phoneDigits.length !== 11) {
-      Swal.fire({
-        icon: 'error',
-        title: 'Telefone inválido',
-        text: 'O número de telefone deve conter exatamente 11 dígitos.',
-        confirmButtonColor: '#102753',
-        width: '450px',
-      });
-      return;
+    for (const phone of localPhones) {
+      const phoneDigits = phone.value.replace(/\D/g, '')
+      if (phoneDigits.length !== 11) {
+        Swal.fire({
+          icon: 'error',
+          title: 'Telefone inválido',
+          text: 'Todos os telefones devem ter exatamente 11 dígitos.',
+        });
+        return;
+      }
     }
 
     // Validação de e-mail duplicado
@@ -160,9 +184,15 @@ export default function ModalEditarUsuario({
 
       const users: { id?: string | number; phone?: { value?: string }[] }[] = response?.data?.data ?? [];
       const currentId = formData.id != null ? String(formData.id) : undefined;
-      const phoneDuplicado = users.some(
-        u => u.phone?.[0]?.value === phoneDigits && (!currentId || String(u.id ?? '') !== currentId)
+      const phoneDuplicado = users.some(u =>
+        String(u.id ?? '') !== currentId &&
+        u.phone?.some(up =>
+          localPhones.some(p =>
+            up.value === p.value.replace(/\D/g, '')
+          )
+        )
       );
+
       if (phoneDuplicado) {
         Swal.fire({
           icon: 'error',
@@ -177,15 +207,16 @@ export default function ModalEditarUsuario({
       console.error('Falha ao validar telefone duplicado', err);
     }
 
-    // Atualiza o estado pai com o telefone limpo (sem máscara)
-    const phoneEvent = {
+    // Atualiza o formData com os telefones formatados corretamente
+    onChange({
       target: {
-        name: 'phone[0].value',
-        value: phoneDigits,
+        name: 'phone',
+        value: localPhones.map(p => ({
+          id: p.id,
+          value: p.value.replace(/\D/g, '')
+        })),
       },
-    } as unknown as React.ChangeEvent<HTMLInputElement>;
-
-    onChange(phoneEvent);
+    } as unknown as React.ChangeEvent<HTMLInputElement>);
 
     // Se tudo estiver certo, chama o onSubmit original
     onSubmit(e);
@@ -203,7 +234,7 @@ export default function ModalEditarUsuario({
   !formData.email ||
   !formData.role ||
   !formData.ra?.[0]?.course ||
-  !formData.phone?.[0]?.value ||
+  !localPhones.every(p => p.value.trim() !== '') ||
   !formData.ra?.[0]?.value ||
   (formData.role !== 'STUDENT' && editPassword && (!formData.password || !formData.confirmPassword));
 
@@ -290,21 +321,30 @@ export default function ModalEditarUsuario({
             placeholder='E-mail'
           />
 
-          <TextField
-            required
-            fullWidth
-            name="phone[0].value"
-            type="tel"
-            size="small"
-            value={localPhone}
-            onChange={(e) => setLocalPhone(e.target.value)}
-            placeholder='Telefone'
-            slotProps={{
-              input: {
-                inputComponent: TextMaskCustom as any,
-              },
-            }}
-          />
+          {localPhones.map((phone, index) => (
+            <Box key={index} display="flex" alignItems="center" gap={1}>
+              <TextField
+                required
+                fullWidth
+                type="tel"
+                value={phone.value}
+                placeholder="Telefone"
+                onChange={(e) => handleChangePhone(index, String(e.target.value))}
+                slotProps={{
+                  input: { inputComponent: TextMaskCustom as any },
+                }}
+              />
+
+              {localPhones.length > 1 && (
+                <IconButton onClick={() => handleRemovePhone(index)}>
+                  <CloseIcon />
+                </IconButton>
+              )}
+            </Box>
+          ))}
+          <Button variant="outlined" onClick={handleAddPhone}>
+            Adicionar telefone
+          </Button>
 
           <TextField
             required
