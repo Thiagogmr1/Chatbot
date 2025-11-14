@@ -18,7 +18,7 @@ const AtendimentoContext = createContext<AtendimentoContextType | undefined>(und
 const LS_EM_ATENDIMENTO = "emAtendimento_v1";
 const LS_FINALIZADOS = "atendimentosFinalizados_v1";
 
-export const AtendimentoProvider = ({ children }: { children: ReactNode }) => {
+export const AtendimentoProvider = ({ children } : { children : ReactNode }) => {
   const [emAtendimento, setEmAtendimento] = useState<Pergunta[]>(() => {
     try {
       const raw = localStorage.getItem(LS_EM_ATENDIMENTO);
