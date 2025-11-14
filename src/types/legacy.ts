@@ -1,4 +1,4 @@
-// tipos legados (frontend)
+// tipos legados (usados apenas no frontend)
 
 export interface Aluno {
     nome: string;
