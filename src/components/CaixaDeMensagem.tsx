@@ -4,7 +4,7 @@ import Typography from "@mui/material/Typography";
 import Accordion from "@mui/material/Accordion";
 import AccordionDetails from "@mui/material/AccordionDetails";
 import AccordionSummary from "@mui/material/AccordionSummary";
-import { AccordionActions, Button, TextField } from "@mui/material";
+import { AccordionActions, Button, TextField, Box } from "@mui/material";
 import { ExpandMoreOutlined } from "@mui/icons-material";
 import type { Aluno, Pergunta } from "../types/legacy";
 
@@ -20,6 +20,7 @@ interface MessageProps {
   setExpandedPendente: (id: number | null) => void;
   setExpandedAtendimento: (id: number | null) => void;
   onSelectAluno: (aluno: Aluno | null) => void;
+  onFinalizarAtendimento?: (pergunta: Pergunta) => void;
 }
 
 export default function Message({
@@ -33,6 +34,7 @@ export default function Message({
   setExpandedAtendimento,
   onSelectAluno,
 }: MessageProps) {
+
   return (
     <div className="w-full p-[1%] ml-[29px] mt-[10px] mb-[10px] rounded-md drop-shadow-md space-y-3">
       {totalPendentes === 0 ? (
@@ -44,21 +46,37 @@ export default function Message({
           Nenhum aluno encontrado.
         </Typography>
       ) : (
-        pendentes.map((p) => (
-          <Accordion
-            key={p.id}
-            expanded={expandedPendente === p.id}
-            onChange={(_, isExpanded) => {
-              setExpandedPendente(isExpanded ? p.id : null);
-              if (isExpanded) {
-                setExpandedAtendimento(null); // fecha atendimento
-                onSelectAluno(p.aluno);
-              } else {
-                onSelectAluno(null);
-              }
-            }}
-          >
-            <AccordionSummary expandIcon={<ExpandMoreOutlined />}>
+        <div
+        className="
+          space-y-3
+          overflow-y-auto
+          overflow-x-hidden
+          max-h-[295px]  /* Altura para caber 3 cards (ajustar se precisar) */
+          pr-2
+        "
+      >
+         {pendentes.map((p) => (
+        <Accordion
+          key={p.id}
+          expanded={expandedPendente === p.id}
+          onChange={(_, isExpanded) => {
+            setExpandedPendente(isExpanded ? p.id : null);
+            if (isExpanded) {
+              setExpandedAtendimento(null);
+              onSelectAluno(p.aluno);
+            } else {
+              onSelectAluno(null);
+            }
+          }}
+          className="w-full"
+        >
+            <AccordionSummary
+              expandIcon={<ExpandMoreOutlined />}
+              sx={{
+                '&:focus': { outline: 'none' },
+                '&.Mui-focusVisible': { outline: 'none', boxShadow: 'none' },
+              }}
+            >
               <div className="flex justify-between w-full items-center">
                 <div className="truncate">
                   <span className="font-medium">{p.aluno.nome}</span>
@@ -102,20 +120,35 @@ export default function Message({
             </AccordionDetails>
 
             <AccordionActions>
-              <Button
-                disabled={!respostas[p.id] || respostas[p.id].trim() === ""}
-                onClick={() => onRequestMovePergunta(p.id)}
-              >
-                Enviar Resposta
-              </Button>
-
-              <Button className="bg-primary text-white ml-5">
-                Marcar Reunião
-              </Button>
+              <Box sx={{ display: "flex", justifyContent: "center", width: "100%" }}>
+                <Button
+                  disabled={!respostas[p.id] || respostas[p.id].trim() === ""}
+                  onClick={() => onRequestMovePergunta(p.id)}
+                  sx={{
+                    width: "180px", // largura fixa igual ao outro botão
+                    backgroundColor: "#3b82f6",
+                    color: "#fff",
+                    borderRadius: "12px",
+                    padding: "8px 16px",
+                    textTransform: "none",
+                    "&:hover": {
+                      backgroundColor: "#2563eb",
+                    },
+                    "&.Mui-disabled": {
+                      backgroundColor: "rgba(59,130,246,0.5)",
+                      color: "rgba(255,255,255,0.9)",
+                    },
+                  }}
+                >
+                  Enviar Resposta
+                </Button>
+              </Box>
             </AccordionActions>
           </Accordion>
-        ))
+        ))}
+      </div>
       )}
     </div>
   );
 }
+
