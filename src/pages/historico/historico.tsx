@@ -184,7 +184,7 @@ export default function Historico() {
                       {r.remetente === "coordenador" ? "Coordenador" : "Aluno"} :
                     </strong>{" "}
 
-                    <br ></br>{r.conteudo}
+                    <br />{r.conteudo}
                     
                   </Box>
                 ))}
