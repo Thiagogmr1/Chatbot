@@ -66,14 +66,13 @@ export default function NavBar() {
     <AppBar position="fixed" className="w-full" sx={{ height: '59px' }}>
       <Toolbar className="bg-primary flex-row justify-between" sx={{ minHeight: '59px !important' }}>
       <Box display="flex" alignItems="center">
-        <IconButton size="large" edge="start" color="inherit" aria-label="logo">
+        
         <img alt="Logo uni" src={Logo} width={200} />
-        </IconButton>
+        
       </Box>
       <Stack direction="row" spacing={0} className="absolute left-1/2 -translate-x-1/2 flex items-center h-full">
       <Button color="inherit" sx={{ minWidth: '151px', height: '59px' }} onClick={() => navigate("/dashboard")}>Home</Button>
-        <Button color="inherit" sx={{ minWidth: '151px', height: '59px' }} onClick={() => navigate("/historico")}> Perguntas</Button>
-        <Button color="inherit" sx={{ minWidth: '151px', height: '59px' }}>Reuniões</Button>
+        <Button color="inherit" sx={{ minWidth: '151px', height: '59px' }} onClick={() => navigate("/historico")}> Histórico</Button>
       </Stack>
 
       { /* Renderiza o menu do usuário com um avatar e opções de perfil, configurações e sair */ }
@@ -82,22 +81,22 @@ export default function NavBar() {
         <IconButton onClick={openAvatarMenu}>
           <Avatar alt="Remy Sharp"  src="/static/images/avatar/2.jpg"   sx={{ width: 36, height: 36 }} />
         </IconButton>
-        </Tooltip>
-        <Menu
-        sx={{mt:'45px'}}
-        id="avatar-menu"
-        anchorEl={avatarMenuAnchorEl}
-        anchorOrigin={{
-          vertical: 'bottom',
-          horizontal: 'right',
-        }}
-        keepMounted
-        transformOrigin={{
-          vertical: 'bottom',
-          horizontal: 'right',
-        }}
-        open={Boolean(avatarMenuAnchorEl)}
-        onClose={closeAvatarMenu}
+          </Tooltip>
+            <Menu
+              sx={{mt:'45px'}}
+              id="avatar-menu"
+              anchorEl={avatarMenuAnchorEl}
+              anchorOrigin={{
+                vertical: 'bottom',
+                horizontal: 'right',
+              }}
+              keepMounted
+              transformOrigin={{
+                vertical: 'bottom',
+                horizontal: 'right',
+              }}
+              open={Boolean(avatarMenuAnchorEl)}
+              onClose={closeAvatarMenu}
         >
         <MenuItem onClick={closeAvatarMenu}>Perfil</MenuItem>
         <MenuItem onClick={closeAvatarMenu}>Configurações</MenuItem>
