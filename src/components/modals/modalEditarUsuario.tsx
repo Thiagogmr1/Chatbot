@@ -37,7 +37,7 @@ type ModalEditarUsuarioProps = {
   formData: FormDataType;
   onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
   onSelect: (e: SelectChangeEvent<string>) => void;
-  onSubmit: (e: React.FormEvent) => void;
+  onSubmit: (e: React.FormEvent, phones: { id?: number; value: string }[]) => void;
 
   editPassword: boolean;
   setEditPassword: React.Dispatch<React.SetStateAction<boolean>>;
@@ -207,19 +207,8 @@ export default function ModalEditarUsuario({
       console.error('Falha ao validar telefone duplicado', err);
     }
 
-    // Atualiza o formData com os telefones formatados corretamente
-    onChange({
-      target: {
-        name: 'phone',
-        value: localPhones.map(p => ({
-          id: p.id,
-          value: p.value.replace(/\D/g, '')
-        })),
-      },
-    } as unknown as React.ChangeEvent<HTMLInputElement>);
-
     // Se tudo estiver certo, chama o onSubmit original
-    onSubmit(e);
+    onSubmit(e, localPhones);
   };
 
   // --- Reset do estado de senha ao fechar ---
@@ -331,7 +320,11 @@ export default function ModalEditarUsuario({
                 placeholder="Telefone"
                 onChange={(e) => handleChangePhone(index, String(e.target.value))}
                 slotProps={{
-                  input: { inputComponent: TextMaskCustom as any },
+                  input: {
+                    inputComponent: TextMaskCustom as any,
+                    name: `phone-${index}`,
+                    onChange: (e: any) => handleChangePhone(index, e.target.value),
+                  },
                 }}
               />
 

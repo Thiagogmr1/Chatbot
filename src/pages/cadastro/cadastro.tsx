@@ -264,129 +264,158 @@ export default function Cadastro() {
     }
   };
 
-  const handleSubmitEditar = async (e: React.FormEvent) => {
+  const handleSubmitEditar = async (e: React.FormEvent, editedPhonesFromModal: { id?: number; value: string }[]) => {
     e.preventDefault();
 
-    // Monta o objeto no formato que o backend espera
-    const dadosAtualizados: any = {
-      user: {
-        name: formDataEditar.name,
-        email: formDataEditar.email,
-      },
-      phone: {
-        id: formDataEditar.phone?.[0]?.id,
-        value: formDataEditar.phone?.[0]?.value || '',
-      },
-    };
+    const editedPhones = editedPhonesFromModal.map(p => ({
+      id: p.id ?? null,
+      value: p.value.replace(/\D/g, "")
+    }));
 
-    // Se o admin estiver editando a senha
-    if (editPassword && formDataEditar.password) {
-      dadosAtualizados.user.password = formDataEditar.password;
+    const userString = localStorage.getItem("user");
+    const user = userString ? JSON.parse(userString) : null;
+    const token = user?.token || "";
+
+    if (!token) {
+      console.error("Token não encontrado");
+      return;
     }
 
     try {
-      const userString = localStorage.getItem('user');
-      const user = userString ? JSON.parse(userString) : null;
-      const token = user?.token || '';
+      // ======================================================
+      // 1) PUT USER
+      // ======================================================
+      const dadosUsuario: any = {
+        name: formDataEditar.name,
+        email: formDataEditar.email,
+      };
 
-      if (!token) {
-        console.error('Token não encontrado');
-        return;
+      if (editPassword && formDataEditar.password) {
+        dadosUsuario.password = formDataEditar.password;
       }
 
-      const response = await fetch(`http://localhost:3001/update/${formDataEditar.id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify(dadosAtualizados),
+      console.log("PUT /update/:id — Payload enviado:", dadosUsuario);
+
+      await fetch(`http://localhost:3001/update/${formDataEditar.id}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(dadosUsuario),
       });
 
-      console.log('Requisição PUT:', dadosAtualizados);
-  
-      if (!response.ok) {
-        const errorData = await response.json();
-        console.error('Erro ao atualizar usuário:', errorData);
-        return;
+      // ======================================================
+      // 2) TELEFONES
+      // ======================================================
+
+      // Telefone que existiam no banco antes da edição
+      const originalUser = users.find(u => u.id === formDataEditar.id);
+      const telefonesOriginais = originalUser?.phone || [];
+
+      // Telefones novos (sem id)
+      const novosTelefones = editedPhones.filter(p => !p.id);
+
+      // Telefones removidos (existiam antes e não estão mais)
+      const telefonesRemovidos = telefonesOriginais.filter(
+        (orig) => !editedPhones.some((p) => p.id === orig.id)
+      );
+
+      // Criar novos
+      for (const novo of novosTelefones) {
+        await fetch(`http://localhost:3001/phones`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            userId: formDataEditar.id,
+            value: novo.value,
+          }),
+        });
       }
-  
-      // Sucesso: fecha modal e reseta estado de senha
+
+      // Remover deletados
+      for (const removido of telefonesRemovidos) {
+        await fetch(`http://localhost:3001/phones/${removido.id}`, {
+          method: "DELETE",
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+      }
+
+      // ======================================================
+      // 3) REFRESH USERS
+      // ======================================================
+      await fetchUsers();
+
+      // ======================================================
+      // 4) FEEDBACK
+      // ======================================================
+      Swal.fire({
+        icon: "success",
+        iconColor: "#102753",
+        title: "Sucesso!",
+        text: "Usuário atualizado com sucesso.",
+        confirmButtonText: "OK",
+        confirmButtonColor: "#102753",
+        width: "450px",
+      });
+
       setOpenEditar(false);
       setEditPassword(false);
 
-      // Pop-up de sucesso
-      Swal.fire({
-        icon: 'success',
-        iconColor: '#102753',
-        title: 'Sucesso!',
-        text: 'Usuário atualizado com sucesso.',
-        confirmButtonText: 'OK',
-        confirmButtonColor: '#102753',
-        width: '450px',
-      });
-  
-      console.log('Usuário atualizado com sucesso!');
-  
-      // Atualiza o estado local dos usuários
-      setUsers((prevUsers) =>
-        prevUsers.map((u) =>
-          u.id === formDataEditar.id
-            ? {
-                ...u,
-                name: formDataEditar.name,
-                email: formDataEditar.email,
-                phone: formDataEditar.phone,
-                ra: formDataEditar.ra,
-                role: formDataEditar.role,
-              }
-            : u
-        )
-      );
+      console.log("Usuário editado com sucesso");
 
     } catch (error) {
-      console.error('Erro na requisição:', error);
+      console.error("Erro na edição:", error);
     }
   };
 
-  useEffect(() => {
-    const fetchUsers = async () => {
-      const userString = localStorage.getItem('user');
-      const user = userString ? JSON.parse(userString) : null;
-      const token = user?.token || '';
+  // Efeito para buscar usuários ao montar o componente
+  const fetchUsers = async () => {
+    const userString = localStorage.getItem('user');
+    const user = userString ? JSON.parse(userString) : null;
+    const token = user?.token || '';
   
-      try {
-        let allUsers: any[] = [];
-        let page = 1;
-        let hasMore = true;
+    try {
+      let allUsers: any[] = [];
+      let page = 1;
+      let hasMore = true;
   
-        while (hasMore) {
-          const response = await axios.get(`http://localhost:3001/admin/users?page=${page}&limit=10`, {
-            headers: { Authorization: `Bearer ${token}` },
-          });
+      while (hasMore) {
+        const response = await axios.get(`http://localhost:3001/admin/users?page=${page}&limit=10`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
   
-          const data = response.data.data;
-          if (data.length === 0) {
-            hasMore = false;
-          } else {
-            allUsers = [...allUsers, ...data];
-            page++;
-          }
+        const data = response.data.data;
+        if (data.length === 0) {
+          hasMore = false;
+        } else {
+          allUsers = [...allUsers, ...data];
+          page++;
         }
-  
-        // Filtro para remover usuários com situação 'DELETED'
-        const filtered = allUsers.filter((u: any) => u.situation !== 'DELETED');
-        setUsers(filtered);
-  
-        // Mapeia os status atuais no estado selectedUsers
-        const statusMap = filtered.reduce((acc: any, u: any) => {
-          acc[u.id] = u.situation === 'ACTIVE';
-          return acc;
-        }, {});
-        setSelectedUsers(statusMap);
-  
-      } catch (err) {
-        console.error('Erro ao buscar usuários:', err);
       }
-    };
   
+      // Filtro para remover usuários com situação 'DELETED'
+      const filtered = allUsers.filter((u: any) => u.situation !== 'DELETED');
+      setUsers(filtered);
+  
+      // Mapeia os status atuais no estado selectedUsers
+      const statusMap = filtered.reduce((acc: any, u: any) => {
+        acc[u.id] = u.situation === 'ACTIVE';
+        return acc;
+      }, {});
+      setSelectedUsers(statusMap);
+  
+    } catch (err) {
+      console.error('Erro ao buscar usuários:', err);
+    }
+  };
+  
+  useEffect(() => {
     fetchUsers();
   }, []);
   
