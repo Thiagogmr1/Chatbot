@@ -31,6 +31,52 @@ export default function Cadastro() {
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(6);
 
+  // Função para buscar usuários
+  const fetchUsers = async () => {
+    const userString = localStorage.getItem('user');
+    const user = userString ? JSON.parse(userString) : null;
+    const token = user?.token || '';
+  
+    try {
+      let allUsers: any[] = [];
+      let page = 1;
+      let hasMore = true;
+  
+      while (hasMore) {
+        const response = await axios.get(
+          `http://localhost:3001/admin/users?page=${page}&limit=10`,
+          { headers: { Authorization: `Bearer ${token}` } }
+        );
+  
+        const data = response.data.data;
+        if (data.length === 0) {
+          hasMore = false;
+        } else {
+          allUsers = [...allUsers, ...data];
+          page++;
+        }
+      }
+  
+      const filtered = allUsers.filter((u: any) => u.situation !== 'DELETED');
+      setUsers(filtered);
+  
+      const statusMap = filtered.reduce((acc: any, u: any) => {
+        acc[u.id] = !u.situation || u.situation === 'ACTIVE';
+        return acc;
+      }, {});
+  
+      setSelectedUsers(statusMap);
+  
+    } catch (err) {
+      console.error('Erro ao buscar usuários:', err);
+    }
+  };
+
+  useEffect(() => {
+    fetchUsers();
+  }, []);
+
+
   // Estado do formulário
   const [formDataCadastrar, setFormDataCadastrar] = useState<FormDataType>({
     name: '',
@@ -79,20 +125,31 @@ export default function Cadastro() {
   const onChangeEditar = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
 
-    setFormDataEditar((prev) => {
+    // SE FOR CAMPO SIMPLES (name, email, password)
+    if (!name.includes('.') && !name.includes('[')) {
+      setFormDataEditar(prev => ({
+        ...prev,
+        [name]: value
+      }));
+      return;
+    }
+
+    // CAMPOS ANINHADOS (ra[0].value, phone[1].value)
+    setFormDataEditar(prev => {
       const newData = { ...prev };
       const path = name
-        .replace(/\[(\d+)\]/g, '.$1') // transforma ra[0].value → ra.0.value
+        .replace(/\[(\d+)\]/g, '.$1')
         .split('.');
 
       let current: any = newData;
       for (let i = 0; i < path.length - 1; i++) {
         const key = path[i];
-        if (!(key in current))
+        if (!(key in current)) {
           current[key] = isNaN(Number(path[i + 1])) ? {} : [];
+        }
         current = current[key];
       }
-      
+
       current[path[path.length - 1]] = value;
       return newData;
     });
@@ -225,8 +282,8 @@ export default function Cadastro() {
       // Aviso no console
       console.log('Usuário cadastrado:', response.data);
   
-      // Adiciona na tabela
-      setUsers(prevUsers => [...prevUsers, formDataCadastrar]);
+      // Atualiza a lista de usuários
+      await fetchUsers();
   
       // Fecha o modal
       setOpenCadastrar(false);
@@ -302,7 +359,10 @@ export default function Cadastro() {
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify(dadosUsuario),
+        body: JSON.stringify({
+          ...dadosUsuario,
+          user: dadosUsuario,
+        }),
       });
 
       // ======================================================
@@ -372,52 +432,10 @@ export default function Cadastro() {
     } catch (error) {
       console.error("Erro na edição:", error);
     }
-  };
 
-  // Efeito para buscar usuários ao montar o componente
-  const fetchUsers = async () => {
-    const userString = localStorage.getItem('user');
-    const user = userString ? JSON.parse(userString) : null;
-    const token = user?.token || '';
-  
-    try {
-      let allUsers: any[] = [];
-      let page = 1;
-      let hasMore = true;
-  
-      while (hasMore) {
-        const response = await axios.get(`http://localhost:3001/admin/users?page=${page}&limit=10`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-  
-        const data = response.data.data;
-        if (data.length === 0) {
-          hasMore = false;
-        } else {
-          allUsers = [...allUsers, ...data];
-          page++;
-        }
-      }
-  
-      // Filtro para remover usuários com situação 'DELETED'
-      const filtered = allUsers.filter((u: any) => u.situation !== 'DELETED');
-      setUsers(filtered);
-  
-      // Mapeia os status atuais no estado selectedUsers
-      const statusMap = filtered.reduce((acc: any, u: any) => {
-        acc[u.id] = u.situation === 'ACTIVE';
-        return acc;
-      }, {});
-      setSelectedUsers(statusMap);
-  
-    } catch (err) {
-      console.error('Erro ao buscar usuários:', err);
-    }
+    // Atualiza a lista de usuários
+    await fetchUsers();
   };
-  
-  useEffect(() => {
-    fetchUsers();
-  }, []);
   
   const handleToggleSituacao = async (userId: number, currentValue: boolean) => {
     const newStatus = !currentValue;
