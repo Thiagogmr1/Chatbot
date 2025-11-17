@@ -565,7 +565,30 @@ export default function Cadastro() {
                       overflow: 'hidden',
                       textOverflow: 'ellipsis',
                     }}
-                  >{formatPhone(user.phone?.[0]?.value || '-')}</TableCell>
+                  >  {user.phone && user.phone.length > 0 ? (
+                    <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
+                      {user.phone.slice(0, 1).map((p, index) => (
+                        <span
+                          key={index}
+                          style={{
+                            fontSize: "14px",
+                            lineHeight: "18px",
+                            wordBreak: "break-word",
+                          }}
+                        >
+                          {formatPhone(p.value)}
+                        </span>
+                      ))}
+
+                      {user.phone.length > 1 && (
+                        <span style={{ fontSize: "12px", color: "#666", marginTop: "3px" }}>
+                          +{user.phone.length - 1} telefone(s)
+                        </span>
+                      )}
+                    </div>
+                  ) : (
+                    <span style={{ color: "#999" }}>—</span>
+                  )}</TableCell>
                   <TableCell align="center"
                     sx={{
                       maxWidth: 150,

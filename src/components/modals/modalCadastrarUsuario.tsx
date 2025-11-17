@@ -7,6 +7,8 @@ import {
 } from '@mui/material';
 import type { SelectChangeEvent } from '@mui/material/Select';
 import { IMaskInput } from "react-imask";
+import IconButton from '@mui/material/IconButton';
+import CloseIcon from '@mui/icons-material/Close';
 
 export type FormDataType = {
   id?: number;
@@ -85,12 +87,24 @@ export default function ModalCadastrarUsuario({
                    w-[400px] bg-white border-2 border-white shadow-lg
                    p-4 flex flex-col items-center justify-center space-y-4 gap-3"
       >
-        <Typography
-          variant="h6"
-          className="w-full text-center mb-2 text-[rgb(16,37,83)]"
-        >
-          Cadastrar novo Usuário
-        </Typography>
+      <Box className="w-full flex items-center justify-between mb-2 relative">
+        <Box className="w-8 h-8" />  
+          <Typography
+            variant="h6"
+            fontWeight="bold"
+            className="text-[rgb(16,37,83)]"
+          >
+            Cadastrar novo Usuário
+          </Typography>
+
+          <IconButton 
+            onClick={onClose} 
+            size="small"
+            className="absolute right-0 top-0"
+          >
+            <CloseIcon />
+          </IconButton>
+        </Box>
 
         <Typography className="w-full text-center mb-2 text-gray-600">
           Preencha todos os campos para concluir o cadastro do usuário.
@@ -112,11 +126,15 @@ export default function ModalCadastrarUsuario({
           <FormControl fullWidth>
             <InputLabel id="perfil-select-label">Cargo Universitário *</InputLabel>
             <Select
+              required
               labelId="perfil-select-label"
               name='role'
+              size='small'
+              sx={{ padding: '5px' }}
               value={formData.role}
               onChange={onSelect}
-              label='Cargo Universitário *'>
+              label='Cargo Universitário *'
+            >    
               <MenuItem value="COORDINATOR">Coordenador(a) Geral</MenuItem>
               <MenuItem value="SUPERVISOR">Coordenador(a) Pedagógico</MenuItem>
               <MenuItem value="STUDENT">Aluno(a)</MenuItem>

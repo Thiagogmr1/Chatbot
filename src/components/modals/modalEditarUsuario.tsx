@@ -11,6 +11,8 @@ import { IMaskInput } from "react-imask";
 import Swal from 'sweetalert2';
 import CloseIcon from '@mui/icons-material/Close';
 import axios from 'axios';
+import AddIcon from '@mui/icons-material/Add';
+import InputAdornment from '@mui/material/InputAdornment';
 
 // Componente adaptado para funcionar como input customizado
 const TextMaskCustom = React.forwardRef<HTMLInputElement, any>(
@@ -98,6 +100,8 @@ export default function ModalEditarUsuario({
           icon: 'error',
           title: 'Telefone inválido',
           text: 'Todos os telefones devem ter exatamente 11 dígitos.',
+          confirmButtonColor: '#102753',
+          width: '450px',
         });
         return;
       }
@@ -232,12 +236,13 @@ export default function ModalEditarUsuario({
       <Box
         className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 
                    w-[400px] bg-white border-2 border-white shadow-lg
-                   p-4 flex flex-col items-center justify-center space-y-4 gap-3"
+                   p-4 flex flex-col items-center justify-center space-y-4 gap-2"
       >
       <Box className="w-full flex items-center justify-between mb-2 relative">
         <Box className="w-8 h-8" />  
           <Typography
             variant="h6"
+            fontWeight="bold"
             className="text-[rgb(16,37,83)]"
           >
             Editar Usuário
@@ -273,6 +278,7 @@ export default function ModalEditarUsuario({
               required
               labelId="perfil-select-label"
               name='role'
+              size="small"
               value={formData.role}
               onChange={onSelect}
               label='Cargo Universitário'
@@ -312,37 +318,47 @@ export default function ModalEditarUsuario({
 
           {localPhones.map((phone, index) => (
             <Box key={index} display="flex" alignItems="center" gap={1}>
-              <TextField
-                required
-                fullWidth
-                type="tel"
-                value={phone.value}
-                placeholder="Telefone"
-                onChange={(e) => handleChangePhone(index, String(e.target.value))}
-                slotProps={{
-                  input: {
-                    inputComponent: TextMaskCustom as any,
-                    name: `phone-${index}`,
-                    onChange: (e: any) => handleChangePhone(index, e.target.value),
-                  },
-                }}
-              />
+              <Box flexGrow={1}>
+                <TextField
+                  required
+                  fullWidth
+                  type="tel"
+                  size="small"
+                  value={phone.value}
+                  placeholder="Telefone"
+                  onChange={(e) => handleChangePhone(index, String(e.target.value))}
+                  slotProps={{
+                    input: {
+                      inputComponent: TextMaskCustom as any,
+                      name: `phone-${index}`,
+                      onChange: (e: any) => handleChangePhone(index, e.target.value),
+                      endAdornment: (
+                        <InputAdornment position="end">
+                          {index === localPhones.length - 1 && (
+                            <IconButton onClick={handleAddPhone} edge="end" color="primary" sx={{ borderRadius: 0 }}>
+                              <AddIcon />
+                            </IconButton>
+                          )}
+                        </InputAdornment>
+                      ),
+                    },
+                  }}
+                />
+              </Box>
 
               {localPhones.length > 1 && (
-                <IconButton onClick={() => handleRemovePhone(index)}>
+                <IconButton onClick={() => handleRemovePhone(index)} color="error">
                   <CloseIcon />
                 </IconButton>
               )}
             </Box>
           ))}
-          <Button variant="outlined" onClick={handleAddPhone}>
-            Adicionar telefone
-          </Button>
 
           <TextField
             required
             fullWidth
             disabled
+            sx={{ color: 'primary.main' }}
             name='ra[0].course'
             size="small"
             onChange={onChange}
@@ -386,6 +402,7 @@ export default function ModalEditarUsuario({
                     fullWidth
                     style={{ height: '40px' }}
                     onClick={() => setEditPassword(false)}
+                    color="inherit"
                   >
                     Cancelar
                   </Button>
