@@ -342,27 +342,33 @@ export default function Cadastro() {
       // ======================================================
       // 1) PUT USER
       // ======================================================
-      const dadosUsuario: any = {
-        name: formDataEditar.name,
-        email: formDataEditar.email,
+      const payload = {
+        user: {
+          name: formDataEditar.name,
+          email: formDataEditar.email,
+          ra: formDataEditar.ra?.[0]?.value || "",
+          role: formDataEditar.role,
+          password: formDataEditar.password || undefined, 
+        },
+        phone: editedPhones[0]
+          ? { value: editedPhones[0].value }
+          : undefined
       };
-
+  
+      // incluir senha somente se o usuário estiver alterando
       if (editPassword && formDataEditar.password) {
-        dadosUsuario.password = formDataEditar.password;
+        payload.user.password = formDataEditar.password;
       }
-
-      console.log("PUT /update/:id — Payload enviado:", dadosUsuario);
-
+  
+      console.log("Payload enviado:", payload);
+  
       await fetch(`http://localhost:3001/update/${formDataEditar.id}`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({
-          ...dadosUsuario,
-          user: dadosUsuario,
-        }),
+        body: JSON.stringify(payload),
       });
 
       // ======================================================
