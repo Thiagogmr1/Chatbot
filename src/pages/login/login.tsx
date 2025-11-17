@@ -74,7 +74,9 @@ function LoginPage() {
           icon: 'success',
           title: 'E-mail enviado!',
           text: data.message || 'Verifique sua caixa de entrada para redefinir sua senha.',
-          confirmButtonColor: '#1a2852'
+          confirmButtonColor: '#1a2852',
+          iconColor: 'rgb(16, 37, 83)',
+          width: '450px'
         });
       } else {
         await Swal.fire({
@@ -90,11 +92,12 @@ function LoginPage() {
         icon: 'error',
         title: 'Erro!',
         text: 'Erro inesperado no servidor. Tente novamente mais tarde.',
-        confirmButtonColor: '#1a2852'
+        confirmButtonColor: '#1a2852',
+        width: '450px'
       });
+      return;
     }
   };
-  
 
   // Trata o envio do formulário de login: envia e-mail e senha para o backend, verifica a resposta e redireciona o usuário para a dashboard se o login for bem-sucedido, ou mostra uma mensagem de erro se falhar.
   const fetchResults = async (e: React.FormEvent) => {
@@ -149,6 +152,7 @@ function LoginPage() {
 
       // Alerta no console para depuração
       console.error("Erro no login:", err);
+      return;
     }
   };
 
@@ -234,7 +238,7 @@ function LoginPage() {
             </Box>
 
             <Link // Link “Esqueceu a senha?” que aciona a função de tratamento de esquecimento de senha ao ser clicado.
-              component="button"
+              component="span"
               onClick={handleForgotPassword}
               underline="hover"
               sx={{ 
