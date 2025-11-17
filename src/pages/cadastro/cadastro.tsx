@@ -342,17 +342,32 @@ export default function Cadastro() {
       // ======================================================
       // 1) PUT USER
       // ======================================================
+      const originalUser = users.find(u => u.id === formDataEditar.id);
+      const oldRole = originalUser?.role;
+      
+      // Detecta se mudou de aluno para acadêmico
+      const roleChangedFromStudentToAcademic =
+        oldRole === "STUDENT" && ["COORDINATOR", "SUPERVISOR"].includes(formDataEditar.role);
+
+      if (roleChangedFromStudentToAcademic && !formDataEditar.password) {
+        Swal.fire({
+          icon: "error",
+          title: "Erro!",
+          text: "É necessário fornecer uma senha para usuários com o cargo de Coordenador.",
+          confirmButtonColor: "#102753",
+          width: "450px",
+        });
+        return;
+      }
+
       const payload = {
         user: {
           name: formDataEditar.name,
           email: formDataEditar.email,
           ra: formDataEditar.ra?.[0]?.value || "",
           role: formDataEditar.role,
-          password: formDataEditar.password || undefined, 
+          ...(editPassword || roleChangedFromStudentToAcademic ? { password: formDataEditar.password } : {})
         },
-        phone: editedPhones[0]
-          ? { value: editedPhones[0].value }
-          : undefined
       };
   
       // incluir senha somente se o usuário estiver alterando
@@ -376,7 +391,6 @@ export default function Cadastro() {
       // ======================================================
 
       // Telefone que existiam no banco antes da edição
-      const originalUser = users.find(u => u.id === formDataEditar.id);
       const telefonesOriginais = originalUser?.phone || [];
 
       // Telefones novos (sem id)
