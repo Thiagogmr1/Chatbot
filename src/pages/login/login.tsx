@@ -122,7 +122,8 @@ function LoginPage() {
           text: 'Redirecionando...',
           showConfirmButton: false,
           timer: 1500,
-          timerProgressBar: true
+          timerProgressBar: true,
+          width: '450px'
         });
   
         // Armazena o token e a role no localStorage para manter o usuário logado

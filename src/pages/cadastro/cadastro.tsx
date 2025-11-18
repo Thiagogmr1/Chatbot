@@ -57,10 +57,15 @@ export default function Cadastro() {
         }
       }
   
-      const filtered = allUsers.filter((u: any) => u.situation !== 'DELETED');
-      setUsers(filtered);
+      const sorted = allUsers.sort((a, b) => {
+        const aDeleted = a.situation === 'DELETED';
+        const bDeleted = b.situation === 'DELETED';
+        return Number(aDeleted) - Number(bDeleted);
+      });
   
-      const statusMap = filtered.reduce((acc: any, u: any) => {
+      setUsers(sorted);
+  
+      const statusMap = sorted.reduce((acc: any, u: any) => {
         acc[u.id] = !u.situation || u.situation === 'ACTIVE';
         return acc;
       }, {});
@@ -459,18 +464,58 @@ export default function Cadastro() {
   
   const handleToggleSituacao = async (userId: number, currentValue: boolean) => {
     const newStatus = !currentValue;
-    setSelectedUsers((prev) => ({ ...prev, [userId]: newStatus }));
+
+    // Pop-up de confirmação
+    const action = newStatus ? 'ativar' : 'inativar';
+    const user = users.find(u => u.id === userId);
+    const confirmResult = await Swal.fire({
+      title: `Deseja ${action} este usuário?`,
+      html: `Tem certeza que deseja ${action} o usuário <strong style="color:#102553;">${user?.name || ''}</strong>? Essa ação é <strong>IRREVERSÍVEL</strong>.`,
+      confirmButtonText: `Sim, ${action}!`,
+      confirmButtonColor: "#102553",
+      icon: "warning",
+      iconColor: "#102553",
+      showCancelButton: true,
+      cancelButtonText: "Cancelar",
+      width: '450px',
+      didOpen: () => {
+        const confirmBtn = Swal.getConfirmButton();
+        if (confirmBtn) confirmBtn.style.width = "140px";
+        const cancelBtn = Swal.getCancelButton();
+        if (cancelBtn) cancelBtn.style.width = "140px";
+      },
+    });
+    if (!confirmResult.isConfirmed) {
+      return; // Usuário cancelou a ação
+    }
   
     try {
       const userString = localStorage.getItem('user');
       const user = userString ? JSON.parse(userString) : null;
       const token = user?.token || '';
   
-      await axios.put(
-        `http://localhost:3001/update/${userId}`,
+      await axios.patch(
+        `http://localhost:3001/delete/${userId}`,
         { situation: newStatus ? 'ACTIVE' : 'INACTIVE' },
         { headers: { Authorization: `Bearer ${token}` } }
       );
+
+      // Atualiza o estado local
+      setSelectedUsers((prev) => ({ ...prev, [userId]: newStatus }));
+
+      // Atualiza lista (reordena baseado no sorting)
+      await fetchUsers();
+
+    // Pop-up de sucesso após atualização
+    await Swal.fire({
+      title: 'Sucesso!',
+      text: `Usuário ${user?.name || ''} foi ${newStatus ? 'ativado' : 'inativado'} com sucesso.`,
+      icon: 'success',
+      iconColor: '#102553',
+      confirmButtonColor: '#102553',
+      confirmButtonText: 'OK',
+      width: '450px',
+    });
   
       console.log(`Usuário ${userId} agora está ${newStatus ? 'ATIVO' : 'INATIVO'}`);
     } catch (err) {
@@ -549,13 +594,20 @@ export default function Cadastro() {
                 .slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage)
                 .map((user) => (
                 <TableRow key={user.email}>
-                  <TableCell align="center" 
+                  <TableCell align="center" sx={{ maxWidth: 150 }}>
+                    <Box
                     sx={{
-                      maxWidth: 150,            // largura máxima da célula
-                      whiteSpace: 'nowrap',     // não quebrar linha
-                      overflow: 'hidden',       // esconder o texto que passar do limite
-                      textOverflow: 'ellipsis', // mostrar reticências
-                    }}>{user.name}</TableCell>
+                      display: "-webkit-box",
+                      WebkitLineClamp: 2,
+                      WebkitBoxOrient: "vertical",
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                      wordBreak: "break-word", // quebra palavras longas
+                    }}
+                    >
+                      {user.name}
+                    </Box>
+                  </TableCell>
                   <TableCell align="center"
                     sx={{
                       maxWidth: 150,
