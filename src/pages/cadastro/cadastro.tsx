@@ -5,7 +5,8 @@ import {
   IconButton, Button, Box, Menu, MenuItem,
   Card, ListItemIcon, Table, TableBody, TableCell,
   TableContainer, TableHead, TableRow, Paper,
-  Switch, FormControlLabel, Typography
+  Switch, FormControlLabel, Typography, FormControl,
+  InputLabel, Select
 } from '@mui/material';
 import type { SelectChangeEvent } from '@mui/material/Select';
 import AddIcon from '@mui/icons-material/Add';
@@ -20,6 +21,8 @@ import ModalCadastrarUsuario from 'components/modals/modalCadastrarUsuario';
 import type { FormDataType } from 'components/modals/modalCadastrarUsuario';
 import ModalEditarUsuario from 'components/modals/modalEditarUsuario';
 import NavBar from 'layout/navBar/navBar';
+import filtrarUsuarios from "../../utils/Filtros/filtroUsuarios";
+import type { User, Phone } from 'types/domain';
 
 export default function Cadastro() {
   // Estados de controle
@@ -27,9 +30,11 @@ export default function Cadastro() {
   const [openEditar, setOpenEditar] = useState(false);
   const [selectedUsers, setSelectedUsers] = useState<{ [id: number]: boolean }>({});
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
-  const [menuUser, setMenuUser] = useState<FormDataType | null>(null);
+  // Aceita qualquer tipo de usuário retornado pelos filtros (User, FormDataType, UserType, etc.)
+  const [menuUser, setMenuUser] = useState<any>(null);
   const [page, setPage] = useState(0);
-  const [rowsPerPage, setRowsPerPage] = useState(6);
+  const [situationFilter, setSituationFilter] = useState<'ALL' | 'ACTIVE' | 'INACTIVE' | 'DELETED'>('ALL');
+  const [rowsPerPage] = useState(6);
 
   // Função para buscar usuários
   const fetchUsers = async () => {
@@ -81,6 +86,15 @@ export default function Cadastro() {
     fetchUsers();
   }, []);
 
+  // Estado para armazenar os usuários cadastrados
+  const [users, setUsers] = useState<FormDataType[]>([]);
+
+  // Função para buscar usuários
+  const [searchTerm, setSearchTerm] = useState('');
+  const filteredUsers = filtrarUsuarios(users, searchTerm).filter(user => {
+    if (situationFilter === 'ALL') return true;
+    return user.situation === situationFilter;
+  });
 
   // Estado do formulário
   const [formDataCadastrar, setFormDataCadastrar] = useState<FormDataType>({
@@ -160,16 +174,14 @@ export default function Cadastro() {
     });
   };
 
-  const [users, setUsers] = useState<FormDataType[]>([]); // Estado para armazenar os usuários cadastrados
-
   // Função para formatar Telefone (XX) XXXXX-XXXX
   const formatPhone = (phone: string) => {
     return phone.replace(/\D/g, '') // Remove tudo o que não é número
       .replace(/^(\d{2})(\d{5})(\d{4})$/, '($1) $2-$3');
   };
 
-  // Funções de manipulação
-  const handleClick = (event: React.MouseEvent<HTMLElement>, user: FormDataType) => {
+  // Tipo ampliado para evitar erro ao receber instâncias que não incluem todos os campos de User/FormDataType
+  const handleClick = (event: React.MouseEvent<HTMLElement>, user: any) => {
     setAnchorEl(event.currentTarget);
     setMenuUser(user); // ← salva o usuário do botão clicado
   };
@@ -180,9 +192,9 @@ export default function Cadastro() {
   const handleSelectEditar = (e: SelectChangeEvent<string>) =>
     setFormDataEditar({ ...formDataEditar, [e.target.name]: e.target.value });
 
-  const [userToEdit, setUserToEdit] = useState<FormDataType | null>(null);
+  const [, setUserToEdit] = useState<FormDataType | null>(null);
 
-  const handleEditarUsuario = (usuario: FormDataType) => {
+  const handleEditarUsuario = (usuario: FormDataType | User) => {
     // Faz um clone profundo pra quebrar a referência
     const clonedUser = JSON.parse(JSON.stringify(usuario));
   
@@ -557,19 +569,36 @@ export default function Cadastro() {
       <Card className={style.cardUsuariosCadastrados}>
         <div className="flex items-center">
           <h1 className="text-lg font-extrabold w-[40%] mr-5 whitespace-nowrap flex-1">Usuários cadastrados</h1>
-          <div className="flex items-center justify-center bg-primary text-white h-7 ml-[2%] mb-1 mt-1 rounded-md px-2 min-w-[28px]">{users.length}</div>
+          <div className="flex items-center justify-center bg-primary text-white h-7 ml-[2%] mb-1 mt-1 rounded-md px-2 min-w-[28px]">{filteredUsers.length}</div>
         </div>
         <input
           type="search"
-          placeholder="Buscar"
+          placeholder="Buscar por nome ou matrícula"
           className="w-[40%] ml-[25%] bg-gray-100 p-2 border border-gray-200 rounded-lg text-sm"
+          value={searchTerm}
+          onChange={(e) => { setSearchTerm(e.target.value); setPage(0)}}
         />
-      </Card>
+        <FormControl variant="outlined" size="small" sx={{ width: '150px' }}>
+        <InputLabel>Situação</InputLabel>
+        <Select
+          value={situationFilter}
+          onChange={(e) => {
+            setSituationFilter(e.target.value as 'ALL' | 'ACTIVE' | 'DELETED');
+            setPage(0);
+          }}
+          label="Situação"
+        >
+          <MenuItem value="ALL">Todos</MenuItem>
+          <MenuItem value="ACTIVE">Ativos</MenuItem>
+          <MenuItem value="DELETED">Deletados</MenuItem>
+        </Select>
+      </FormControl>
+    </Card>
 
       {/* Tabela */}
       <div className="m-[2%]">
         <TableContainer component={Paper}>
-          <Table aria-label="tabela de usuários">
+          <Table aria-label="tabela de usuários" sx={{ tableLayout: 'auto', width: '100%' }}>
             <TableHead>
               <TableRow>
                 <TableCell align="center" sx={{ fontWeight: 'bold' }}>Nome</TableCell>
@@ -590,11 +619,11 @@ export default function Cadastro() {
                 </TableCell>
               </TableRow>
             ) : (
-              users
+              filteredUsers
                 .slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage)
                 .map((user) => (
                 <TableRow key={user.email}>
-                  <TableCell align="center" sx={{ maxWidth: 150 }}>
+                  <TableCell align="center" sx={{ minWidth: 150, maxWidth: 150 }}>
                     <Box
                     sx={{
                       display: "-webkit-box",
@@ -610,6 +639,7 @@ export default function Cadastro() {
                   </TableCell>
                   <TableCell align="center"
                     sx={{
+                      minWidth: 150,
                       maxWidth: 150,
                       overflow: 'hidden',
                       textOverflow: 'ellipsis',
@@ -617,6 +647,7 @@ export default function Cadastro() {
                   >{roleLabels[user.role] || user.role}</TableCell>
                   <TableCell align="center"
                     sx={{
+                      minWidth: 150,
                       maxWidth: 150,
                       whiteSpace: 'nowrap',
                       overflow: 'hidden',
@@ -625,6 +656,7 @@ export default function Cadastro() {
                   >{user.email}</TableCell>
                   <TableCell align="center"
                     sx={{
+                      minWidth: 150,
                       maxWidth: 150,
                       overflow: 'hidden',
                       textOverflow: 'ellipsis',
@@ -632,6 +664,7 @@ export default function Cadastro() {
                   >{user.ra?.[0]?.course || '-'}</TableCell>
                   <TableCell align="center"
                     sx={{
+                      minWidth: 150,
                       maxWidth: 150,
                       whiteSpace: 'nowrap',
                       overflow: 'hidden',
@@ -639,7 +672,7 @@ export default function Cadastro() {
                     }}
                   >  {user.phone && user.phone.length > 0 ? (
                     <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
-                      {user.phone.slice(0, 1).map((p, index) => (
+                      {user.phone.slice(0, 1).map((p: Phone, index: number) => (
                         <span
                           key={index}
                           style={{
@@ -663,6 +696,7 @@ export default function Cadastro() {
                   )}</TableCell>
                   <TableCell align="center"
                     sx={{
+                      minWidth: 150,
                       maxWidth: 150,
                       whiteSpace: 'nowrap',
                       overflow: 'hidden',
@@ -671,7 +705,8 @@ export default function Cadastro() {
                   >{user.ra?.[0]?.value || '-'}</TableCell>
                   <TableCell align="center"
                     sx={{
-                      maxWidth: 10,
+                      minWidth: 150,
+                      maxWidth: 150,
                       whiteSpace: 'nowrap',
                       overflow: 'hidden',
                       textOverflow: 'clip',
@@ -718,7 +753,7 @@ export default function Cadastro() {
                   />
                   </TableCell>
                   <TableCell align="center">
-                    <IconButton onClick={(e) => handleClick(e, user)}>
+                    <IconButton onClick={(e) => handleClick(e, user)} disabled={user.situation === 'DELETED'}>
                       <MoreVertIcon />
                     </IconButton>
                     <Menu
@@ -767,8 +802,8 @@ export default function Cadastro() {
               <Typography variant="body2">
                 {`${page * rowsPerPage + 1}-${Math.min(
                   (page + 1) * rowsPerPage,
-                  users.length
-                )} de ${users.length}`}
+                  filteredUsers.length
+                )} de ${filteredUsers.length}`}
               </Typography>
 
               {/* Controles de navegação */}
@@ -797,7 +832,7 @@ export default function Cadastro() {
 
                 {/* Botões de páginas visíveis */}
                 {(() => {
-                  const totalPages = Math.ceil(users.length / rowsPerPage);
+                  const totalPages = Math.ceil(filteredUsers.length / rowsPerPage);
                   const maxVisible = 3;
 
                   // Define o primeiro e último botão visível
@@ -842,10 +877,10 @@ export default function Cadastro() {
                   size="small"
                   onClick={() =>
                     setPage((prev) =>
-                      Math.min(prev + 1, Math.ceil(users.length / rowsPerPage) - 1)
+                      Math.min(prev + 1, Math.ceil(filteredUsers.length / rowsPerPage) - 1)
                     )
                   }
-                  disabled={page >= Math.ceil(users.length / rowsPerPage) - 1}
+                  disabled={page >= Math.ceil(filteredUsers.length / rowsPerPage) - 1}
                   sx={{ minWidth: 32, borderColor: '#102753', color: '#102753' }}
                 >
                   ›
@@ -856,9 +891,9 @@ export default function Cadastro() {
                   variant="outlined"
                   size="small"
                   onClick={() =>
-                    setPage(Math.ceil(users.length / rowsPerPage) - 1)
+                    setPage(Math.ceil(filteredUsers.length / rowsPerPage) - 1)
                   }
-                  disabled={page >= Math.ceil(users.length / rowsPerPage) - 1}
+                  disabled={page >= Math.ceil(filteredUsers.length / rowsPerPage) - 1}
                   sx={{ minWidth: 32, borderColor: '#102753', color: '#102753' }}
                 >
                   »

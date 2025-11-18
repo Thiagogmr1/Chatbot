@@ -17,4 +17,4 @@ export interface Pergunta {
     hora: string;
     conteudo: string;
     resposta?: string[];
-}  
+}

@@ -2,7 +2,7 @@
 
 import { Accordion, AccordionSummary, AccordionDetails, Button, TextField, Typography, Box, } from "@mui/material";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
-import  filtrarAlunos  from "../utils/filtroAlunos";
+import  filtrarAlunos  from "../utils/Filtros/filtroAlunos";
 import type { Pergunta, Aluno } from "types/legacy";
 
 interface Props {
