@@ -598,17 +598,17 @@ export default function Cadastro() {
       {/* Tabela */}
       <div className="m-[2%]">
         <TableContainer component={Paper}>
-          <Table aria-label="tabela de usuários" sx={{ tableLayout: 'auto', width: '100%' }}>
+          <Table aria-label="tabela de usuários" sx={{ tableLayout: 'fixed', width: '100%' }}>
             <TableHead>
               <TableRow>
-                <TableCell align="center" sx={{ fontWeight: 'bold' }}>Nome</TableCell>
-                <TableCell align="center" sx={{ fontWeight: 'bold' }}>Cargo Universitário</TableCell>
-                <TableCell align="center" sx={{ fontWeight: 'bold' }}>E-mail</TableCell>
-                <TableCell align="center" sx={{ fontWeight: 'bold' }}>Curso</TableCell>
-                <TableCell align="center" sx={{ fontWeight: 'bold' }}>Telefone</TableCell>
-                <TableCell align="center" sx={{ fontWeight: 'bold' }}>Matrícula</TableCell>
-                <TableCell align="center" sx={{ fontWeight: 'bold' }}>Situação</TableCell>
-                <TableCell align="center" sx={{ fontWeight: 'bold' }}>Ações</TableCell>
+                <TableCell align="center" sx={{ fontWeight: 'bold', width: "20%" }}>Nome</TableCell>
+                <TableCell align="center" sx={{ fontWeight: 'bold', width: "15%" }}>Cargo Universitário</TableCell>
+                <TableCell align="center" sx={{ fontWeight: 'bold', width: "15%" }}>E-mail</TableCell>
+                <TableCell align="center" sx={{ fontWeight: 'bold', width: "15%" }}>Curso</TableCell>
+                <TableCell align="center" sx={{ fontWeight: 'bold', width: "15%" }}>Telefone</TableCell>
+                <TableCell align="center" sx={{ fontWeight: 'bold', width: "12%" }}>Matrícula</TableCell>
+                <TableCell align="center" sx={{ fontWeight: 'bold', width: "12%" }}>Situação</TableCell>
+                <TableCell align="center" sx={{ fontWeight: 'bold', width: "10%" }}>Ações</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -639,8 +639,7 @@ export default function Cadastro() {
                   </TableCell>
                   <TableCell align="center"
                     sx={{
-                      minWidth: 150,
-                      maxWidth: 150,
+                      Width: 150,
                       overflow: 'hidden',
                       textOverflow: 'ellipsis',
                     }}
@@ -656,16 +655,16 @@ export default function Cadastro() {
                   >{user.email}</TableCell>
                   <TableCell align="center"
                     sx={{
-                      minWidth: 150,
-                      maxWidth: 150,
+                      minWidth: 120,
+                      maxWidth: 120,
                       overflow: 'hidden',
                       textOverflow: 'ellipsis',
                     }}
                   >{user.ra?.[0]?.course || '-'}</TableCell>
                   <TableCell align="center"
                     sx={{
-                      minWidth: 150,
-                      maxWidth: 150,
+                      minWidth: 100,
+                      maxWidth: 100,
                       whiteSpace: 'nowrap',
                       overflow: 'hidden',
                       textOverflow: 'ellipsis',
@@ -696,8 +695,8 @@ export default function Cadastro() {
                   )}</TableCell>
                   <TableCell align="center"
                     sx={{
-                      minWidth: 150,
-                      maxWidth: 150,
+                      minWidth: 120,
+                      maxWidth: 120,
                       whiteSpace: 'nowrap',
                       overflow: 'hidden',
                       textOverflow: 'ellipsis',
@@ -705,8 +704,8 @@ export default function Cadastro() {
                   >{user.ra?.[0]?.value || '-'}</TableCell>
                   <TableCell align="center"
                     sx={{
-                      minWidth: 150,
-                      maxWidth: 150,
+                      minWidth: 120,
+                      maxWidth: 120,
                       whiteSpace: 'nowrap',
                       overflow: 'hidden',
                       textOverflow: 'clip',
@@ -719,13 +718,23 @@ export default function Cadastro() {
                         onChange={() =>
                           handleToggleSituacao(user.id!, !!selectedUsers[user.id!])
                         }
-                        disabled={user.situation === 'DELETED'} // desativa o switch se o usuário estiver deletado
+                        disabled={user.situation === 'DELETED' || user.role === 'ADMIN'} // desativa o switch se o usuário estiver deletado ou se for ADMIN
                         sx={{
                           '& .MuiSwitch-switchBase.Mui-checked': {
                             color: '#102753',
                           },
                           '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': {
                             backgroundColor: '#102753',
+                          },
+                          '& .MuiSwitch-switchBase.Mui-disabled': {
+                            color: '#9CA3AF',
+                          },
+                          '& .MuiSwitch-switchBase.Mui-disabled + .MuiSwitch-track': {
+                            backgroundColor: '#D1D5DB',
+                            opacity: 1,
+                          },
+                          '& .MuiSwitch-track': {
+                            opacity: 1,
                           },
                         }}
                       />
@@ -752,7 +761,7 @@ export default function Cadastro() {
                     }}
                   />
                   </TableCell>
-                  <TableCell align="center">
+                  <TableCell align="center" sx={{ minWidth: 80, maxWidth: 80 }}>
                     <IconButton onClick={(e) => handleClick(e, user)} disabled={user.situation === 'DELETED'}>
                       <MoreVertIcon />
                     </IconButton>
