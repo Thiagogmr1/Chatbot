@@ -6,7 +6,7 @@ import { useState } from "react";
 import type { Aluno, Pergunta } from "types/legacy";
 import { useAtendimento } from "../../contexts/AtendimentoContext";
 import AtendimentosFinalizados from "components/AtendimentosFinalizados";
-import FiltrarAlunos from "../../utils/filtroAlunos";
+import filtrarAlunos  from "../../utils/Filtros/filtroAlunos";
 import DetalhesAluno from "components/DetalhesDoAluno";
 import styles from "./historico.module.css";
 
@@ -19,7 +19,7 @@ export default function Historico() {
   const [modalAberto, setModalAberto] = useState<Pergunta | null>(null);
 
   // Filtra atendimentos pelo nome do aluno
-  const atendimentosFiltrados = FiltrarAlunos(
+  const atendimentosFiltrados = filtrarAlunos(
     atendimentosFinalizados.map(a => a.aluno), busca ).map(alunoFiltrado =>
     atendimentosFinalizados.find(a => a.aluno.matricula === alunoFiltrado.matricula)!
   );

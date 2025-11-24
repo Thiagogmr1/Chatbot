@@ -147,7 +147,9 @@ function LoginPage() {
       await Swal.fire({
         icon: 'error',
         title: 'Erro no login',
-        text: 'Verifique suas credenciais e tente novamente.'
+        text: 'Verifique suas credenciais e tente novamente.',
+        confirmButtonColor: '#1a2852',
+        width: '450px'
       });
 
       // Alerta no console para depuração

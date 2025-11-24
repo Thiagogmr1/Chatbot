@@ -34,7 +34,7 @@ const AppRoutes = () => {
         <Route element={<MainLayout />}>
           {/* Página do dashboard */}
           <Route path="/dashboard" element={<ProtectedRoute allowedRoles={['ADMIN', 'SUPERVISOR', 'COORDINATOR']} > <Dashboard /> </ProtectedRoute>} />
-          <Route path="/historico" element{<ProtectedRoute allowedRoles={['ADMIN', 'SUPERVISOR', 'COORDINATOR']} > <Historico /> </ProtectedRoutes>} />
+          <Route path="/historico" element={<ProtectedRoute allowedRoles={['ADMIN', 'SUPERVISOR', 'COORDINATOR']} > <Historico /> </ProtectedRoute>} />
         </Route>
 
         {/* Página de redefinição de senha */}

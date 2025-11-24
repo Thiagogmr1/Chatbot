@@ -58,7 +58,7 @@ export default function PerguntasEmAtendimento({
     handleChangeResposta(perguntaId, "");
   }
 
-  const perguntasFiltradas = FiltrarAlunos(
+  const perguntasFiltradas = filtrarAlunos(
     perguntas.map((p) => p.aluno),
     buscaAtendimento
   ).map(

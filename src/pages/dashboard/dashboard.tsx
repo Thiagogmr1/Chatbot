@@ -96,9 +96,12 @@ export default function Dashboard() {
     async function fetchPendentes() {
       try {
         const response = await axios.get("http://localhost:3001/tickets"); 
-        setPendentes(Array.isArray(response.data) ? response.data : []);
+        if (Array.isArray(response.data) && response.data.length > 0) {
+          setPendentes(response.data);
+        }
       } catch (error) {
-        console.error("Erro ao buscar pendentes:", error);
+        console.error("Erro ao buscar pendentes, usando mocks:", error);
+        // Mantém os dados mockados já carregados
       }
     }
 
@@ -106,43 +109,51 @@ export default function Dashboard() {
   }, []);
 
   // ======== Handlers ========
-    const handleChangeResposta = (id: number, value: string) => {
+  const handleChangeResposta = (id: number, value: string) => {
       setRespostas((prev) => ({ ...prev, [id]: value }));
-    };
+  };
 
-    const handleFinalizarPerguntaMessage = (pergunta: Pergunta) => {
-      setExpandedAtendimento(null);
-      setExpandedPendente(null);
+  const handleFinalizarPerguntaMessage = (pergunta: Pergunta) => {
+    setExpandedAtendimento(null);
+    setExpandedPendente(null);
 
-      handleFinalizarAtendimento(pergunta);
+    handleFinalizarAtendimento(pergunta);
 
-      setRespostas((prev) => {
-        const novas = { ...prev };
-        delete novas[pergunta.id];
-        return novas;
+    setRespostas((prev) => {
+      const novas = { ...prev };
+      delete novas[pergunta.id];
+      return novas;
     });
 
     setAlunoSelecionado(null);
   };
 
-    const confirmAndMovePergunta = async (id: number) => {
-      const pergunta = pendentes.find((p) => p.id === id);
-      if (!pergunta) return;
+  const handleBuscaPendentesChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setBuscaPendentes(e.target.value);
+  };
 
-      const result = await Swal.fire({
-        title: "Confirmar envio da resposta?",
-        text: "Você tem certeza? Após o envio, sua resposta não poderá mais ser editada ou apagada.",
-        confirmButtonText: "Enviar",
-        confirmButtonColor: "#102553",
-        icon: "warning",
-        iconColor: "#102553",
-        showCancelButton: true,
-        cancelButtonText: "Cancelar",
+  const handleBuscaAtendimentoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setBuscaAtendimento(e.target.value);
+  };
 
-        didOpen: () => {
-          const confirmBtn = Swal.getConfirmButton();
+  const confirmAndMovePergunta = async (id: number) => {
+    const pergunta = pendentes.find((p) => p.id === id);
+    if (!pergunta) return;
+
+    const result = await Swal.fire({
+      title: "Confirmar envio da resposta?",
+      text: "Você tem certeza? Após o envio, sua resposta não poderá mais ser editada ou apagada.",
+      confirmButtonText: "Enviar",
+      confirmButtonColor: "#102553",
+      icon: "warning",
+      iconColor: "#102553",
+      showCancelButton: true,
+      cancelButtonText: "Cancelar",
+
+      didOpen: () => {
+        const confirmBtn = Swal.getConfirmButton();
           if (confirmBtn) confirmBtn.style.width = "140px";
-          const cancelBtn = Swal.getCancelButton();
+        const cancelBtn = Swal.getCancelButton();
           if (cancelBtn) cancelBtn.style.width = "140px";
         },
     });
@@ -277,6 +288,7 @@ export default function Dashboard() {
           {/* Lista de perguntas em atendimento */}
           <PerguntasEmAtendimento
             perguntas={emAtendimento}
+            setEmAtendimento={setEmAtendimento}
             respostas={respostas}
             handleChangeResposta={handleChangeResposta}
             onSelectAluno={setAlunoSelecionado}
