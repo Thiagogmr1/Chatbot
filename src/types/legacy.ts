@@ -7,14 +7,14 @@ export interface Aluno {
     curso: string;
     semestre: string;
     turma: string;
-  }
+ }
   
-  export interface Resposta {
+ export interface Resposta {
     remetente: "aluno" | "coordenador";
     conteudo: string;
-  }
+ }
   
-  export interface Pergunta {
+ export interface Pergunta {
     id: number;
     aluno: Aluno;
     topico: string;
@@ -22,5 +22,4 @@ export interface Aluno {
     hora: string;
     conteudo: string;
     resposta?: Resposta[];
-  }
-  
+ }

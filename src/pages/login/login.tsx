@@ -37,12 +37,67 @@ import {
   Typography
 } from '@mui/material';
 import axios from 'axios';
-
+import { useNavigate } from "react-router-dom";
 import Logo from '../../assets/Logo/logo.login.svg';
+import Swal from 'sweetalert2';
 
 function LoginPage() {
   const [email, setEmail] = useState(""); // Estado que armazena o e-mail digitado
   const [password, setPassword] = useState(""); // Estado que armazena a senha digitada
+  const navigate = useNavigate(); // Hook do React Router para navegação programática
+
+  // Função para tratar o esquecimento de senha: exibe um pop-up solicitando o e-mail, envia a solicitação ao backend e mostra mensagens de sucesso ou erro conforme a resposta.
+  const handleForgotPassword = async () => {
+    const { value: emailForgot } = await Swal.fire({
+      title: 'Redefinir senha',
+      input: 'email',
+      inputLabel: 'Digite o e-mail associado à sua conta',
+      inputPlaceholder: 'exemplo@dominio.com',
+      confirmButtonText: 'Enviar link',
+      confirmButtonColor: '#1a2852',
+      showCancelButton: true,
+      cancelButtonText: 'Cancelar',
+      inputValidator: (value) => {
+        if (!value) return 'Por favor, insira seu e-mail.';
+        return null;
+      },
+    });
+  
+    if (!emailForgot) return;
+  
+    try {
+      const response = await axios.post("http://localhost:3001/forgot-password", { email: emailForgot });
+      const data = response.data;
+  
+      if (data.success) {
+        await Swal.fire({
+          icon: 'success',
+          title: 'E-mail enviado!',
+          text: data.message || 'Verifique sua caixa de entrada para redefinir sua senha.',
+          confirmButtonColor: '#1a2852',
+          iconColor: 'rgb(16, 37, 83)',
+          width: '450px'
+        });
+      } else {
+        await Swal.fire({
+          icon: 'error',
+          title: 'Erro!',
+          text: data.message || 'Não foi possível enviar o e-mail. Verifique o endereço e tente novamente.',
+          confirmButtonColor: '#1a2852'
+        });
+      }
+    } catch (err) {
+      console.error("Erro ao enviar solicitação de redefinição:", err);
+      await Swal.fire({
+        icon: 'error',
+        title: 'Erro!',
+        text: 'Erro inesperado no servidor. Tente novamente mais tarde.',
+        confirmButtonColor: '#1a2852',
+        width: '450px'
+      });
+      return;
+    }
+  };
 
   // Trata o envio do formulário de login: envia e-mail e senha para o backend, verifica a resposta e redireciona o usuário para a dashboard se o login for bem-sucedido, ou mostra uma mensagem de erro se falhar.
   const fetchResults = async (e: React.FormEvent) => {
@@ -51,19 +106,53 @@ function LoginPage() {
       const response = await axios.post("http://localhost:3001/login", { email, password }, { headers: { "Content-Type": "application/json" } });
       
       if (response.status === 200) {
-        console.log("Login bem-sucedido:", response.data);
-  
         const data = response.data;
+
+        console.log("Login bem-sucedido:");
   
         if (!data.token) {
           throw new Error("Erro ao pegar o token de acesso do backend");
         }
+
+        // Pop-up de sucesso
+        await Swal.fire({
+          icon: 'success',
+          iconColor: 'rgb(16, 37, 83)',
+          title: 'Login realizado com sucesso!',
+          text: 'Redirecionando...',
+          showConfirmButton: false,
+          timer: 1500,
+          timerProgressBar: true,
+          width: '450px'
+        });
   
-        localStorage.setItem("access_token", data.token);
+        // Armazena o token e a role no localStorage para manter o usuário logado
+        localStorage.setItem("user", JSON.stringify({
+          token: data.token,
+          role: data.role
+        }));
+        
+        const userRole = data.role;
+
+        // Redirecionamento baseado na role
+        if (userRole === "ADMIN") {
+          navigate("/register");
+        } else {
+          navigate("/dashboard");
+        }
       }
+
     } catch (err) {
+      // Pop-up de erro
+      await Swal.fire({
+        icon: 'error',
+        title: 'Erro no login',
+        text: 'Verifique suas credenciais e tente novamente.'
+      });
+
+      // Alerta no console para depuração
       console.error("Erro no login:", err);
-      alert("Erro no login. Verifique suas credenciais.");
+      return;
     }
   };
 
@@ -105,7 +194,7 @@ function LoginPage() {
             onSubmit={fetchResults} 
           >
             <Box>
-              <img src={Logo} alt="Logo da Uni" />
+              <img src={Logo} alt="Logo da Uni" style={{ display: 'block', margin: '0 auto' }}/>
               <Typography variant="body2" sx={{ mb: 1, fontWeight: 500 }}>
                 Identificação do docente *
               </Typography>
@@ -148,26 +237,28 @@ function LoginPage() {
               />
             </Box>
 
-              
-            <Link // Link visual para recuperar a senha caso o usuário tenha esquecido; atualmente apenas exibido sem funcionalidade real.
-              href="#" 
-              underline="hover" 
+            <Link // Link “Esqueceu a senha?” que aciona a função de tratamento de esquecimento de senha ao ser clicado.
+              component="span"
+              onClick={handleForgotPassword}
+              underline="hover"
               sx={{ 
                 color: '#1976d2', 
                 alignSelf: 'flex-start',
                 fontSize: '0.875rem',
-                mt: 1
+                mt: 1,
+                cursor: 'pointer'
               }}
             >
               Esqueceu a senha?
             </Link>
-            
+
             <Button  // Botão “ACESSAR” que envia o formulário estilizado e com comportamento de hover, responsável por acionar a função de login.
               variant="contained" 
               size="medium"
-              type="submit" 
+              type="submit"
+              disabled = {!email || !password} // Desabilita o botão se e-mail ou senha estiverem vazios
               sx={{ 
-                mt: 3,
+                mt: 1,
                 bgcolor: '#1a2852',
                 '&:hover': {
                   bgcolor: '#141e3d',
@@ -175,7 +266,9 @@ function LoginPage() {
                 width: '100%',
                 borderRadius: 1,
                 py: 1,
-                textTransform: 'uppercase'
+                textTransform: 'uppercase',
+                opacity: (!email || !password) ? 0.5 : 1, // Deixa o botão semi-transparente se desabilitado
+                cursor: (!email || !password) ? 'not-allowed' : 'pointer', // Muda o cursor se desabilitado
               }}
             >
               ACESSAR

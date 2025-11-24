@@ -2,8 +2,8 @@
 
 import {Box, Typography, TextField, Button, Accordion, AccordionSummary, AccordionDetails, } from "@mui/material";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
+import  filtrarAlunos  from "../utils/Filtros/filtroAlunos";
 import type { Aluno, Pergunta, Resposta } from "types/legacy";
-import FiltrarAlunos from "../utils/filtroAlunos";
 import { useState } from "react";
 
 interface Props {

@@ -19,7 +19,7 @@
 */
 
 // >> IMPORTAÇÃO DE BIBLIOTECAS <<
-import type { Aluno } from '../types/legacy';
+import type { Aluno } from '../../types/legacy';
 
 // >> IMPORTAÇÃO DE COMPONENTES <<
 // Nenhum componente específico foi importado aqui.

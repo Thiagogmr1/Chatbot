@@ -9,8 +9,8 @@ import styles from "./dashboard.module.css";
 import Message from "components/CaixaDeMensagem";
 import DetalhesAluno from "components/DetalhesDoAluno";
 import PerguntasEmAtendimento from "components/PerguntasEmAtendimento";
+import  filtrarAlunos  from "../../utils/Filtros/filtroAlunos";
 import type { Aluno, Pergunta } from "types/legacy";
-import filtrarAlunos from "../../utils/filtroAlunos";
 import { useAtendimento } from "../../contexts/AtendimentoContext";
 import { mockPendentes } from "../../mocks/pendentes";
 
@@ -95,24 +95,8 @@ export default function Dashboard() {
     // ======== Buscar pendentes do backend ========
     async function fetchPendentes() {
       try {
-        const response = await axios.get(
-          "http://localhost:3001/ainda-nao-definido"
-        );
-        const fetched = Array.isArray(response.data) ? response.data : [];
-
-        const finalizadosIds = new Set(
-          (finalizadosSalvos || []).map((p: Pergunta) => p.id)
-        );
-        const emAtendimentoIds = new Set(
-          (emAtendimentoSalvos || []).map((p: Pergunta) => p.id)
-        );
-
-        const filtered = fetched.filter(
-          (p: Pergunta) =>
-            !finalizadosIds.has(p.id) && !emAtendimentoIds.has(p.id)
-        );
-
-        setPendentes((prev) => [...prev, ...filtered]);
+        const response = await axios.get("http://localhost:3001/tickets"); 
+        setPendentes(Array.isArray(response.data) ? response.data : []);
       } catch (error) {
         console.error("Erro ao buscar pendentes:", error);
       }
@@ -230,78 +214,79 @@ export default function Dashboard() {
 
   // ======== Render ========
   return (
-    <Box className="flex flex-row">
-      <Box className="flex flex-col h-full w-1/2">
-        <Card className={styles.cardBemVindoDashboard}>
-          <p className="text-lg font-extrabold mb-[1%] ml-[10px]">
-            Bem-vindo(a) ao Dashboard!
-          </p>
-          <p className="text-sm font-normal text-[#4B5563] ml-[10px]">
-            Aqui você encontra as perguntas pendentes e em atendimento, e pode
-            acompanhar outras informações importantes.
-          </p>
-        </Card>
+      <Box className="flex flex-row">
+        {/* COLUNA ESQUERDA */}
+        <Box className="flex flex-col h-full w-1/2">
+          <Card className={styles.cardBemVindoDashboard}>
+            <p className="text-lg font-extrabold mb-[1%] ml-[10px]">
+              Bem-vindo(a) ao Dashboard!
+            </p>
+            <p className="text-sm font-normal text-[#4B5563] ml-[10px]">
+              Aqui você encontra as perguntas pendentes e em atendimento, e pode acompanhar outras informações importantes.
+            </p>
+          </Card>
 
-        <Card className={styles.cardPerguntasPendentes}>
-          <p className="text-lg font-extrabold ml-[10px] mb-1 mt-1 whitespace-nowrap">
-            Perguntas Pendentes
-          </p>
-          <div className="flex items-center justify-center bg-primary text-white h-7 w-7 ml-[2%] mb-1 mt-1 rounded-md">
-            {pendentes.length}
-          </div>
-          <input
-            type="search"
-            placeholder="Buscar"
-            value={buscaPendentes}
-            onChange={(e) => setBuscaPendentes(e.target.value)}
-            className="w-[40%] ml-[305px] mr-[16px] bg-gray-100 p-2 border border-gray-200 rounded-lg text-sm"
+          <Card className={styles.cardPerguntasPendentes}>
+            <p className="text-lg font-extrabold ml-[10px] mb-1 mt-1 whitespace-nowrap">
+              Perguntas Pendentes
+            </p>
+            <div className="flex items-center justify-center bg-primary text-white h-7 ml-[2%] mb-1 mt-1 rounded-md px-2 min-w-[28px]">
+              {pendentes.length}
+            </div>
+
+            <input
+              type="search"
+              placeholder="Buscar"
+              value={buscaPendentes}
+              onChange={handleBuscaPendentesChange}
+              className="w-[40%] ml-[305px] mr-[16px] bg-gray-100 p-2 border border-gray-200 rounded-lg text-sm"
+            />
+          </Card>
+
+          {/* Message recebe dados/handlers do Dashboard */}
+          <Message
+            pendentes={pendentesFiltrados}
+            totalPendentes={pendentes.length}
+            perguntas={emAtendimentoFiltrados} 
+            totalEmAtendimento={emAtendimento.length} 
+            respostas={respostas}
+            onChangeResposta={handleChangeResposta}
+            onRequestMovePergunta={confirmAndMovePergunta}
+            onFinalizarAtendimento={handleFinalizarPerguntaMessage}
+            onSelectAluno={setAlunoSelecionado}
+            expandedPendente={expandedPendente}
+            setExpandedPendente={setExpandedPendente}
+            setExpandedAtendimento={setExpandedAtendimento}
           />
-        </Card>
+          <Card className="flex items-stretch w-full p-[1.1%] ml-[29px] rounded-md drop-shadow-md">
+            <p className="text-lg font-extrabold ml-[10px] mb-1 mt-1 whitespace-nowrap">
+              Perguntas em Atendimento
+            </p>
+            <div className="flex items-center justify-center bg-primary text-white h-7 ml-[2%] mb-1 mt-1 rounded-md px-2 min-w-[28px]">
+              {emAtendimento.length}
+            </div>
+            <input
+              type="search"
+              placeholder="Buscar"
+              value={buscaAtendimento}
+              onChange={handleBuscaAtendimentoChange}
+              className="w-[40%] ml-[248px] mr-[16px] bg-gray-100 p-2 border border-gray-200 rounded-lg text-sm"
+            />
+          </Card>
 
-        <Message
-          pendentes={pendentesFiltrados}
-          totalPendentes={pendentes.length}
-          perguntas={emAtendimentoFiltrados}
-          totalEmAtendimento={emAtendimento.length}
-          respostas={respostas}
-          onChangeResposta={handleChangeResposta}
-          onRequestMovePergunta={confirmAndMovePergunta}
-          onFinalizarAtendimento={handleFinalizarPerguntaMessage}
-          onSelectAluno={setAlunoSelecionado}
-          expandedPendente={expandedPendente}
-          setExpandedPendente={setExpandedPendente}
-          setExpandedAtendimento={setExpandedAtendimento}
-        />
-
-        <Card className="flex items-stretch w-full p-[1.1%] ml-[29px] rounded-md drop-shadow-md">
-          <p className="text-lg font-extrabold ml-[10px] mb-1 mt-1 whitespace-nowrap">
-            Perguntas em Atendimento
-          </p>
-          <div className="flex items-center justify-center bg-primary text-white h-7 w-7 ml-[2%] mb-1 mt-1 rounded-md">
-            {emAtendimento.length}
-          </div>
-          <input
-            type="search"
-            placeholder="Buscar"
-            value={buscaAtendimento}
-            onChange={(e) => setBuscaAtendimento(e.target.value)}
-            className="w-[40%] ml-[248px] mr-[16px] bg-gray-100 p-2 border border-gray-200 rounded-lg text-sm"
+          {/* Lista de perguntas em atendimento */}
+          <PerguntasEmAtendimento
+            perguntas={emAtendimento}
+            respostas={respostas}
+            handleChangeResposta={handleChangeResposta}
+            onSelectAluno={setAlunoSelecionado}
+            expandedAtendimento={expandedAtendimento}
+            setExpandedAtendimento={setExpandedAtendimento}
+            setExpandedPendente={setExpandedPendente}
+            adicionarResposta={adicionarResposta}
+            buscaAtendimento={buscaAtendimento}
+            onFinalizarAtendimento={handleFinalizarPerguntaMessage}
           />
-        </Card>
-
-        <PerguntasEmAtendimento
-          perguntas={emAtendimento}
-          respostas={respostas}
-          handleChangeResposta={handleChangeResposta}
-          setEmAtendimento={setEmAtendimento}
-          onSelectAluno={setAlunoSelecionado}
-          expandedAtendimento={expandedAtendimento}
-          setExpandedAtendimento={setExpandedAtendimento}
-          setExpandedPendente={setExpandedPendente}
-          adicionarResposta={adicionarResposta}
-          buscaAtendimento={buscaAtendimento}
-          onFinalizarAtendimento={handleFinalizarPerguntaMessage}
-        />
       </Box>
 
       <Box className="flex flex-col w-1/2">
