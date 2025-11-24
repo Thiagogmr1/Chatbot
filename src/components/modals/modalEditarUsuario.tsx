@@ -94,7 +94,7 @@ export default function ModalEditarUsuario({
 
     // Validação de telefone
     for (const phone of localPhones) {
-      const phoneDigits = phone.value.replace(/\D/g, '')
+      const phoneDigits = phone.value.replace(/\D/g, '');
       if (phoneDigits.length !== 11) {
         Swal.fire({
           icon: 'error',
