@@ -91,7 +91,6 @@ export default function NavBar({ type }: NavBarProps) {
           headers: { Authorization: `Bearer ${token}` },
         });
   
-        console.log("Resposta do backend:", response.data);
   
         if (response.data.success && response.data.data?.userInfo) {
           setUserInfo(response.data.data.userInfo);
