@@ -68,12 +68,14 @@ export default function NavBar({ type }: NavBarProps) {
     setAvatarMenuAnchorEl(null);
   };
 
+  const navigate = useNavigate();
+  
   // Define os botões de navegação com base no tipo de navbar
   const navButtons = type === 'admin'
     ? [{ label: 'Central de Cadastro', onClick: () => console.log('Central de Cadastro') }]
     : [
-        { label: 'Home', onClick: () => console.log('Home') },
-        { label: 'Histórico', onClick: () => console.log('Histórico') },
+        { label: 'Home', onClick: () => navigate("/dashboard") },
+        { label: 'Histórico', onClick: () => navigate("/historico") },
       ];
 
    // Busca os dados do usuário logado
@@ -103,8 +105,6 @@ export default function NavBar({ type }: NavBarProps) {
   }, []);
   
   // -- Função de logout --
-  const navigate = useNavigate();
-
   const handleLogout = () => {
     // 1. Limpa o usuário do localStorage
     localStorage.removeItem("user");
@@ -140,22 +140,22 @@ export default function NavBar({ type }: NavBarProps) {
         <IconButton onClick={openAvatarMenu}>
           <Avatar alt="Remy Sharp"  src="/static/images/avatar/2.jpg"   sx={{ width: 36, height: 36 }} />
         </IconButton>
-        </Tooltip>
-        <Menu
-        sx={{mt:'45px'}}
-        id="avatar-menu"
-        anchorEl={avatarMenuAnchorEl}
-        anchorOrigin={{
-          vertical: 'bottom',
-          horizontal: 'right',
-        }}
-        keepMounted
-        transformOrigin={{
-          vertical: 'bottom',
-          horizontal: 'right',
-        }}
-        open={Boolean(avatarMenuAnchorEl)}
-        onClose={closeAvatarMenu}
+          </Tooltip>
+            <Menu
+              sx={{mt:'45px'}}
+              id="avatar-menu"
+              anchorEl={avatarMenuAnchorEl}
+              anchorOrigin={{
+                vertical: 'bottom',
+                horizontal: 'right',
+              }}
+              keepMounted
+              transformOrigin={{
+                vertical: 'bottom',
+                horizontal: 'right',
+              }}
+              open={Boolean(avatarMenuAnchorEl)}
+              onClose={closeAvatarMenu}
         >
         <Box sx={{ px: 2, py: 1 }}>
           <Typography variant="subtitle1">{userInfo?.name}</Typography>

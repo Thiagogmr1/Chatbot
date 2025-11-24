@@ -1,4 +1,4 @@
-// tipos legados (que não são usados no backend, mas são usados no frontend)
+// tipos legados (usados apenas no frontend)
 
 export interface Aluno {
     nome: string;
@@ -7,14 +7,19 @@ export interface Aluno {
     curso: string;
     semestre: string;
     turma: string;
-}
+ }
   
-export interface Pergunta {
+ export interface Resposta {
+    remetente: "aluno" | "coordenador";
+    conteudo: string;
+ }
+  
+ export interface Pergunta {
     id: number;
     aluno: Aluno;
     topico: string;
     data: string;
     hora: string;
     conteudo: string;
-    resposta?: string[];
-}
+    resposta?: Resposta[];
+ }

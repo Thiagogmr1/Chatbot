@@ -14,15 +14,18 @@ import ResetPassword from "../pages/reset-password/reset-password";
 
 // Componente de rota protegida
 import ProtectedRoute from "./ProtectedRoute";
+import Historico from "../pages/historico/historico";
+import { AtendimentoProvider } from "../contexts/AtendimentoContext";
 
 const AppRoutes = () => {
   return (
     <Router>
+        <AtendimentoProvider>
       <Routes>
         {/* Redireciona a rota raiz "/" para "/login" */}
         <Route path="/" element={<Navigate to="/login" />} />
 
-        {/* Página pública */}
+        {/* Páginas públicas */}
         <Route path="/login" element={<Login />} />
 
         {/* Página de registro */}
@@ -31,12 +34,14 @@ const AppRoutes = () => {
         <Route element={<MainLayout />}>
           {/* Página do dashboard */}
           <Route path="/dashboard" element={<ProtectedRoute allowedRoles={['ADMIN', 'SUPERVISOR', 'COORDINATOR']} > <Dashboard /> </ProtectedRoute>} />
+          <Route path="/historico" element{<ProtectedRoute allowedRoles={['ADMIN', 'SUPERVISOR', 'COORDINATOR']} > <Historico /> </ProtectedRoutes>} />
         </Route>
 
         {/* Página de redefinição de senha */}
         <Route path="/reset-password" element={<ResetPassword />} />
 
       </Routes>
+      </AtendimentoProvider>
     </Router>
   );
 };
