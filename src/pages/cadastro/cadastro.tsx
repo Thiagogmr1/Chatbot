@@ -210,7 +210,6 @@ export default function Cadastro() {
       ra: clonedUser.ra?.length ? clonedUser.ra : [{ value: '', course: '' }],
     });
 
-    console.log('Editando usuário:', clonedUser);
   
     setOpenEditar(true);
   };
