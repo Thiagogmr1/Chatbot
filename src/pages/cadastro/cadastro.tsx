@@ -639,7 +639,7 @@ export default function Cadastro() {
                   </TableCell>
                   <TableCell align="center"
                     sx={{
-                      Width: 150,
+                      width: 150,
                       overflow: 'hidden',
                       textOverflow: 'ellipsis',
                     }}
