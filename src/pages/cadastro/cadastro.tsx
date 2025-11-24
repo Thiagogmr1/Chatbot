@@ -470,7 +470,7 @@ export default function Cadastro() {
     }
 
     // Atualiza a lista de usuários
-    await fetchUsers();
+    // await fetchUsers(); // Removed redundant call
   };
   
   const handleToggleSituacao = async (userId: number, currentValue: boolean) => {
