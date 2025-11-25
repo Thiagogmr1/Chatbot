@@ -412,6 +412,15 @@ export default function Cadastro() {
       // Telefones novos (sem id)
       const novosTelefones = editedPhones.filter(p => !p.id);
 
+      // Telefones editados (existem mas o value mudou)
+      const telefonesEditados = editedPhones.filter((edited) => {
+        if (!edited.id) return false;
+
+        const original = telefonesOriginais.find(t => t.id === edited.id);
+
+        return original && original.value !== edited.value;
+      });
+
       // Telefones removidos (existiam antes e não estão mais)
       const telefonesRemovidos = telefonesOriginais.filter(
         (orig) => !editedPhones.some((p) => p.id === orig.id)
@@ -428,6 +437,22 @@ export default function Cadastro() {
           body: JSON.stringify({
             userId: formDataEditar.id,
             value: novo.value,
+          }),
+        });
+      }
+
+      // Editar existentes
+      for (const editado of telefonesEditados) {
+        await fetch(`http://localhost:3001/phones/${editado.id}`, {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            phoneId: editado.id,
+            userId: formDataEditar.id,
+            value: editado.value,
           }),
         });
       }
@@ -468,9 +493,6 @@ export default function Cadastro() {
     } catch (error) {
       console.error("Erro na edição:", error);
     }
-
-    // Atualiza a lista de usuários
-    // await fetchUsers(); // Removed redundant call
   };
   
   const handleToggleSituacao = async (userId: number, currentValue: boolean) => {
@@ -721,6 +743,9 @@ export default function Cadastro() {
                         sx={{
                           '& .MuiSwitch-switchBase.Mui-checked': {
                             color: '#102753',
+                          },
+                          '& .MuiSwitch-switchBase.Mui-disabled .MuiSwitch-thumb': {
+                            backgroundColor: '#9CA3AF',
                           },
                           '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': {
                             backgroundColor: '#102753',
