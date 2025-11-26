@@ -37,12 +37,12 @@ export default function Dashboard() {
     const [buscaAtendimento, setBuscaAtendimento] = useState<string>("");
 
     const pendentesFiltrados = pendentes.filter(
-      (p) => filtrarAlunos([p.aluno], buscaPendentes).length > 0
-  );
-
+      (p) => p.student && filtrarAlunos([p.student], buscaPendentes).length > 0
+    );
+    
     const emAtendimentoFiltrados = emAtendimento.filter(
-      (p) => filtrarAlunos([p.aluno], buscaAtendimento).length > 0
-  );
+      (p) => p.student && filtrarAlunos([p.student], buscaAtendimento).length > 0
+    );
 
   // ======== Carregar dados iniciais ========
   useEffect(() => {
@@ -53,10 +53,14 @@ export default function Dashboard() {
       const token = user?.token || '';
 
       try {
-        const response = await axios.get("http://localhost:3001/tickets/list", { headers: { Authorization: `Bearer ${token}` } }); 
-        if (Array.isArray(response.data)) {
-          setPendentes(response.data);
-        }
+        const response = await axios.get("http://localhost:3001/tickets/list", {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+  
+        const tickets = response.data?.data || [];
+        setPendentes(tickets);
+        console.log("Tickets recebidos do backend:", tickets);
+
       } catch (error) {
         console.error("Erro ao buscar pendentes do backend:", error);
       }

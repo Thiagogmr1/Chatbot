@@ -59,11 +59,11 @@ export default function PerguntasEmAtendimento({
   }
 
   const perguntasFiltradas = filtrarAlunos(
-    perguntas.map((p) => p.aluno),
+    perguntas.map((p) => p.student).filter((s): s is Aluno => !!s),
     buscaAtendimento
   ).map(
-    (alunoFiltrado) =>
-      perguntas.find((p) => p.aluno.matricula === alunoFiltrado.matricula)!
+    (studentFiltrado) =>
+      perguntas.find((p) => p.student?.ra?.[0].value === studentFiltrado.ra?.[0].value)!
   );
 
   return (
@@ -92,6 +92,9 @@ export default function PerguntasEmAtendimento({
       >
 
         {perguntasFiltradas.map((p) => {
+          const createdAt = new Date(p.created_at);
+          const data = createdAt.toLocaleDateString();
+          const hora = createdAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
           // Verificação simples para mensagens grandes ou muitas
           const mensagensGrandesOuMuitas =
@@ -106,7 +109,7 @@ export default function PerguntasEmAtendimento({
                   setExpandedAtendimento(isExpanded ? p.id : null);
                   if (isExpanded) {
                     setExpandedPendente(null);
-                    onSelectAluno(p.aluno);
+                    onSelectAluno(p.student || null);
                   } else {
                     onSelectAluno(null);
                 }
@@ -121,22 +124,22 @@ export default function PerguntasEmAtendimento({
               >
                 <div className="flex justify-between w-full items-center">
                   <div className="truncate">
-                    <span className="font-medium">{p.aluno.nome}</span>
+                    <span className="font-medium">{p.student?.name}</span>
                     <span className="mx-2" 
                         style={{ transform: "scale(1.5)", display: "inline-block", }}
                     > •
                     </span>
-                    <span className="text-primary">{p.topico}</span>
+                    <span className="text-primary">{p.type}</span>
 
                   </div>
 
                   <div className="whitespace-nowrap text-gray-500">
-                    <span>{p.data}</span>
+                    <span>{data}</span>
                     <span className="mx-2"
                       style={{ transform: "scale(1.5)", display: "inline-block", }}
                     > •
                     </span>
-                    <span>{p.hora}</span>
+                    <span>{hora}</span>
                   </div>
                 </div>
 
@@ -167,7 +170,7 @@ export default function PerguntasEmAtendimento({
                       wordWrap: "break-word",
                     }}
                   >
-                    <Typography variant="body2">{p.conteudo}</Typography>
+                    <Typography variant="body2">{p.description}</Typography>
                   </Box>
 
                   {/* Mensagens subsequentes */}

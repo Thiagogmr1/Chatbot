@@ -18,11 +18,10 @@ export default function Historico() {
   // State do modal
   const [modalAberto, setModalAberto] = useState<Pergunta | null>(null);
 
-  // Filtra atendimentos pelo nome do aluno
-  const atendimentosFiltrados = filtrarAlunos(
-    atendimentosFinalizados.map(a => a.aluno), busca ).map(alunoFiltrado =>
-    atendimentosFinalizados.find(a => a.aluno.matricula === alunoFiltrado.matricula)!
-  );
+// Filtra atendimentos pelo nome do aluno
+const atendimentosFiltrados = atendimentosFinalizados
+  .filter(a => a.student) // garante que o student existe
+  .filter(a => filtrarAlunos([a.student!], busca).length > 0);
 
   return (
     <Box className="flex flex-row h-full w-full">
@@ -71,7 +70,7 @@ export default function Historico() {
               atendimentosFinalizados={atendimentosFiltrados}
               alunoSelecionado={alunoSelecionado}
               onSelectAluno={setAlunoSelecionado}
-              setOpenModal={setModalAberto} // aqui passa o setter do modal
+              setOpenModal={setModalAberto} 
             />
           )}
 
@@ -99,14 +98,14 @@ export default function Historico() {
             },
             animation: "fadeIn 0.25s ease-out forwards",
 
-            maxHeight: "80vh", // ✅ limite de altura da tela
+            maxHeight: "80vh", // limite de altura da tela
             display: "flex",
             flexDirection: "column",
           }}
         >
           {modalAberto && (
             <>
-              {/* ✅ Cabeçalho fixo */}
+              {/* Cabeçalho fixo */}
               <Box
                 sx={{
                   position: "sticky",
@@ -120,7 +119,7 @@ export default function Historico() {
                 >
                 <Box sx={{ position: "relative", width: "100%" }}>
                   <h2 className="text-lg -translate-y-1.5 font-bold">
-                    {modalAberto.aluno.nome}
+                    {modalAberto.student?.name}
                   </h2>
                   <IconButton
                     onClick={() => setModalAberto(null)}
@@ -136,12 +135,12 @@ export default function Historico() {
                 </Box>
               </Box>
 
-              {/* ✅ Área rolável */}
+              {/* Área rolável */}
               <Box
                 sx={{
                   overflowY: "auto",
                   paddingRight: "8px",
-                  maxHeight: "calc(80vh - 60px)", // 80vh - altura do header
+                  maxHeight: "calc(80vh - 60px)",
                   display: "flex",
                   flexDirection: "column",
                   gap: 2,
@@ -162,7 +161,7 @@ export default function Historico() {
                     mt: 2,
                   }}
                 >
-                      {modalAberto.conteudo}
+                      {modalAberto.description}
                 </Box>
 
                 {/* Respostas */}

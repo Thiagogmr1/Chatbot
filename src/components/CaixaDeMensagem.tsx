@@ -47,108 +47,113 @@ export default function Message({
         </Typography>
       ) : (
         <div
-        className="
-          space-y-3
-          overflow-y-auto
-          overflow-x-hidden
-          max-h-[295px]  /* Altura para caber 3 cards (ajustar se precisar) */
-          pr-2
-        "
-      >
-         {pendentes.map((p) => (
-        <Accordion
-          key={p.id}
-          expanded={expandedPendente === p.id}
-          onChange={(_, isExpanded) => {
-            setExpandedPendente(isExpanded ? p.id : null);
-            if (isExpanded) {
-              setExpandedAtendimento(null);
-              onSelectAluno(p.aluno);
-            } else {
-              onSelectAluno(null);
-            }
-          }}
-          className="w-full"
+          className="
+            space-y-3
+            overflow-y-auto
+            overflow-x-hidden
+            max-h-[295px]
+            pr-2
+          "
         >
-            <AccordionSummary
-              expandIcon={<ExpandMoreOutlined />}
-              sx={{
-                '&:focus': { outline: 'none' },
-                '&.Mui-focusVisible': { outline: 'none', boxShadow: 'none' },
-              }}
-            >
-              <div className="flex justify-between w-full items-center">
-                <div className="truncate">
-                  <span className="font-medium">{p.aluno.nome}</span>
-                  <span
-                    className="mx-2"
-                    style={{ transform: "scale(1.5)", display: "inline-block" }}
-                  >
-                    •
-                  </span>
-                  <span className="text-primary">{p.topico}</span>
-                </div>
+          {pendentes.map((p) => {
+            const createdAt = new Date(p.created_at);
+            const data = createdAt.toLocaleDateString();
+            const hora = createdAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
-                <div className="whitespace-nowrap text-gray-500">
-                  <span>{p.data}</span>
-                  <span
-                    className="mx-2"
-                    style={{ transform: "scale(1.5)", display: "inline-block" }}
-                  >
-                    •
-                  </span>
-                  <span>{p.hora}</span>
-                </div>
-              </div>
-            </AccordionSummary>
-
-            <AccordionDetails className="flex flex-col gap-6">
-              <Typography className="text-sm text-gray-500">
-                {p.conteudo}
-              </Typography>
-
-              <TextField
-                fullWidth
-                variant="outlined"
-                value={respostas[p.id] || ""}
-                onChange={(e) => onChangeResposta(p.id, e.target.value)}
-                placeholder="Digite sua resposta aqui..."
-                multiline
-                rows={3}
-                className="mt-2"
-              />
-            </AccordionDetails>
-
-            <AccordionActions>
-              <Box sx={{ display: "flex", justifyContent: "center", width: "100%" }}>
-                <Button
-                  disabled={!respostas[p.id] || respostas[p.id].trim() === ""}
-                  onClick={() => onRequestMovePergunta(p.id)}
+            return (
+              <Accordion
+                key={p.id}
+                expanded={expandedPendente === p.id}
+                onChange={(_, isExpanded) => {
+                  setExpandedPendente(isExpanded ? p.id : null);
+                  if (isExpanded) {
+                    setExpandedAtendimento(null);
+                    onSelectAluno(p.student || null);
+                  } else {
+                    onSelectAluno(null);
+                  }
+                }}
+                className="w-full"
+              >
+                <AccordionSummary
+                  expandIcon={<ExpandMoreOutlined />}
                   sx={{
-                    width: "180px", // largura fixa igual ao outro botão
-                    backgroundColor: "#3b82f6",
-                    color: "#fff",
-                    borderRadius: "12px",
-                    padding: "8px 16px",
-                    textTransform: "none",
-                    "&:hover": {
-                      backgroundColor: "#2563eb",
-                    },
-                    "&.Mui-disabled": {
-                      backgroundColor: "rgba(59,130,246,0.5)",
-                      color: "rgba(255,255,255,0.9)",
-                    },
+                    '&:focus': { outline: 'none' },
+                    '&.Mui-focusVisible': { outline: 'none', boxShadow: 'none' },
                   }}
                 >
-                  Enviar Resposta
-                </Button>
-              </Box>
-            </AccordionActions>
-          </Accordion>
-        ))}
-      </div>
+                  <div className="flex justify-between w-full items-center">
+                    <div className="truncate">
+                      <span className="font-medium">{p.student?.name}</span>
+                      <span
+                        className="mx-2"
+                        style={{ transform: "scale(1.5)", display: "inline-block" }}
+                      >
+                        •
+                      </span>
+                      <span className="text-primary">{p.type}</span>
+                    </div>
+
+                    <div className="whitespace-nowrap text-gray-500">
+                      <span>{data}</span>
+                      <span
+                        className="mx-2"
+                        style={{ transform: "scale(1.5)", display: "inline-block" }}
+                      >
+                        •
+                      </span>
+                      <span>{hora}</span>
+                    </div>
+                  </div>
+                </AccordionSummary>
+
+                <AccordionDetails className="flex flex-col gap-6">
+                  <Typography className="text-sm text-gray-500">
+                    {p.description}
+                  </Typography>
+
+                  <TextField
+                    fullWidth
+                    variant="outlined"
+                    value={respostas[p.id] || ""}
+                    onChange={(e) => onChangeResposta(p.id, e.target.value)}
+                    placeholder="Digite sua resposta aqui..."
+                    multiline
+                    rows={3}
+                    className="mt-2"
+                  />
+                </AccordionDetails>
+
+                <AccordionActions>
+                  <Box sx={{ display: "flex", justifyContent: "center", width: "100%" }}>
+                    <Button
+                      disabled={!respostas[p.id] || respostas[p.id].trim() === ""}
+                      onClick={() => onRequestMovePergunta(p.id)}
+                      sx={{
+                        width: "180px",
+                        backgroundColor: "#3b82f6",
+                        color: "#fff",
+                        borderRadius: "12px",
+                        padding: "8px 16px",
+                        textTransform: "none",
+                        "&:hover": {
+                          backgroundColor: "#2563eb",
+                        },
+                        "&.Mui-disabled": {
+                          backgroundColor: "rgba(59,130,246,0.5)",
+                          color: "rgba(255,255,255,0.9)",
+                        },
+                      }}
+                    >
+                      Enviar Resposta
+                    </Button>
+                  </Box>
+                </AccordionActions>
+              </Accordion>
+            );
+          })}
+        </div>
       )}
     </div>
   );
 }
-

@@ -1,12 +1,19 @@
 // tipos legados (usados apenas no frontend)
 
 export interface Aluno {
-    nome: string;
-    matricula: string;
-    telefone: string;
-    curso: string;
-    semestre: string;
-    turma: string;
+   id: number;
+   name: string;
+   email: string;
+   situation: string;
+   role: string;
+   ra: {
+     id: number;
+     value: string;
+     user_id: number;
+     course: string;
+     class: string | null;
+     semester: string | null;
+   }[];
  }
   
  export interface Resposta {
@@ -15,11 +22,10 @@ export interface Aluno {
  }
   
  export interface Pergunta {
-    id: number;
-    aluno: Aluno;
-    topico: string;
-    data: string;
-    hora: string;
-    conteudo: string;
-    resposta?: Resposta[];
+   id: number;
+   student?: Aluno;
+   type: string;
+   created_at: string;
+   description: string;
+   resposta?: Resposta[];
  }
