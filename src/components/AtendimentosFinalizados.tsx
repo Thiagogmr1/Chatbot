@@ -23,12 +23,15 @@ export default function AtendimentosFinalizados({
   return (
     <Box className="w-full p-[1%] ml-[29px] mt-[10px] mb-[10px] drop-shadow-md space-y-3">
       {atendimentosFinalizados.map((p) => {
-        const selecionado = alunoSelecionado?.nome === p.aluno.nome;
+        const aluno = p.student; // seu legacy usa "student"
+        if (!aluno) return null; // previne erros se student for undefined
+        
+        const selecionado = alunoSelecionado?.id === aluno.id;
 
         return (
           <Box
             key={p.id}
-            onClick={() => onSelectAluno(p.aluno)}
+            onClick={() => onSelectAluno(aluno)}
             onDoubleClick={() => setOpenModal(p)}
             sx={{
               cursor: "pointer",
@@ -47,9 +50,9 @@ export default function AtendimentosFinalizados({
             }}
           >
             <Typography>
-              <strong>{p.aluno.nome}</strong>
+              <strong>{aluno.name}</strong>
               <span style={{ color: '#385187', margin: '0 6px' }}>•</span>
-              <span style={{ fontSize: '0.90rem', color: '#385187' }}>(RA: {p.aluno.matricula})</span>
+              <span style={{ fontSize: '0.90rem', color: '#385187' }}>(RA: {aluno.ra[0]?.value})</span>
               <br />
               <span style={{ fontSize: '0.9rem', color: '#4B5563' }}>
                 Clique para ver mais detalhes sobre os atendimentos.
