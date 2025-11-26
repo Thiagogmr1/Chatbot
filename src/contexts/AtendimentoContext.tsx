@@ -38,8 +38,8 @@ export const AtendimentoProvider = ({ children } : { children : ReactNode }) => 
   });
 
   // Persistência
-  useEffect(() => { localStorage.setItem(LS_EM_ATENDIMENTO, JSON.stringify(emAtendimento)); }, [emAtendimento]);
-  useEffect(() => { localStorage.setItem(LS_FINALIZADOS, JSON.stringify(atendimentosFinalizados)); }, [atendimentosFinalizados]);
+  // useEffect(() => { localStorage.setItem(LS_EM_ATENDIMENTO, JSON.stringify(emAtendimento)); }, [emAtendimento]);
+  // useEffect(() => { localStorage.setItem(LS_FINALIZADOS, JSON.stringify(atendimentosFinalizados)); }, [atendimentosFinalizados]);
 
   const handleFinalizarAtendimento = (pergunta: Pergunta) => {
     setEmAtendimento(prev => prev.filter(p => p.id !== pergunta.id));
