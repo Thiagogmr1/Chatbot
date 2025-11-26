@@ -12,14 +12,11 @@ import PerguntasEmAtendimento from "components/PerguntasEmAtendimento";
 import  filtrarAlunos  from "../../utils/Filtros/filtroAlunos";
 import type { Aluno, Pergunta } from "types/legacy";
 import { useAtendimento } from "../../contexts/AtendimentoContext";
-import { mockPendentes } from "../../mocks/pendentes";
 
 export default function Dashboard() {
   const {
     emAtendimento,
     setEmAtendimento,
-    atendimentosFinalizados,
-    setAtendimentosFinalizados,
     handleFinalizarAtendimento,
   } = useAtendimento();
 
@@ -47,64 +44,24 @@ export default function Dashboard() {
       (p) => filtrarAlunos([p.aluno], buscaAtendimento).length > 0
   );
 
-
-  // ======== LocalStorage persistence ========
-  useEffect(() => {
-    localStorage.setItem("pendentes", JSON.stringify(pendentes));
-  }, [pendentes]);
-
-  useEffect(() => {
-    localStorage.setItem("emAtendimento", JSON.stringify(emAtendimento));
-  }, [emAtendimento]);
-
-  useEffect(() => {
-    localStorage.setItem(
-      "atendimentosFinalizados",
-      JSON.stringify(atendimentosFinalizados)
-    );
-  }, [atendimentosFinalizados]);
-
-
   // ======== Carregar dados iniciais ========
   useEffect(() => {
-    const pendentesSalvos = JSON.parse(
-      localStorage.getItem("pendentes") || "[]"
-    );
-    const emAtendimentoSalvos = JSON.parse(
-      localStorage.getItem("emAtendimento") || "[]"
-    );
-    const finalizadosSalvos = JSON.parse(
-      localStorage.getItem("atendimentosFinalizados") || "[]"
-    );
-
-    setEmAtendimento(emAtendimentoSalvos);
-    setAtendimentosFinalizados(finalizadosSalvos);
-
-
-// Atualiza a lista de pendentes com base nas perguntas salvas,
-// ou gera uma nova lista filtrando as que não estão finalizadas nem em atendimento.
-    const mockFiltrado = mockPendentes.filter(
-      (p) =>
-        !finalizadosSalvos.some((f: Pergunta) => f.id === p.id) &&
-        !emAtendimentoSalvos.some((e: Pergunta) => e.id === p.id)
-    );
-
-    setPendentes(pendentesSalvos.length > 0 ? pendentesSalvos : mockFiltrado);
-    
-
     // ======== Buscar pendentes do backend ========
     async function fetchPendentes() {
+      const userString = localStorage.getItem('user');
+      const user = userString ? JSON.parse(userString) : null;
+      const token = user?.token || '';
+
       try {
-        const response = await axios.get("http://localhost:3001/tickets"); 
-        if (Array.isArray(response.data) && response.data.length > 0) {
+        const response = await axios.get("http://localhost:3001/tickets/list", { headers: { Authorization: `Bearer ${token}` } }); 
+        if (Array.isArray(response.data)) {
           setPendentes(response.data);
         }
       } catch (error) {
-        console.error("Erro ao buscar pendentes, usando mocks:", error);
-        // Mantém os dados mockados já carregados
+        console.error("Erro ao buscar pendentes do backend:", error);
       }
     }
-
+  
     fetchPendentes();
   }, []);
 
