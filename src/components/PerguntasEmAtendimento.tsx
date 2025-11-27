@@ -22,6 +22,8 @@ interface Props {
 
 export default function PerguntasEmAtendimento({
   perguntas,
+  respostas,
+  handleChangeResposta,
   setEmAtendimento,
   onSelectAluno,
   expandedAtendimento,
@@ -29,14 +31,7 @@ export default function PerguntasEmAtendimento({
   setExpandedPendente,
   buscaAtendimento,
   onFinalizarAtendimento,
-
 }: Props) {
-  const [respostas, setRespostas] = useState<{ [id: number]: string }>({});
-
-  function handleChangeResposta(perguntaId: number, value: string) {
-    setRespostas((prev) => ({ ...prev, [perguntaId]: value }));
-  }
-
   function adicionarResposta(perguntaId: number) {
     const novaMensagem = respostas[perguntaId]?.trim();
     if (!novaMensagem) return;
@@ -58,12 +53,8 @@ export default function PerguntasEmAtendimento({
     handleChangeResposta(perguntaId, "");
   }
 
-  const perguntasFiltradas = filtrarAlunos(
-    perguntas.map((p) => p.student).filter((s): s is Aluno => !!s),
-    buscaAtendimento
-  ).map(
-    (studentFiltrado) =>
-      perguntas.find((p) => p.student?.ra?.[0].value === studentFiltrado.ra?.[0].value)!
+  const perguntasFiltradas = perguntas.filter(
+    (p) => p.student && filtrarAlunos([p.student], buscaAtendimento).length > 0
   );
 
   return (

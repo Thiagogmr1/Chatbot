@@ -9,9 +9,10 @@ import styles from "./dashboard.module.css";
 import Message from "components/CaixaDeMensagem";
 import DetalhesAluno from "components/DetalhesDoAluno";
 import PerguntasEmAtendimento from "components/PerguntasEmAtendimento";
-import  filtrarAlunos  from "../../utils/Filtros/filtroAlunos";
+import filtrarUsuarios from "../../utils/Filtros/filtroUsuarios";
 import type { Aluno, Pergunta } from "types/legacy";
 import { useAtendimento } from "../../contexts/AtendimentoContext";
+import { useMemo } from "react";
 
 export default function Dashboard() {
   const {
@@ -36,13 +37,17 @@ export default function Dashboard() {
     const [buscaPendentes, setBuscaPendentes] = useState<string>("");
     const [buscaAtendimento, setBuscaAtendimento] = useState<string>("");
 
-    const pendentesFiltrados = pendentes.filter(
-      (p) => p.student && filtrarAlunos([p.student], buscaPendentes).length > 0
-    );
+    const pendentesFiltrados = useMemo(() => {
+      return pendentes.filter(
+        (p) => p.student && filtrarUsuarios([p.student], buscaPendentes).length > 0
+      );
+    }, [pendentes, buscaPendentes]);
     
-    const emAtendimentoFiltrados = emAtendimento.filter(
-      (p) => p.student && filtrarAlunos([p.student], buscaAtendimento).length > 0
-    );
+    const emAtendimentoFiltrados = useMemo(() => {
+      return emAtendimento.filter(
+        (p) => p.student && filtrarUsuarios([p.student], buscaAtendimento).length > 0
+      );
+    }, [emAtendimento, buscaAtendimento]);
 
   // ======== Carregar dados iniciais ========
   useEffect(() => {
@@ -203,7 +208,7 @@ export default function Dashboard() {
               Perguntas Pendentes
             </p>
             <div className="flex items-center justify-center bg-primary text-white h-7 ml-[2%] mb-1 mt-1 rounded-md px-2 min-w-[28px]">
-              {pendentes.length}
+              {pendentesFiltrados.length}
             </div>
 
             <input
@@ -235,7 +240,7 @@ export default function Dashboard() {
               Perguntas em Atendimento
             </p>
             <div className="flex items-center justify-center bg-primary text-white h-7 ml-[2%] mb-1 mt-1 rounded-md px-2 min-w-[28px]">
-              {emAtendimento.length}
+              {emAtendimentoFiltrados.length}
             </div>
             <input
               type="search"
@@ -248,7 +253,7 @@ export default function Dashboard() {
 
           {/* Lista de perguntas em atendimento */}
           <PerguntasEmAtendimento
-            perguntas={emAtendimento}
+            perguntas={emAtendimentoFiltrados}
             setEmAtendimento={setEmAtendimento}
             respostas={respostas}
             handleChangeResposta={handleChangeResposta}
