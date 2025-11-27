@@ -14,6 +14,11 @@ export interface Aluno {
      class: string | null;
      semester: string | null;
    }[];
+   phone: {
+      id: number;
+      value: string;
+      user_id: number;
+   }[];
  }
   
  export interface Resposta {

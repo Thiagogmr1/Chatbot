@@ -36,10 +36,10 @@ const DetalhesAluno: React.FC<Props> = ({ aluno }) => {
           <strong>Curso:</strong> {aluno.ra[0].course || "N/A"}
         </p>
         <p>
-          <strong>Semestre:</strong> {aluno.ra[0].semester ? `${aluno.ra[0].semester}º Período` : "N/A"}
+          <strong>E-mail:</strong> {aluno.email || "N/A"}
         </p>
         <p>
-          <strong>Turma:</strong> {aluno.ra[0].class || "N/A"}
+          <strong>Telefone:</strong> {aluno.phone[0].value || "N/A"}
         </p>
       </div>
     </>
