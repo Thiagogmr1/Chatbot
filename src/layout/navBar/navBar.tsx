@@ -36,6 +36,7 @@ import { useNavigate } from "react-router-dom";
 
 // >> IMPORTAÇÃO DE COMPONENTES <<
 import Logo from '../../assets/Logo/logoUni.svg';
+import Swal from 'sweetalert2';
 
 /*
 |                       =========================================================
@@ -104,18 +105,41 @@ export default function NavBar({ type }: NavBarProps) {
   }, []);
   
   // -- Função de logout --
-  const handleLogout = () => {
-    // 1. Limpa o usuário do localStorage
+  const handleLogout = async () => {
+    // 1. Pop-up de confirmação de logout
+    const result = await Swal.fire({
+      title: "Deseja realmente sair?",
+      text: "Você será desconectado do sistema.",
+      confirmButtonText: "Sair",
+      confirmButtonColor: "#102553",
+      icon: "warning",
+      iconColor: "#102553",
+      showCancelButton: true,
+      cancelButtonText: "Cancelar",
+      width: 450,
+
+      didOpen: () => {
+        const confirmBtn = Swal.getConfirmButton();
+        if (confirmBtn) confirmBtn.style.width = "140px";
+
+        const cancelBtn = Swal.getCancelButton();
+        if (cancelBtn) cancelBtn.style.width = "140px";
+      },
+    });
+
+    if (!result.isConfirmed) return;
+
+    // 2. Limpa o usuário do localStorage
     localStorage.removeItem("user");
 
-    // 2. Redireciona para login
+    // 3. Redireciona para login
     navigate("/login");
   };
 
   return (
     
     // Renderiza a barra de navegação com o logo, botões de navegação e menu do usuário
-    <AppBar position="fixed" className="w-full" sx={{ height: '59px' }}>
+    <AppBar position="fixed" className="w-screen" sx={{ height: '59px', backgroundColor: "var(--navbar-bg) !important" }}>
       <Toolbar className="bg-primary flex-row justify-between" sx={{ minHeight: '59px !important' }}>
       <Box display="flex" alignItems="center">
         <img alt="Logo uni" src={Logo} width={200} />
@@ -137,7 +161,7 @@ export default function NavBar({ type }: NavBarProps) {
       <Box>
         <Tooltip title="Abrir Preferências">
         <IconButton onClick={openAvatarMenu}>
-          <Avatar alt="Remy Sharp"  src="/static/images/avatar/2.jpg"   sx={{ width: 36, height: 36 }} />
+          <Avatar alt={userInfo?.name || "Usuário"}  src="/static/images/avatar/2.jpg"   sx={{ width: 36, height: 36 }} />
         </IconButton>
           </Tooltip>
             <Menu
