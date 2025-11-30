@@ -1,6 +1,7 @@
 // src/components/DetalhesDoAluno.tsx
 import React from "react";
 import type { Aluno } from "../types/legacy";
+import { formatPhone } from "../utils/FormatarTelefone/formatarTelefone";
 
 interface Props {
   aluno: Aluno | null;
@@ -39,7 +40,7 @@ const DetalhesAluno: React.FC<Props> = ({ aluno }) => {
           <strong>E-mail:</strong> {aluno.email || "N/A"}
         </p>
         <p>
-          <strong>Telefone:</strong> {aluno.phone[0].value || "N/A"}
+          <strong>Telefone:</strong> {aluno.phone?.[0]?.value ? formatPhone(aluno.phone[0].value) : "N/A"}
         </p>
       </div>
     </>
