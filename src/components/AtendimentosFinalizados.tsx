@@ -23,7 +23,7 @@ export default function AtendimentosFinalizados({
   return (
     <Box className="w-full p-[1%] ml-[29px] mt-[10px] mb-[10px] drop-shadow-md space-y-3">
       {atendimentosFinalizados.map((p) => {
-        const aluno = p.student; // seu legacy usa "student"
+        const aluno = p.student; 
         if (!aluno) return null; // previne erros se student for undefined
         
         const selecionado = alunoSelecionado?.id === aluno.id;

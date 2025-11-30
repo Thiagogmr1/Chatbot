@@ -22,6 +22,7 @@ import type { FormDataType } from 'components/modals/modalCadastrarUsuario';
 import ModalEditarUsuario from 'components/modals/modalEditarUsuario';
 import NavBar from 'layout/navBar/navBar';
 import filtrarUsuarios from "../../utils/Filtros/filtroUsuarios";
+import { formatPhone } from "../../utils/FormatarTelefone/formatarTelefone";
 import type { User, Phone } from 'types/domain';
 
 export default function Cadastro() {
@@ -172,12 +173,6 @@ export default function Cadastro() {
       current[path[path.length - 1]] = value;
       return newData;
     });
-  };
-
-  // Função para formatar Telefone (XX) XXXXX-XXXX
-  const formatPhone = (phone: string) => {
-    return phone.replace(/\D/g, '') // Remove tudo o que não é número
-      .replace(/^(\d{2})(\d{5})(\d{4})$/, '($1) $2-$3');
   };
 
   // Tipo ampliado para evitar erro ao receber instâncias que não incluem todos os campos de User/FormDataType
