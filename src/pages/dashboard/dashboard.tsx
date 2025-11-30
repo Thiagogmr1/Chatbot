@@ -32,7 +32,6 @@ export default function Dashboard() {
       null
   );
 
-
   // ===== FILTERS =====
     const [buscaPendentes, setBuscaPendentes] = useState<string>("");
     const [buscaAtendimento, setBuscaAtendimento] = useState<string>("");

@@ -22,16 +22,30 @@ export type FormDataType = {
   situation?: string;
 };
 
-// Componente adaptado para funcionar como input customizado
-const TextMaskCustom = React.forwardRef<HTMLInputElement, any>(
+interface TextMaskCustomProps {
+  onChange: any;
+  name: string;
+}
+
+const TextMaskCustom = React.forwardRef<HTMLInputElement, TextMaskCustomProps>(
   function TextMaskCustom(props, ref) {
     const { onChange, ...other } = props;
 
     return (
       <IMaskInput
         {...other}
-        mask="(00) 00000-0000"
         inputRef={ref}
+        // Função que define a máscara dinamicamente
+        mask={[
+          {
+            mask: '(00) 0000-0000', // 10 dígitos
+            maxLength: 14, // contando parênteses e hífen
+          },
+          {
+            mask: '(00) 00000-0000', // 11 dígitos
+            maxLength: 15,
+          },
+        ]}
         onAccept={(value: any) =>
           onChange({ target: { name: props.name, value } })
         }
@@ -83,9 +97,22 @@ export default function ModalCadastrarUsuario({
   return (
     <Modal open={open} onClose={onClose}>
       <Box
-        className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 
-                   w-[400px] bg-white border-2 border-white shadow-lg
-                   p-4 flex flex-col items-center justify-center space-y-4 gap-3"
+        sx={{
+            position: 'absolute',
+            top: '50%',
+            left: '50%',
+            transform: 'translate(-50%, -50%)',
+            width: { xs: '90%', sm: 500, md: 600 }, // responsivo: 90% no mobile, 500px small, 600px médio+
+            maxHeight: '90vh', // garante que nunca ultrapasse 90% da tela
+            bgcolor: 'background.paper',
+            borderRadius: 2,
+            boxShadow: 24,
+            p: 3,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 2,
+            overflowY: 'auto', // adiciona scroll se o conteúdo for maior que maxHeight
+          }}
       >
       <Box className="w-full flex items-center justify-between mb-2 relative">
         <Box className="w-8 h-8" />  
@@ -192,8 +219,8 @@ export default function ModalCadastrarUsuario({
             placeholder='Curso*'
           />
 
-          {/* Senhas só para perfis diferentes de STUDENT */}
-          {formData.role !== 'STUDENT' && (
+          {/* Senhas só para perfis diferentes de STUDENT; só aparece se o usuário já estiver informado alguma role*/}
+          {formData.role && formData.role !== 'STUDENT' && (
             <>
               <TextField
                 required

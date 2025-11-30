@@ -569,37 +569,41 @@ export default function Cadastro() {
       {/* Navbar */}
       <NavBar type="admin" />
 
-
       {/* Card de boas-vindas */}
       <Card className={style.cardBemVindo}>
-        <Box>
-          <h1 className="text-lg font-extrabold mb-[1%]">Bem-vindo(a) à Central de Cadastro!</h1>
+        <Box className="flex-1">
+          <h1 className="text-lg font-extrabold mb-1">Bem-vindo(a) à Central de Cadastro!</h1>
           <p className="text-sm font-normal text-[#4B5563]">
             Aqui, você pode gerenciar todos os usuários do sistema, adicionando, removendo ou alterando seus níveis de acesso de forma rápida e segura.
           </p>
         </Box>
         <Button
           onClick={() => setOpenCadastrar(true)}
-          sx={{ backgroundColor: 'rgb(16, 37, 83)', borderRadius: '8px', color: 'white' }}
-        >
+          sx={{ 
+            backgroundColor: 'rgb(16, 37, 83)', borderRadius: '8px', color: 'white',
+            minWidth: { xs: 50, md: 70 },  // 50px mobile, 70px desktop
+            height: { xs: 40, md: 50 },
+            padding: { xs: '0 12px', md: '0 16px' } 
+          }}
+          >
           <AddIcon />
         </Button>
       </Card>
 
       {/* Card de usuários cadastrados */}
       <Card className={style.cardUsuariosCadastrados}>
-        <div className="flex items-center">
-          <h1 className="text-lg font-extrabold w-[40%] mr-5 whitespace-nowrap flex-1">Usuários cadastrados</h1>
-          <div className="flex items-center justify-center bg-primary text-white h-7 ml-[2%] mb-1 mt-1 rounded-md px-2 min-w-[28px]">{filteredUsers.length}</div>
+        <div className="flex items-center mb-2 md:mb-0">
+          <h1 className="text-lg font-extrabold whitespace-nowrap mr-3">Usuários cadastrados</h1>
+          <div className="flex items-center justify-center bg-primary text-white h-7 rounded-md px-2 min-w-[28px]">{filteredUsers.length}</div>
         </div>
         <input
           type="search"
           placeholder="Buscar por nome ou matrícula"
-          className="w-[40%] ml-[25%] bg-gray-100 p-2 border border-gray-200 rounded-lg text-sm"
+          className="w-full md:w-[40%] bg-gray-100 p-2 border border-gray-200 rounded-lg text-sm"
           value={searchTerm}
           onChange={(e) => { setSearchTerm(e.target.value); setPage(0)}}
         />
-        <FormControl variant="outlined" size="small" sx={{ width: '150px' }}>
+        <FormControl variant="outlined" size="small" sx={{ width: '100%', mt: { xs: 1, md: 0 }, maxWidth: { md: '150px' } }}>
         <InputLabel>Situação</InputLabel>
         <Select
           value={situationFilter}
@@ -617,19 +621,19 @@ export default function Cadastro() {
     </Card>
 
       {/* Tabela */}
-      <div className="m-[2%]">
+      <div className="m-2 md:m-[2%] overflow-x-auto">
         <TableContainer component={Paper}>
-          <Table aria-label="tabela de usuários" sx={{ tableLayout: 'fixed', width: '100%' }}>
+          <Table aria-label="tabela de usuários" className="overflow-x-auto" sx={{ tableLayout: 'fixed', width: '100%' }}>
             <TableHead>
               <TableRow>
-                <TableCell align="center" sx={{ fontWeight: 'bold', width: "20%" }}>Nome</TableCell>
-                <TableCell align="center" sx={{ fontWeight: 'bold', width: "15%" }}>Cargo Universitário</TableCell>
-                <TableCell align="center" sx={{ fontWeight: 'bold', width: "15%" }}>E-mail</TableCell>
-                <TableCell align="center" sx={{ fontWeight: 'bold', width: "15%" }}>Curso</TableCell>
-                <TableCell align="center" sx={{ fontWeight: 'bold', width: "15%" }}>Telefone</TableCell>
-                <TableCell align="center" sx={{ fontWeight: 'bold', width: "12%" }}>Matrícula</TableCell>
-                <TableCell align="center" sx={{ fontWeight: 'bold', width: "12%" }}>Situação</TableCell>
-                <TableCell align="center" sx={{ fontWeight: 'bold', width: "10%" }}>Ações</TableCell>
+                <TableCell align="center" sx={{ fontWeight: 'bold', minWidth: { xs: 100, sm: 120 }, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Nome</TableCell>
+                <TableCell align="center" sx={{ fontWeight: 'bold', minWidth: { xs: 100, sm: 150 }, overflow: 'hidden', textOverflow: 'ellipsis' }}>Cargo Universitário</TableCell>
+                <TableCell align="center" sx={{ fontWeight: 'bold', minWidth: { xs: 100, sm: 150 }, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>E-mail</TableCell>
+                <TableCell align="center" sx={{ fontWeight: 'bold', minWidth: { xs: 100, sm: 120 }, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Curso</TableCell>
+                <TableCell align="center" sx={{ fontWeight: 'bold', minWidth: { xs: 100, sm: 120 }, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Telefone</TableCell>
+                <TableCell align="center" sx={{ fontWeight: 'bold', minWidth: { xs: 100, sm: 120 }, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Matrícula</TableCell>
+                <TableCell align="center" sx={{ fontWeight: 'bold', minWidth: { xs: 100, sm: 120 }, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Situação</TableCell>
+                <TableCell align="center" sx={{ fontWeight: 'bold', minWidth: { xs: 100, sm: 120 } }}>Ações</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -644,7 +648,7 @@ export default function Cadastro() {
                 .slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage)
                 .map((user) => (
                 <TableRow key={user.email}>
-                  <TableCell align="center" sx={{ minWidth: 150, maxWidth: 150 }}>
+                  <TableCell align="center" sx={{ minWidth: { xs: 100, md: 150 }, maxWidth: { xs: 120, md: 150 } }}>
                     <Box
                     sx={{
                       display: "-webkit-box",
@@ -652,53 +656,58 @@ export default function Cadastro() {
                       WebkitBoxOrient: "vertical",
                       overflow: "hidden",
                       textOverflow: "ellipsis",
-                      wordBreak: "break-word", // quebra palavras longas
+                      whiteSpace: "normal"
                     }}
                     >
                       {user.name}
                     </Box>
                   </TableCell>
+
                   <TableCell align="center"
                     sx={{
-                      width: 150,
+                      minWidth: { xs: 100, md: 150 },
                       overflow: 'hidden',
                       textOverflow: 'ellipsis',
                     }}
                   >{roleLabels[user.role] || user.role}</TableCell>
+
                   <TableCell align="center"
                     sx={{
-                      minWidth: 150,
-                      maxWidth: 150,
-                      whiteSpace: 'nowrap',
+                      minWidth: { xs: 150, md: 150 },
+                      maxWidth: 200,
+                      whiteSpace: 'normal',
                       overflow: 'hidden',
                       textOverflow: 'ellipsis',
+                      wordBreak: 'break-word',
                     }}
                   >{user.email}</TableCell>
+
                   <TableCell align="center"
                     sx={{
-                      minWidth: 120,
+                      minWidth: { xs: 120, md: 120 },
+                      maxWidth: { xs: 120, md: 120 },
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      whiteSpace: 'normal'
+                    }}
+                  >{user.ra?.[0]?.course || '-'}</TableCell>
+
+                  <TableCell align="center"
+                    sx={{
+                      minWidth: { xs: 80, md: 100 },
                       maxWidth: 120,
                       overflow: 'hidden',
                       textOverflow: 'ellipsis',
-                    }}
-                  >{user.ra?.[0]?.course || '-'}</TableCell>
-                  <TableCell align="center"
-                    sx={{
-                      minWidth: 100,
-                      maxWidth: 100,
                       whiteSpace: 'nowrap',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
                     }}
                   >  {user.phone && user.phone.length > 0 ? (
-                    <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
+                    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2 }}>
                       {user.phone.slice(0, 1).map((p: Phone, index: number) => (
                         <span
                           key={index}
                           style={{
                             fontSize: "14px",
                             lineHeight: "18px",
-                            wordBreak: "break-word",
                           }}
                         >
                           {formatPhone(p.value)}
@@ -714,22 +723,24 @@ export default function Cadastro() {
                   ) : (
                     <span style={{ color: "#999" }}>—</span>
                   )}</TableCell>
+
                   <TableCell align="center"
                     sx={{
-                      minWidth: 120,
-                      maxWidth: 120,
-                      whiteSpace: 'nowrap',
+                      minWidth: { xs: 80, md: 120 },
+                      maxWidth: 150,
                       overflow: 'hidden',
                       textOverflow: 'ellipsis',
+                      whiteSpace: 'nowrap',
                     }}
                   >{user.ra?.[0]?.value || '-'}</TableCell>
+
                   <TableCell align="center"
                     sx={{
-                      minWidth: 120,
+                      minWidth: { xs: 100, md: 120 },
                       maxWidth: 120,
-                      whiteSpace: 'nowrap',
                       overflow: 'hidden',
                       textOverflow: 'clip',
+                      whiteSpace: 'nowrap'
                     }}
                   >
                   <FormControlLabel
@@ -741,6 +752,8 @@ export default function Cadastro() {
                         }
                         disabled={user.situation === 'DELETED' || user.role === 'ADMIN'} // desativa o switch se o usuário estiver deletado ou se for ADMIN
                         sx={{
+                          transform: { xs: 'scale(0.8)', md: 'scale(1)' },
+
                           '& .MuiSwitch-switchBase.Mui-checked': {
                             color: '#102753',
                           },
@@ -774,7 +787,7 @@ export default function Cadastro() {
                     sx={{
                       '& .MuiFormControlLabel-label': {
                         fontWeight: 'bold',
-                        fontSize: '0.875rem',
+                        fontSize: { xs: '0.75rem', md: '0.875rem' },
                         color:
                           user.situation === 'DELETED'
                             ? '#9CA3AF'
@@ -785,8 +798,9 @@ export default function Cadastro() {
                     }}
                   />
                   </TableCell>
-                  <TableCell align="center" sx={{ minWidth: 80, maxWidth: 80 }}>
-                    <IconButton onClick={(e) => handleClick(e, user)} disabled={user.situation === 'DELETED'}>
+                  
+                  <TableCell align="center" sx={{ minWidth: { xs: 80, md: 80 }, maxWidth: { xs: 80, md: 80 } }}>
+                    <IconButton size="small" onClick={(e) => handleClick(e, user)} disabled={user.situation === 'DELETED'}>
                       <MoreVertIcon />
                     </IconButton>
                     <Menu
@@ -798,6 +812,11 @@ export default function Cadastro() {
                       }}
                       anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
                       transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+                      PaperProps={{
+                        sx: {
+                          boxShadow: '0px 2px 8px rgba(0,0,0,0.25)',
+                        },
+                      }}
                     >
                       <MenuItem
                         onClick={() => {
