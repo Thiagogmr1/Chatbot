@@ -37,7 +37,10 @@ export default function PerguntasEmAtendimento({
   onFinalizarAtendimento,
 }: Props) {
   const perguntasFiltradas = perguntas.filter(
-    (p) => p.student && filtrarUsuarios([p.student], buscaAtendimento).length > 0
+    (p) => 
+      p.student &&
+      p.status === "ONGOING" &&
+      filtrarUsuarios([p.student], buscaAtendimento).length > 0
   );
 
   const [usuarioLogado, setUsuarioLogado] = useState<string>("");

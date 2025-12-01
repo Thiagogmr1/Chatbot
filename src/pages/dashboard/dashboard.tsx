@@ -17,6 +17,14 @@ import type { Aluno, Pergunta } from "types/legacy";
 import { useAtendimento } from "../../contexts/AtendimentoContext";
 import { useMemo } from "react";
 import { mockPendentes } from "../../mocks/pendentes";
+import { connectSocket } from "../../services/socket";
+import { getSocket } from "../../services/socket";
+
+// Tipo de resposta das mensagens do ticket
+interface Resposta {
+  remetente: "aluno" | "coordenador";
+  conteudo: string;
+}
 
 export default function Dashboard() {
   const {
@@ -38,11 +46,14 @@ export default function Dashboard() {
   const [buscaAtendimento, setBuscaAtendimento] = useState<string>("");
 
   // ===== FLAG PARA MOCKS =====
-  const USE_MOCKS = true;
+  const USE_MOCKS = false;
 
   const pendentesFiltrados = useMemo(() => {
     return pendentes.filter(
-      (p) => p.student && filtrarUsuarios([p.student], buscaPendentes).length > 0
+      (p) => 
+        p.student &&
+        p.status === "PENDING" &&
+        filtrarUsuarios([p.student], buscaPendentes).length > 0
     );
   }, [pendentes, buscaPendentes]);
 
@@ -54,15 +65,18 @@ export default function Dashboard() {
     
   const emAtendimentoFiltrados = useMemo(() => {
     return emAtendimento.filter(
-      (p) => p.student && filtrarUsuarios([p.student], buscaAtendimento).length > 0
-    );
+      (p) => 
+        p.student && 
+        p.status === "ONGOING" &&
+        filtrarUsuarios([p.student], buscaAtendimento).length > 0
+    ); 
   }, [emAtendimento, buscaAtendimento]);
 
   // ======== Carregar dados iniciais ========
   useEffect(() => {
     if (USE_MOCKS) {
       console.log("🔧 Modo MOCK ATIVADO");
-      setPendentes(mockPendentes);
+      // setPendentes(mockPendentes);
       return;
     }
     // ======== Buscar pendentes do backend ========
@@ -86,6 +100,130 @@ export default function Dashboard() {
     }
   
     fetchPendentes();
+  }, []);
+
+  // ======== Conexão com o socket ========
+  useEffect(() => {
+    if (USE_MOCKS) return; // Não conectar socket se estiver em modo mocks
+
+    const userString = localStorage.getItem('user');
+    const user = userString ? JSON.parse(userString) : null;
+    const token = user?.token || '';
+
+    const socket = connectSocket(token);
+
+    // Entrar na sala de tickets gerais
+    socket.emit("tickets:join");
+  
+    const handleChatNew = (message: any) => {
+      console.log("Nova mensagem via chat:", message);
+      console.log("📦 Estrutura completa da mensagem:", JSON.stringify(message, null, 2));
+      
+      const msg = Array.isArray(message) ? message[0] : message;
+      const ticketId = msg.ticket_id || msg.ticketId || msg.ticket?.id;
+      const messageBody = msg.body || msg.content || msg.message || msg.text;
+      
+      console.log(`🎯 Extraído: ticketId=${ticketId}, body=${messageBody}`);
+      
+      if (!ticketId) {
+        console.error("❌ Ticket ID não encontrado na mensagem:", msg);
+        return;
+      }
+    
+      // ⭐ CORREÇÃO: Usar tipo literal correto
+      let remetente: "aluno" | "coordenador" = "aluno";
+      
+      if (msg.direction === "SENT") {
+        remetente = "coordenador";
+      } else if (msg.sender === "coordenador" || msg.sender === "coordinator") {
+        remetente = "coordenador";
+      } else if (msg.remetente === "coordenador") {
+        remetente = "coordenador";
+      }
+    
+      // ⭐ CORREÇÃO: Criar resposta com tipo explícito
+      const novaResposta: Resposta = {
+        remetente: remetente,
+        conteudo: messageBody || "Mensagem sem conteúdo",
+      };
+    
+      console.log(`✅ Adicionando resposta: ${remetente}: ${messageBody} para ticket ${ticketId}`);
+    
+      // Atualizar perguntas em atendimento
+      setEmAtendimento(prev => prev.map(ticket => {
+        if (ticket.id === ticketId) {
+          const respostasExistentes = ticket.resposta || [];
+          return {
+            ...ticket,
+            resposta: [...respostasExistentes, novaResposta]
+          };
+        }
+        return ticket;
+      }));
+    
+      // Atualizar também perguntas pendentes
+      setPendentes(prev => prev.map(ticket => {
+        if (ticket.id === ticketId) {
+          const respostasExistentes = ticket.resposta || [];
+          return {
+            ...ticket,
+            resposta: [...respostasExistentes, novaResposta]
+          };
+        }
+        return ticket;
+      }));
+    };
+
+    // Handler similar para mensagens enfileiradas
+    const handleChatQueued = (message: any) => {
+      console.log("Mensagem enfileirada:", message);
+      handleChatNew(message); // Tratar da mesma forma
+    };
+
+    // ===== Handlers nomeados =====
+    const handleConnect = () => {
+      // console.log("Conectado ao socket no Dashboard!", socket.id);
+    };
+
+    const handleTicketCreated = (newTicket: Pergunta) => {
+      console.log("Novo ticket recebido via socket:", newTicket);
+      setPendentes((prev) => [...prev, newTicket]);
+    };
+
+    const handleTicketUpdated = (updatedTicket: Pergunta) => {
+      setPendentes(prev => prev.map(t => t.id === updatedTicket.id ? updatedTicket : t));
+      setEmAtendimento(prev => prev.map(t => t.id === updatedTicket.id ? updatedTicket : t));
+    };
+
+    const handleTicketClosed = (closedTicket: Pergunta) => {
+      setPendentes(prev => prev.filter(t => t.id !== closedTicket.id));
+      setEmAtendimento(prev => prev.filter(t => t.id !== closedTicket.id));
+    };
+
+    const handleDisconnect = (reason: string) => {
+      console.warn("Socket desconectado:", reason);
+    };
+
+    // ===== Registrando os handlers =====
+    socket.on("connect", handleConnect);
+    socket.on("ticket:created", handleTicketCreated);
+    socket.on("ticket:updated", handleTicketUpdated);
+    socket.on("ticket:closed", handleTicketClosed);
+    socket.on("chat:new", handleChatNew);
+    socket.on("chat:queued", handleChatQueued);
+    socket.on("disconnect", handleDisconnect);
+    
+
+    // ===== Cleanup =====
+    return () => {
+      socket.off("connect", handleConnect);
+      socket.off("ticket:created", handleTicketCreated);
+      socket.off("ticket:updated", handleTicketUpdated);
+      socket.off("ticket:closed", handleTicketClosed);
+      socket.off("chat:new", handleChatNew);
+      socket.off("chat:queued", handleChatQueued);
+      socket.off("disconnect", handleDisconnect);
+    };
   }, []);
 
   // ======== Pagination de pendentes =======
@@ -163,6 +301,15 @@ export default function Dashboard() {
     // Se o usuário cancelou, sai da função
     if (!result.isConfirmed) return;
 
+    // Emitir evento para o backend via socket
+    const userString = localStorage.getItem("user");
+    const user = userString ? JSON.parse(userString) : null;
+    const token = user?.token || "";
+
+    const socket = connectSocket(token);
+
+    socket.emit("ticket:close", { ticket_id: pergunta.id });
+
     // Aqui você mantém a lógica existente
     setExpandedAtendimento(null);
     setExpandedPendente(null);
@@ -177,7 +324,7 @@ export default function Dashboard() {
 
     setAlunoSelecionado(null);
 
-    // Opcional: mostrar mensagem de sucesso
+    // Mostrar mensagem de sucesso
     await Swal.fire({
       title: "Atendimento finalizado!",
       text: "A pergunta foi finalizada com sucesso.",
@@ -231,24 +378,74 @@ export default function Dashboard() {
       return;
     }
 
-      setPendentes((prev) => prev.filter((p) => p.id !== id));
-      setEmAtendimento((prev) => [
+    // Verifique se o socket está conectado
+    let socket = getSocket();
+
+    if (!socket.connected) {
+      // Tentativa de reconexão
+      await Swal.fire({
+        title: "Reconectando...",
+        text: "Tentando restabelecer conexão com o servidor.",
+        icon: "info",
+        confirmButtonColor: "#102553",
+      });
+
+      socket.connect();
+
+      // Espera até reconectar ou falhar
+      const reconectou = await new Promise<boolean>((resolve) => {
+        const timeout = setTimeout(() => resolve(false), 5000);
+
+        socket.once("connect", () => {
+          clearTimeout(timeout);
+          resolve(true);
+        });
+
+        socket.once("connect_error", () => {
+          clearTimeout(timeout);
+          resolve(false);
+        });
+      });
+
+      if (!reconectou) {
+        await Swal.fire({
+          title: "Erro",
+          text: "Não foi possível reconectar ao servidor! Tente novamente.",
+          icon: "error",
+          confirmButtonColor: "#102553",
+        });
+        return;
+      }
+    }
+
+    // Antes de emitir "chat:send", entrar na sala
+    socket.emit("chat:join", { ticket_id: id });
+
+    // Socket emit para enviar a resposta ao backend
+    socket.emit("chat:send", { ticket_id: id, body: resposta });
+    
+    adicionarResposta(id);
+
+    // Remove dos pendentes e adiciona em atendimento
+    setPendentes((prev) => prev.filter((p) => p.id !== id));
+    setEmAtendimento((prev) => [
         ...prev,
       {
         ...pergunta,
+        status: "ONGOING",
         resposta: [{ remetente: "coordenador", conteudo: resposta }],
       },
     ]);
 
-      setRespostas((prev) => {
-        const novas = { ...prev };
-        delete novas[id];
-        return novas;
+    setRespostas((prev) => {
+      const novas = { ...prev };
+      delete novas[id];
+      return novas;
     });
 
-      setAlunoSelecionado(null);
-      setExpandedPendente(null);
-      setExpandedAtendimento(null);
+    setAlunoSelecionado(null);
+    setExpandedPendente(null);
+    setExpandedAtendimento(null);
 
     await Swal.fire({
       title: "Resposta enviada!",
@@ -264,7 +461,8 @@ export default function Dashboard() {
   const adicionarResposta = (perguntaId: number) => {
     const novaResposta = respostas[perguntaId]?.trim();
     if (!novaResposta) return;
-
+  
+    // Atualiza o estado local
     setEmAtendimento((prev) =>
       prev.map((p) =>
         p.id === perguntaId
@@ -280,8 +478,19 @@ export default function Dashboard() {
           : p
       )
     );
-
+  
+    // Limpa o input
     setRespostas((prev) => ({ ...prev, [perguntaId]: "" }));
+  
+    // Emitir evento via WebSocket
+    try {
+      const socket = getSocket(); // garante que o socket esteja conectado
+      console.log("[Socket] Emitindo nova resposta:", perguntaId, novaResposta);
+      socket.emit("chat:join", { ticket_id: perguntaId }); // Entra na sala do ticket
+      socket.emit("chat:send", { perguntaId, conteudo: novaResposta });
+    } catch (err) {
+      console.error("[Socket] Erro ao emitir resposta:", err);
+    }
   };
 
   const confirmarEnvioResposta = async (perguntaId: number) => {
@@ -304,8 +513,8 @@ export default function Dashboard() {
     if (!result.isConfirmed) return;
 
     // Valida se a resposta está vazia
-    const texto = respostas[perguntaId]?.trim();
-    if (!texto) {
+    const resposta = respostas[perguntaId]?.trim();
+    if (!resposta) {
       await Swal.fire({
         title: "Erro",
         text: "Você precisa escrever uma resposta antes de enviar!",
@@ -315,7 +524,19 @@ export default function Dashboard() {
       return;
     }
 
-    // Aqui SIM você chama a função que já existe:
+    // Socket emit para enviar a resposta ao backend
+    const userString = localStorage.getItem("user");
+    const user = userString ? JSON.parse(userString) : null;
+    const token = user?.token || "";
+
+    const socket = connectSocket(token);
+
+    // Antes de emitir "chat:send", entrar na sala
+    socket.emit("chat:join", { ticket_id: perguntaId });
+
+    socket.emit("chat:send", { ticket_id: perguntaId, body: resposta });
+
+    // Adiciona a resposta
     adicionarResposta(perguntaId);
 
     // Confirmação

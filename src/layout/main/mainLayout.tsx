@@ -6,7 +6,7 @@ const MainLayout = () => {
     <div>
       <NavBar />
       <div>
-        <Outlet /> {/* <-- Esse Outlet é essencial */}
+        <Outlet /> {/* Renderiza as páginas filhas */}
       </div>
     </div>
   );

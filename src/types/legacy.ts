@@ -33,4 +33,5 @@ export interface Aluno {
    created_at: string;
    description: string;
    resposta?: Resposta[];
+   status: "PENDING" | "ONGOING" | "FINISHED";
  }
