@@ -142,7 +142,28 @@ export default function Dashboard() {
       setRespostas((prev) => ({ ...prev, [id]: value }));
   };
 
-  const handleFinalizarPerguntaMessage = (pergunta: Pergunta) => {
+  const handleFinalizarPerguntaMessage = async (pergunta: Pergunta) => {
+    // Pop-up de confirmação
+    const result = await Swal.fire({
+      title: "Confirmar finalização do atendimento?",
+      text: "Você tem certeza? Após finalizar, não será possível responder novamente a esta pergunta.",
+      icon: "warning",
+      iconColor: "#102553",
+      showCancelButton: true,
+      confirmButtonText: "Finalizar",
+      cancelButtonText: "Cancelar",
+      confirmButtonColor: "#102553",
+      width: "450px",
+      didOpen: () => {
+        Swal.getConfirmButton()!.style.width = "140px";
+        Swal.getCancelButton()!.style.width = "140px";
+      },
+    });
+
+    // Se o usuário cancelou, sai da função
+    if (!result.isConfirmed) return;
+
+    // Aqui você mantém a lógica existente
     setExpandedAtendimento(null);
     setExpandedPendente(null);
 
@@ -155,6 +176,17 @@ export default function Dashboard() {
     });
 
     setAlunoSelecionado(null);
+
+    // Opcional: mostrar mensagem de sucesso
+    await Swal.fire({
+      title: "Atendimento finalizado!",
+      text: "A pergunta foi finalizada com sucesso.",
+      icon: "success",
+      iconColor: "#102553",
+      timer: 1500,
+      timerProgressBar: true,
+      showConfirmButton: false,
+    });
   };
 
   const handleBuscaPendentesChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -250,6 +282,52 @@ export default function Dashboard() {
     );
 
     setRespostas((prev) => ({ ...prev, [perguntaId]: "" }));
+  };
+
+  const confirmarEnvioResposta = async (perguntaId: number) => {
+    const result = await Swal.fire({
+      title: "Confirmar envio da resposta?",
+      text: "Você tem certeza? Após o envio, sua resposta não poderá mais ser editada ou apagada.",
+      confirmButtonText: "Enviar",
+      confirmButtonColor: "#102553",
+      icon: "warning",
+      iconColor: "#102553",
+      showCancelButton: true,
+      cancelButtonText: "Cancelar",
+
+      didOpen: () => {
+        Swal.getConfirmButton()!.style.width = "140px";
+        Swal.getCancelButton()!.style.width = "140px";
+      },
+    });
+
+    if (!result.isConfirmed) return;
+
+    // Valida se a resposta está vazia
+    const texto = respostas[perguntaId]?.trim();
+    if (!texto) {
+      await Swal.fire({
+        title: "Erro",
+        text: "Você precisa escrever uma resposta antes de enviar!",
+        icon: "error",
+        confirmButtonColor: "#102553",
+      });
+      return;
+    }
+
+    // Aqui SIM você chama a função que já existe:
+    adicionarResposta(perguntaId);
+
+    // Confirmação
+    await Swal.fire({
+      title: "Resposta enviada!",
+      text: "Sucesso! A resposta foi enviada ao aluno via Whatsapp.",
+      icon: "success",
+      iconColor: "#102553",
+      timer: 1600,
+      timerProgressBar: true,
+      showConfirmButton: false,
+    });
   };
 
   // ======== Render ========
@@ -432,6 +510,7 @@ export default function Dashboard() {
             expandedAtendimento={expandedAtendimento}
             setExpandedAtendimento={setExpandedAtendimento}
             setExpandedPendente={setExpandedPendente}
+            confirmarEnvioResposta={confirmarEnvioResposta}
             adicionarResposta={adicionarResposta}
             buscaAtendimento={buscaAtendimento}
             onFinalizarAtendimento={handleFinalizarPerguntaMessage}

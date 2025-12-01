@@ -19,6 +19,7 @@ interface Props {
   setExpandedPendente: (id: number | null) => void;
   adicionarResposta: (perguntaId: number) => void;
   onFinalizarAtendimento: (pergunta: Pergunta) => void;
+  confirmarEnvioResposta: (perguntaId: number) => void;
   buscaAtendimento: string;
 }
 
@@ -32,29 +33,9 @@ export default function PerguntasEmAtendimento({
   setExpandedAtendimento,
   setExpandedPendente,
   buscaAtendimento,
+  confirmarEnvioResposta,
   onFinalizarAtendimento,
 }: Props) {
-  function adicionarResposta(perguntaId: number) {
-    const novaMensagem = respostas[perguntaId]?.trim();
-    if (!novaMensagem) return;
-
-    setEmAtendimento((prev) =>
-      prev.map((p) =>
-        p.id === perguntaId
-          ? {
-              ...p,
-              resposta: [
-                ...(p.resposta || []),
-                { remetente: "coordenador", conteudo: novaMensagem },
-              ],
-            }
-          : p
-      )
-    );
-
-    handleChangeResposta(perguntaId, "");
-  }
-
   const perguntasFiltradas = perguntas.filter(
     (p) => p.student && filtrarUsuarios([p.student], buscaAtendimento).length > 0
   );
@@ -260,7 +241,7 @@ export default function PerguntasEmAtendimento({
                 >
                   <Button
                     disabled={!respostas[p.id] || respostas[p.id].trim() === ""}
-                      onClick={() => adicionarResposta(p.id)}
+                      onClick={() => confirmarEnvioResposta(p.id)}
                         sx={{
                           backgroundColor: "#3b82f6",
                           color: "#fff",
