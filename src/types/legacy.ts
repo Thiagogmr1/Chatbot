@@ -21,10 +21,18 @@ export interface Aluno {
    }[];
  }
   
- export interface Resposta {
+  export interface Resposta {
     remetente: "aluno" | "coordenador";
     conteudo: string;
- }
+    timestamp?: string;
+    userSender?: {
+      id: number;
+      name: string;
+      email: string;
+      situation: string;
+      role: string;
+    };
+  }
   
  export interface Pergunta {
    id: number;

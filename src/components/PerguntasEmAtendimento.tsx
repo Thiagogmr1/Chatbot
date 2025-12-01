@@ -68,6 +68,49 @@ export default function PerguntasEmAtendimento({
     fetchUserInfo();
   }, []);
 
+  useEffect(() => {
+  if (!expandedAtendimento) return; // Se não há ticket expandido
+  
+    const fetchMessageHistory = async () => {
+      try {
+        const userString = localStorage.getItem("user");
+        const user = userString ? JSON.parse(userString) : null;
+        const token = user?.token || "";
+        
+        const response = await axios.get(
+          `http://localhost:3001/tickets/${expandedAtendimento}/messages`,
+          {
+            headers: { Authorization: `Bearer ${token}` },
+          }
+        );
+        
+        // Converter DTOs para o formato Resposta
+        const historicoMensagens: Resposta[] = response.data.map((msg: any) => ({
+          remetente: msg.direction === "RECEIVED" ? "aluno" : "coordenador",
+          conteudo: msg.body,
+          timestamp: msg.sent_at,
+          // Adicionar outras propriedades se necessário
+        }));
+        
+        // Atualizar o ticket com o histórico
+        setEmAtendimento(prev => prev.map(ticket => {
+          if (ticket.id === expandedAtendimento) {
+            return {
+              ...ticket,
+              resposta: historicoMensagens
+            };
+          }
+          return ticket;
+        }));
+        
+      } catch (err) {
+        console.error("Erro ao carregar histórico:", err);
+      }
+    };
+    
+    fetchMessageHistory();
+  }, [expandedAtendimento]); // Executar quando o ticket expandido mudar
+
   const containerRef = React.useRef<HTMLDivElement | null>(null);
   const accordionRefs = React.useRef<Record<number, HTMLDivElement | null>>({});
 
@@ -197,12 +240,9 @@ export default function PerguntasEmAtendimento({
                     <Box
                       key={idx}
                       sx={{
-                        alignSelf:
-                        m.remetente === "coordenador" ? "flex-end" : "flex-start",
+                        alignSelf: m.remetente === "coordenador" ? "flex-end" : "flex-start",
                         backgroundColor: m.remetente === "coordenador" ? "#3b82f6" : "#e5e7eb",
-                        color: m.remetente === "coordenador" ? "#fff" : "#000", mr: m.remetente === "coordenador" &&
-                        mensagensGrandesOuMuitas ? 2 : 0,
-
+                        color: m.remetente === "coordenador" ? "#fff" : "#000",
                         padding: "12px 16px",
                         borderRadius: "12px",
                         maxWidth: "70%",
@@ -210,12 +250,22 @@ export default function PerguntasEmAtendimento({
                         boxShadow: "0 1px 3px rgba(0,0,0,0.1)",
                       }}
                     >
-                      
                       <Typography variant="body2">
-                        <strong> {m.remetente === "coordenador" ? usuarioLogado : "Aluno"}:</strong>
+                        {/* Mostrar nome do remetente se disponível */}
+                        <strong>
+                          {m.userSender?.name || (m.remetente === "coordenador" ? usuarioLogado : "Aluno")}:
+                        </strong>
                         <br />
                         {m.conteudo}
-
+                        {/* Mostrar timestamp se disponível */}
+                        {m.timestamp && (
+                          <Typography variant="caption" display="block" sx={{ mt: 0.5, opacity: 0.7 }}>
+                            {new Date(m.timestamp).toLocaleTimeString([], { 
+                              hour: '2-digit', 
+                              minute: '2-digit' 
+                            })}
+                          </Typography>
+                        )}
                       </Typography>
                     </Box>
                   ))}
