@@ -4,6 +4,9 @@ import axios from "axios";
 import { useEffect, useState } from "react";
 import { Card, Box } from "@mui/material";
 import Swal from "sweetalert2";
+import React from "react";
+import Typography from "@mui/material/Typography";
+import Button from "@mui/material/Button";
 
 import styles from "./dashboard.module.css";
 import Message from "components/CaixaDeMensagem";
@@ -13,6 +16,7 @@ import filtrarUsuarios from "../../utils/Filtros/filtroUsuarios";
 import type { Aluno, Pergunta } from "types/legacy";
 import { useAtendimento } from "../../contexts/AtendimentoContext";
 import { useMemo } from "react";
+import { mockPendentes } from "../../mocks/pendentes";
 
 export default function Dashboard() {
   const {
@@ -21,35 +25,46 @@ export default function Dashboard() {
     handleFinalizarAtendimento,
   } = useAtendimento();
 
-
   // ===== STATES =====
-    const [pendentes, setPendentes] = useState<Pergunta[]>([]);
-    const [respostas, setRespostas] = useState<{ [id: number]: string }>({});
-    const [alunoSelecionado, setAlunoSelecionado] = useState<Aluno | null>(null);
+  const [pendentes, setPendentes] = useState<Pergunta[]>([]);
+  const [respostas, setRespostas] = useState<{ [id: number]: string }>({});
+  const [alunoSelecionado, setAlunoSelecionado] = useState<Aluno | null>(null);
 
-    const [expandedPendente, setExpandedPendente] = useState<number | null>(null);
-    const [expandedAtendimento, setExpandedAtendimento] = useState<number | null>(
-      null
-  );
+  const [expandedPendente, setExpandedPendente] = useState<number | null>(null);
+  const [expandedAtendimento, setExpandedAtendimento] = useState<number | null>(null);
 
   // ===== FILTERS =====
-    const [buscaPendentes, setBuscaPendentes] = useState<string>("");
-    const [buscaAtendimento, setBuscaAtendimento] = useState<string>("");
+  const [buscaPendentes, setBuscaPendentes] = useState<string>("");
+  const [buscaAtendimento, setBuscaAtendimento] = useState<string>("");
 
-    const pendentesFiltrados = useMemo(() => {
-      return pendentes.filter(
-        (p) => p.student && filtrarUsuarios([p.student], buscaPendentes).length > 0
-      );
-    }, [pendentes, buscaPendentes]);
+  // ===== FLAG PARA MOCKS =====
+  const USE_MOCKS = true;
+
+  const pendentesFiltrados = useMemo(() => {
+    return pendentes.filter(
+      (p) => p.student && filtrarUsuarios([p.student], buscaPendentes).length > 0
+    );
+  }, [pendentes, buscaPendentes]);
+
+  const pendentesOrdenados = useMemo(() => {
+    return [...pendentesFiltrados].sort((a, b) => {
+      return new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
+    });
+  }, [pendentesFiltrados]);
     
-    const emAtendimentoFiltrados = useMemo(() => {
-      return emAtendimento.filter(
-        (p) => p.student && filtrarUsuarios([p.student], buscaAtendimento).length > 0
-      );
-    }, [emAtendimento, buscaAtendimento]);
+  const emAtendimentoFiltrados = useMemo(() => {
+    return emAtendimento.filter(
+      (p) => p.student && filtrarUsuarios([p.student], buscaAtendimento).length > 0
+    );
+  }, [emAtendimento, buscaAtendimento]);
 
   // ======== Carregar dados iniciais ========
   useEffect(() => {
+    if (USE_MOCKS) {
+      console.log("🔧 Modo MOCK ATIVADO");
+      setPendentes(mockPendentes);
+      return;
+    }
     // ======== Buscar pendentes do backend ========
     async function fetchPendentes() {
       const userString = localStorage.getItem('user');
@@ -72,6 +87,55 @@ export default function Dashboard() {
   
     fetchPendentes();
   }, []);
+
+  // ======== Pagination de pendentes =======
+  const [page, setPage] = React.useState(0);
+  const rowsPerPage = 3;
+
+  const totalItems = pendentesOrdenados.length;
+  const totalPages = Math.ceil(totalItems / rowsPerPage);
+
+  const paginatedPendentes = pendentesOrdenados.slice(
+    page * rowsPerPage,
+    page * rowsPerPage + rowsPerPage
+  );
+
+  // Sempre resetar pagina quando o usuário faz uma busca
+  useEffect(() => {
+    setPage(0);
+  }, [buscaPendentes]);
+
+  useEffect(() => {
+    setPage(0);
+  }, [buscaAtendimento]);
+
+  // ======== Pagination de atendimento =======
+  const [pageAtendimento, setPageAtendimento] = useState(0);
+  const rowsPerPageAtendimento = 3;
+
+  const totalItemsAtendimento = emAtendimentoFiltrados.length;
+  const totalPagesAtendimento = Math.ceil(totalItemsAtendimento / rowsPerPageAtendimento);
+
+  const paginatedEmAtendimento = emAtendimentoFiltrados.slice(
+    pageAtendimento * rowsPerPageAtendimento,
+    pageAtendimento * rowsPerPageAtendimento + rowsPerPageAtendimento
+  );
+
+  // Troca de página de pendentes
+  useEffect(() => {
+    if (expandedPendente !== null) {
+      setExpandedPendente(null);      // fecha pergunta pendente
+      setAlunoSelecionado(null);      // fecha card do aluno pendente
+    }
+  }, [page]);
+
+  // Troca de página de em atendimento
+  useEffect(() => {
+    if (expandedAtendimento !== null) {
+      setExpandedAtendimento(null);   // fecha pergunta em atendimento
+      setAlunoSelecionado(null);      // fecha card do aluno em atendimento
+    }
+  }, [pageAtendimento]);
 
   // ======== Handlers ========
   const handleChangeResposta = (id: number, value: string) => {
@@ -190,40 +254,46 @@ export default function Dashboard() {
 
   // ======== Render ========
   return (
-      <Box className="flex flex-row">
+      <Box className="flex flex-col md:flex-row pt-[59px] gap-4">
         {/* COLUNA ESQUERDA */}
-        <Box className="flex flex-col h-full w-1/2">
+        <Box className="flex flex-col w-full md:w-1/2">
           <Card className={styles.cardBemVindoDashboard}>
-            <p className="text-lg font-extrabold mb-[1%] ml-[10px]">
+            <p className="text-lg font-extrabold mb-[1%]">
               Bem-vindo(a) ao Dashboard!
             </p>
-            <p className="text-sm font-normal text-[#4B5563] ml-[10px]">
+            <p className="text-sm font-normal text-[#4B5563]">
               Aqui você encontra as perguntas pendentes e em atendimento, e pode acompanhar outras informações importantes.
             </p>
           </Card>
 
           <Card className={styles.cardPerguntasPendentes}>
-            <p className="text-lg font-extrabold ml-[10px] mb-1 mt-1 whitespace-nowrap">
-              Perguntas Pendentes
-            </p>
-            <div className="flex items-center justify-center bg-primary text-white h-7 ml-[2%] mb-1 mt-1 rounded-md px-2 min-w-[28px]">
-              {pendentesFiltrados.length}
-            </div>
+            <div className="flex flex-col md:flex-row md:flex-wrap md:items-center w-full gap-2">
+              
+              <div className={`flex items-center gap-2 titleGroup`}>
+                <p className="text-lg font-extrabold whitespace-nowrap">
+                  Perguntas Pendentes
+                </p>
+                <div className="flex items-center justify-center bg-primary text-white h-7 rounded-md px-2 min-w-[28px]">
+                  {pendentesFiltrados.length}
+                </div>
+              </div>
 
-            <input
-              type="search"
-              placeholder="Buscar"
-              value={buscaPendentes}
-              onChange={handleBuscaPendentesChange}
-              className="w-[40%] ml-[305px] mr-[16px] bg-gray-100 p-2 border border-gray-200 rounded-lg text-sm"
-            />
+              <input
+                type="search"
+                placeholder="Buscar por nome ou matrícula"
+                value={buscaPendentes}
+                onChange={handleBuscaPendentesChange}
+                className={`flex-1 min-w-[150px] ml-2 breakSearch bg-gray-100 p-2 border border-gray-200 rounded-lg text-sm`}
+              />
+
+            </div>
           </Card>
 
           {/* Message recebe dados/handlers do Dashboard */}
           <Message
-            pendentes={pendentesFiltrados}
-            totalPendentes={pendentes.length}
-            perguntas={emAtendimentoFiltrados} 
+            pendentes={paginatedPendentes}
+            totalPendentes={totalItems}
+            perguntas={paginatedEmAtendimento} 
             totalEmAtendimento={emAtendimento.length} 
             respostas={respostas}
             onChangeResposta={handleChangeResposta}
@@ -234,25 +304,127 @@ export default function Dashboard() {
             setExpandedPendente={setExpandedPendente}
             setExpandedAtendimento={setExpandedAtendimento}
           />
-          <Card className="flex items-stretch w-full p-[1.1%] ml-[29px] rounded-md drop-shadow-md">
-            <p className="text-lg font-extrabold ml-[10px] mb-1 mt-1 whitespace-nowrap">
-              Perguntas em Atendimento
-            </p>
-            <div className="flex items-center justify-center bg-primary text-white h-7 ml-[2%] mb-1 mt-1 rounded-md px-2 min-w-[28px]">
-              {emAtendimentoFiltrados.length}
+
+          {/* ===== PAGINAÇÃO DOS PENDENTES ===== */}
+          <Box display="flex" justifyContent="center" alignItems="center" gap={2} mt={2}>
+
+            <Typography variant="body2">
+              {totalItems === 0
+                ? "0 resultados"
+                : `${page * rowsPerPage + 1}-
+                  ${Math.min((page + 1) * rowsPerPage, totalItems)}
+                  de ${totalItems}`}
+            </Typography>
+
+            <Box display="flex" gap={1} alignItems="center">
+
+              {/* Ir para o início */}
+              <Button
+                variant="outlined"
+                size="small"
+                onClick={() => setPage(0)}
+                disabled={page === 0}
+                sx={{ minWidth: 32, borderColor: "#102753", color: "#102753" }}
+              >
+                «
+              </Button>
+
+              {/* Voltar */}
+              <Button
+                variant="outlined"
+                size="small"
+                onClick={() => setPage((prev) => Math.max(prev - 1, 0))}
+                disabled={page === 0}
+                sx={{ minWidth: 32, borderColor: "#102753", color: "#102753" }}
+              >
+                ‹
+              </Button>
+
+              {/* Botões de páginas */}
+              {(() => {
+                const maxVisible = 3;
+                let start = Math.max(0, page - 1);
+                let end = Math.min(totalPages, start + maxVisible);
+
+                if (end - start < maxVisible) {
+                  start = Math.max(0, end - maxVisible);
+                }
+
+                const buttons = [];
+                for (let i = start; i < end; i++) {
+                  buttons.push(
+                    <Button
+                      key={i}
+                      variant={i === page ? "contained" : "outlined"}
+                      size="small"
+                      onClick={() => setPage(i)}
+                      sx={{
+                        minWidth: 32,
+                        padding: "4px 8px",
+                        backgroundColor: i === page ? "#102753" : "transparent",
+                        color: i === page ? "white" : "#102753",
+                        borderColor: "#102753",
+                        "&:hover": {
+                          backgroundColor: i === page ? "#102753" : "#e5e7eb",
+                        },
+                      }}
+                    >
+                      {i + 1}
+                    </Button>
+                  );
+                }
+
+                return buttons;
+              })()}
+
+              {/* Avançar */}
+              <Button
+                variant="outlined"
+                size="small"
+                onClick={() => setPage((prev) => Math.min(prev + 1, totalPages - 1))}
+                disabled={page >= totalPages - 1}
+                sx={{ minWidth: 32, borderColor: "#102753", color: "#102753" }}
+              >
+                ›
+              </Button>
+
+              {/* Ir para o fim */}
+              <Button
+                variant="outlined"
+                size="small"
+                onClick={() => setPage(totalPages - 1)}
+                disabled={page >= totalPages - 1}
+                sx={{ minWidth: 32, borderColor: "#102753", color: "#102753" }}
+              >
+                »
+              </Button>
+            </Box>
+          </Box>
+
+          <Card className={styles.cardPerguntasEmAtendimento}>
+            <div className="flex flex-col md:flex-row md:flex-wrap md:items-center w-full gap-2">
+             <div className={`flex items-center gap-2 titleGroup`}>
+                <p className="text-lg font-extrabold whitespace-nowrap">
+                  Perguntas em Atendimento
+                </p>
+                <div className="flex items-center justify-center bg-primary text-white h-7 rounded-md px-2 min-w-[28px]">
+                  {emAtendimentoFiltrados.length}
+                </div>
+              </div>
+
+              <input
+                type="search"
+                placeholder="Buscar por nome ou matrícula"
+                value={buscaAtendimento}
+                onChange={handleBuscaAtendimentoChange}
+                className="flex-1 min-w-[150px] ml-2 breakSearch bg-gray-100 p-2 border border-gray-200 rounded-lg text-sm"
+              />
             </div>
-            <input
-              type="search"
-              placeholder="Buscar"
-              value={buscaAtendimento}
-              onChange={handleBuscaAtendimentoChange}
-              className="w-[40%] ml-[248px] mr-[16px] bg-gray-100 p-2 border border-gray-200 rounded-lg text-sm"
-            />
           </Card>
 
           {/* Lista de perguntas em atendimento */}
           <PerguntasEmAtendimento
-            perguntas={emAtendimentoFiltrados}
+            perguntas={paginatedEmAtendimento}
             setEmAtendimento={setEmAtendimento}
             respostas={respostas}
             handleChangeResposta={handleChangeResposta}
@@ -264,10 +436,94 @@ export default function Dashboard() {
             buscaAtendimento={buscaAtendimento}
             onFinalizarAtendimento={handleFinalizarPerguntaMessage}
           />
-      </Box>
 
-      <Box className="flex flex-col w-1/2">
-        <Card className="w-95% p-[1%] mt-[81px] ml-[60px] mr-[29px] rounded-md drop-shadow-md">
+          {/* ===== PAGINAÇÃO DOS ATENDIMENTOS ===== */}
+          <Box display="flex" justifyContent="center" alignItems="center" gap={2} mt={2} mb={2}>
+            <Typography variant="body2">
+              {totalItemsAtendimento === 0
+                ? "0 resultados"
+                : `${pageAtendimento * rowsPerPageAtendimento + 1}-
+                  ${Math.min((pageAtendimento + 1) * rowsPerPageAtendimento, totalItemsAtendimento)}
+                  de ${totalItemsAtendimento}`}
+            </Typography>
+
+            <Box display="flex" gap={1} alignItems="center">
+              <Button
+                variant="outlined"
+                size="small"
+                onClick={() => setPageAtendimento(0)}
+                disabled={pageAtendimento === 0}
+                sx={{ minWidth: 32, borderColor: "#102753", color: "#102753" }}
+              >
+                «
+              </Button>
+
+              <Button
+                variant="outlined"
+                size="small"
+                onClick={() => setPageAtendimento(prev => Math.max(prev - 1, 0))}
+                disabled={pageAtendimento === 0}
+                sx={{ minWidth: 32, borderColor: "#102753", color: "#102753" }}
+              >
+                ‹
+              </Button>
+
+              {(() => {
+                const maxVisible = 3;
+                let start = Math.max(0, pageAtendimento - 1);
+                let end = Math.min(totalPagesAtendimento, start + maxVisible);
+                if (end - start < maxVisible) start = Math.max(0, end - maxVisible);
+
+                const buttons = [];
+                for (let i = start; i < end; i++) {
+                  buttons.push(
+                    <Button
+                      key={i}
+                      variant={i === pageAtendimento ? "contained" : "outlined"}
+                      size="small"
+                      onClick={() => setPageAtendimento(i)}
+                      sx={{
+                        minWidth: 32,
+                        padding: "4px 8px",
+                        backgroundColor: i === pageAtendimento ? "#102753" : "transparent",
+                        color: i === pageAtendimento ? "white" : "#102753",
+                        borderColor: "#102753",
+                        "&:hover": { backgroundColor: i === pageAtendimento ? "#102753" : "#e5e7eb" },
+                      }}
+                    >
+                      {i + 1}
+                    </Button>
+                  );
+                }
+                return buttons;
+              })()}
+
+              <Button
+                variant="outlined"
+                size="small"
+                onClick={() => setPageAtendimento(prev => Math.min(prev + 1, totalPagesAtendimento - 1))}
+                disabled={pageAtendimento >= totalPagesAtendimento - 1}
+                sx={{ minWidth: 32, borderColor: "#102753", color: "#102753" }}
+              >
+                ›
+              </Button>
+
+              <Button
+                variant="outlined"
+                size="small"
+                onClick={() => setPageAtendimento(totalPagesAtendimento - 1)}
+                disabled={pageAtendimento >= totalPagesAtendimento - 1}
+                sx={{ minWidth: 32, borderColor: "#102753", color: "#102753" }}
+              >
+                »
+              </Button>
+            </Box>
+          </Box>
+      </Box>
+  
+      {/* COLUNA DIREITA */}
+      <Box className="flex flex-col w-full md:w-1/2 md:pl-2 md:pr-2">
+        <Card className={styles.cardDetalhesAluno}>
           <DetalhesAluno aluno={alunoSelecionado} />
         </Card>
       </Box>

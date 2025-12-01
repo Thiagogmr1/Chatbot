@@ -2,9 +2,11 @@
 
 import {Box, Typography, TextField, Button, Accordion, AccordionSummary, AccordionDetails, } from "@mui/material";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
-import  filtrarAlunos  from "../utils/Filtros/filtroAlunos";
 import type { Aluno, Pergunta, Resposta } from "types/legacy";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import React from "react";
+import axios from "axios";
+import filtrarUsuarios from "../utils/Filtros/filtroUsuarios";
 
 interface Props {
   perguntas: Pergunta[];
@@ -54,11 +56,39 @@ export default function PerguntasEmAtendimento({
   }
 
   const perguntasFiltradas = perguntas.filter(
-    (p) => p.student && filtrarAlunos([p.student], buscaAtendimento).length > 0
+    (p) => p.student && filtrarUsuarios([p.student], buscaAtendimento).length > 0
   );
 
+  const [usuarioLogado, setUsuarioLogado] = useState<string>("");
+
+  useEffect(() => {
+    const fetchUserInfo = async () => {
+      try {
+        const userString = localStorage.getItem("user");
+        const user = userString ? JSON.parse(userString) : null;
+        const token = user?.token || "";
+        if (!token) return;
+
+        const response = await axios.get("http://localhost:3001/me", {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+
+        if (response.data.success && response.data.data?.userInfo) {
+          setUsuarioLogado(response.data.data.userInfo.name);
+        }
+      } catch (err) {
+        console.error("Erro ao buscar info do usuário:", err);
+      }
+    };
+
+    fetchUserInfo();
+  }, []);
+
+  const containerRef = React.useRef<HTMLDivElement | null>(null);
+  const accordionRefs = React.useRef<Record<number, HTMLDivElement | null>>({});
+
   return (
-    <Box className="w-full p-[1%] ml-[29px] mt-[10px] mb-[10px] rounded-md drop-shadow-md space-y-3">
+    <Box className="w-full pl-5 pr-5 ml-1 mt-[10px] mb-[10px] rounded-md drop-shadow-md space-y-3">
       {perguntas.length === 0 ? (
         
         <Typography className="text-sm text-gray-500 ml-[49px]">
@@ -73,11 +103,12 @@ export default function PerguntasEmAtendimento({
       ) : (
 
         <div
+        ref={containerRef}
         className="
           space-y-3
           overflow-y-auto
           overflow-x-hidden
-          max-h-[287px]  /* Ajuste esse valor se quiser mais ou menos cards visíveis */
+          max-h-[450px]  /* Ajuste esse valor se quiser mais ou menos cards visíveis */
           pr-2
         "
       >
@@ -95,15 +126,28 @@ export default function PerguntasEmAtendimento({
           return (
             <Accordion
               key={p.id}
+              ref={(el: HTMLDivElement | null) => { accordionRefs.current[p.id] = el; }}
               expanded={expandedAtendimento === p.id}
-                onChange={(_, isExpanded) => {
-                  setExpandedAtendimento(isExpanded ? p.id : null);
-                  if (isExpanded) {
-                    setExpandedPendente(null);
-                    onSelectAluno(p.student || null);
-                  } else {
-                    onSelectAluno(null);
+              onChange={(_, isExpanded) => {
+                setExpandedAtendimento(isExpanded ? p.id : null);
+                if (isExpanded) {
+                  setExpandedPendente(null);
+                  onSelectAluno(p.student || null);
+                } else {
+                  onSelectAluno(null);
                 }
+              }}
+              TransitionProps={{
+                onEntered: () => {
+                  const container = containerRef.current;
+                  const accordionEl = accordionRefs.current[p.id];
+                  if (container && accordionEl) {
+                    container.scrollTo({
+                      top: accordionEl.offsetTop - container.offsetTop - 10,
+                      behavior: "smooth",
+                    });
+                  }
+                },
               }}
             >
               <AccordionSummary
@@ -113,7 +157,7 @@ export default function PerguntasEmAtendimento({
                   "&.Mui-focusVisible": { outline: "none", boxShadow: "none" },
                 }}
               >
-                <div className="flex justify-between w-full items-center">
+                <div className="flex flex-wrap justify-between w-full items-start gap-2">
                   <div className="truncate">
                     <span className="font-medium">{p.student?.name}</span>
                     <span className="mx-2" 
@@ -184,7 +228,7 @@ export default function PerguntasEmAtendimento({
                     >
                       
                       <Typography variant="body2">
-                        <strong> {m.remetente === "coordenador" ? "Coordenador" : "Aluno"} : </strong>
+                        <strong> {m.remetente === "coordenador" ? usuarioLogado : "Aluno"}:</strong>
                         <br />
                         {m.conteudo}
 

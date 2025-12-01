@@ -7,6 +7,7 @@ import AccordionSummary from "@mui/material/AccordionSummary";
 import { AccordionActions, Button, TextField, Box } from "@mui/material";
 import { ExpandMoreOutlined } from "@mui/icons-material";
 import type { Aluno, Pergunta } from "../types/legacy";
+import { useRef } from "react";
 
 interface MessageProps {
   pendentes: Pergunta[];
@@ -35,24 +36,31 @@ export default function Message({
   onSelectAluno,
 }: MessageProps) {
 
+  // Refs para os accordions
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const accordionRefs = useRef<Record<number, HTMLDivElement | null>>({});
+  
   return (
-    <div className="w-full p-[1%] ml-[29px] mt-[10px] mb-[10px] rounded-md drop-shadow-md space-y-3">
+    <div className=" w-full pl-5 pr-5 ml-1 mt-3 mb-3 rounded-md drop-shadow-md space-y-3 overflow-hidden">
       {totalPendentes === 0 ? (
-        <Typography className="text-sm text-gray-500 ml-[49px]">
+        <Typography className="text-sm text-gray-500 py-2">
           Tudo em dia! Nenhuma pergunta pendente no momento.
         </Typography>
       ) : pendentes.length === 0 ? (
-        <Typography className="text-sm text-gray-500 ml-[49px]">
+        <Typography className="text-sm text-gray-500 py-2">
           Nenhum aluno encontrado.
         </Typography>
       ) : (
         <div
+          ref={containerRef}
           className="
             space-y-3
+            min-h-[20vh]
+            max-h-[60vh] sm:max-h-[50vh] md:max-h-[60vh]
             overflow-y-auto
             overflow-x-hidden
-            max-h-[295px]
             pr-2
+            min-w-0
           "
         >
           {pendentes.map((p) => {
@@ -62,7 +70,20 @@ export default function Message({
 
             return (
               <Accordion
+                TransitionProps={{
+                  onEntered: () => {
+                    const container = containerRef.current;
+                    const accordionEl = accordionRefs.current[p.id];
+                    if (container && accordionEl) {
+                      container.scrollTo({
+                        top: accordionEl.offsetTop - container.offsetTop - 10,
+                        behavior: 'smooth',
+                      });
+                    }
+                  },
+                }}
                 key={p.id}
+                ref={(el: HTMLDivElement | null) => { accordionRefs.current[p.id] = el; }}
                 expanded={expandedPendente === p.id}
                 onChange={(_, isExpanded) => {
                   setExpandedPendente(isExpanded ? p.id : null);
@@ -82,11 +103,12 @@ export default function Message({
                     '&.Mui-focusVisible': { outline: 'none', boxShadow: 'none' },
                   }}
                 >
-                  <div className="flex justify-between w-full items-center">
-                    <div className="truncate">
+                  <div className="flex flex-wrap justify-between w-full items-start gap-2">
+                    {/* Nome e tipo */}
+                    <div className="flex flex-wrap items-center gap-1 min-w-0">
                       <span className="font-medium">{p.student?.name}</span>
                       <span
-                        className="mx-2"
+                        className="mx-1"
                         style={{ transform: "scale(1.5)", display: "inline-block" }}
                       >
                         •
@@ -94,10 +116,11 @@ export default function Message({
                       <span className="text-primary">{p.type}</span>
                     </div>
 
-                    <div className="whitespace-nowrap text-gray-500">
+                    {/* Data e hora */}
+                    <div className="flex flex-wrap items-center gap-1 text-gray-500 min-w-0">
                       <span>{data}</span>
                       <span
-                        className="mx-2"
+                        className="mx-1"
                         style={{ transform: "scale(1.5)", display: "inline-block" }}
                       >
                         •
@@ -107,8 +130,8 @@ export default function Message({
                   </div>
                 </AccordionSummary>
 
-                <AccordionDetails className="flex flex-col gap-6">
-                  <Typography className="text-sm text-gray-500">
+                <AccordionDetails className="flex flex-col gap-2" sx={{ pt: 0, pb: 0, mt: -1 }}>
+                  <Typography className="text-sm text-gray-500 text-justify">
                     {p.description}
                   </Typography>
 
@@ -120,28 +143,27 @@ export default function Message({
                     placeholder="Digite sua resposta aqui..."
                     multiline
                     rows={3}
-                    className="mt-2"
+                    className="mt-1"
                   />
                 </AccordionDetails>
 
                 <AccordionActions>
-                  <Box sx={{ display: "flex", justifyContent: "center", width: "100%" }}>
+                  <Box sx={{ display: "flex", mt: 1, mb: 1, justifyContent: "center", width: "100%" }}>
                     <Button
-                      disabled={!respostas[p.id] || respostas[p.id].trim() === ""}
                       onClick={() => onRequestMovePergunta(p.id)}
+                      disabled={!respostas[p.id] || respostas[p.id].trim() === ""}
+                      className="bg-primary w-full h-12"
+                      style={{
+                        color: 'white',
+                        fontWeight: '500',
+                      }}
                       sx={{
-                        width: "180px",
-                        backgroundColor: "#3b82f6",
-                        color: "#fff",
-                        borderRadius: "12px",
-                        padding: "8px 16px",
-                        textTransform: "none",
-                        "&:hover": {
-                          backgroundColor: "#2563eb",
-                        },
-                        "&.Mui-disabled": {
-                          backgroundColor: "rgba(59,130,246,0.5)",
-                          color: "rgba(255,255,255,0.9)",
+                        width: { xs: "95%", sm: "220px" },
+                        opacity: !respostas[p.id] || respostas[p.id].trim() === "" ? 0.5 : 1,
+                        cursor: !respostas[p.id] || respostas[p.id].trim() === "" ? 'not-allowed' : 'pointer',
+                        bgcolor: '#1a2852',
+                        '&:hover': {
+                          bgcolor: '#141e3d',
                         },
                       }}
                     >
