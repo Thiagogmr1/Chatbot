@@ -1,9 +1,107 @@
 .cardBemVindoDashboard {
-  width: 95%;
-  padding: 1%;
-  margin-top: 81px;
-  margin-left: 29px;
+  width: 96%;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  height: auto;
+  padding: 1rem;
+  margin-left: 2%;
+  margin-right: 2%;
+  margin-top: 1.5%;
   border-radius: 0.375rem; /* rounded-md */
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1), 
               0 1px 2px rgba(0, 0, 0, 0.06); /* drop-shadow-md */
+}
+
+.cardPerguntasPendentes {
+  display: flex;
+  justify-content: space-between;
+  background-color: #ececec;
+  width: 96%;
+  padding: 1rem;
+  margin-left: 2%;
+  margin-right: 2%;
+  margin-top: 2%;
+  border-radius: 0.375rem; /* rounded-md */
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1), 
+              0 1px 2px rgba(0, 0, 0, 0.06); /* drop-shadow-md */
+}
+
+.cardPerguntasEmAtendimento {
+  display: flex;
+  justify-content: space-between;
+  background-color: #ececec;
+  width: 96%;
+  padding: 1rem;
+  margin-left: 2%;
+  margin-right: 2%;
+  margin-top: 1.5%;
+  border-radius: 0.375rem; /* rounded-md */
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1), 
+              0 1px 2px rgba(0, 0, 0, 0.06); /* drop-shadow-md */
+}
+
+.cardDetalhesAluno {
+  justify-content: space-between;
+  background-color: #ececec;
+  position: sticky;
+  width: 96%;
+  padding: 1rem;
+  height: auto;
+  top: calc(59px + 1.2%);
+  margin-left: 2%;
+  margin-right: 2%;
+  margin-bottom: 2%;
+  gap: 12px;
+  border-radius: 0.375rem; /* rounded-md */
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1), 
+              0 1px 2px rgba(0, 0, 0, 0.06); /* drop-shadow-md */
+}
+
+@media (max-width: 766px) {
+  .cardDetalhesAluno {
+    position: static; /* no mobile não fica 'grudado' */
+    top: auto;
+  }
+}
+
+/* Layout interno dos cards */
+.cardPerguntasPendentes,
+.cardPerguntasEmAtendimento {
+  display: flex;
+  flex-direction: column;
+}
+
+/* A partir de telas médias (md) */
+@media (min-width: 768px) {
+  .cardPerguntasPendentes,
+  .cardPerguntasEmAtendimento {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .titleGroup {
+    order: 1;
+    flex: 0 0 auto; /* tamanho automático do conteúdo */
+  }
+
+  .breakSearch {
+    order: 2;
+    width: auto;      /* largura mínima necessária */
+    flex: 1 1 200px;  /* ocupa o espaço restante */
+    min-width: 150px; /* largura mínima para não quebrar */
+  }
+}
+
+/* Em telas menores (< md) */
+@media (max-width: 767px) {
+  .titleGroup {
+    width: 100%;
+    margin-bottom: 0.5rem;
+  }
+
+  .breakSearch {
+    width: 100%;
+  }
 }

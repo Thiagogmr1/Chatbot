@@ -16,7 +16,9 @@
   -moz-osx-font-smoothing: grayscale;
   display: flex;
 }
-
+html, body, #root {
+background-color: white;
+}
 a {
   font-weight: 500;
   color: #646cff;
@@ -27,7 +29,6 @@ a:hover {
 }
 
 body {
-  margin: 0;
   min-width: 100%;
 }
 

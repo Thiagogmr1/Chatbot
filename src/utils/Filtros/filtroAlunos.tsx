@@ -19,7 +19,7 @@
 */
 
 // >> IMPORTAÇÃO DE BIBLIOTECAS <<
-import type { Aluno } from '../types/legacy';
+import type { Aluno } from '../../types/legacy';
 
 // >> IMPORTAÇÃO DE COMPONENTES <<
 // Nenhum componente específico foi importado aqui.
@@ -37,7 +37,7 @@ export default function FiltrarAlunos(alunos: Aluno[], busca: string): Aluno[] {
   const palavrasBusca = buscaLimpa.split(' '); // Divide a busca em palavras individuais
 
   return alunos.filter(aluno => {
-    const nomeLimpo = removerAcentos(aluno.nome.toLowerCase());
+    const nomeLimpo = removerAcentos(aluno.name.toLowerCase());
     const palavrasNome = nomeLimpo.split(' '); // Divide o nome do aluno em palavras individuais, ex: "João da Silva" -> ["joão", "da", "silva"]
 
     // TODAS as palavras da busca precisam corresponder ao INÍCIO de alguma palavra do nome

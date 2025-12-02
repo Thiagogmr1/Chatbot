@@ -1,0 +1,23 @@
+.cardBemVindoHistorico {
+    width: 100%;
+    height: 80px;
+    padding: 1%;
+    margin-top: 81px;
+    margin-left: 29px;
+    border-radius: 0.375rem; /* rounded-md */
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1), 
+                0 1px 2px rgba(0, 0, 0, 0.06); /* drop-shadow-md */
+}
+
+.cardPerguntasFinalizadas {
+    display: flex;
+    justify-content: space-between;
+    background-color: #ececec;
+    width: 100%;
+    padding: 1%;
+    margin-left: 29px;
+    margin-top: 1.5%;
+    border-radius: 0.375rem; /* rounded-md */
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1), 
+                0 1px 2px rgba(0, 0, 0, 0.06); /* drop-shadow-md */
+}

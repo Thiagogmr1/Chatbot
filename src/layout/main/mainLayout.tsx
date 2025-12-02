@@ -1,16 +1,15 @@
 import { Outlet } from "react-router-dom";
 import NavBar from "../navBar/navBar";
 
-const PageLayout = () => {
+const MainLayout = () => {
   return (
     <div>
+      <NavBar />
       <div>
-        <NavBar />
-      </div>
-      <div>
-        <Outlet />
+        <Outlet /> {/* Renderiza as páginas filhas */}
       </div>
     </div>
   );
 };
-export default PageLayout;
+
+export default MainLayout;

@@ -157,9 +157,11 @@ body {
 
 /* Layout */
 .container {
-  display: block;
-  margin-inline: auto;
-  width: min(960px, 100%);
+  width: 100%;
+  max-width: 1200px; /* Ajuste esse valor conforme sua preferência */
+  margin: 0 auto;
+  padding: 0 1rem; /* proteção lateral para telas pequenas */
+  box-sizing: border-box;
 }
 
 /* Cards */
@@ -168,4 +170,12 @@ body {
   padding: 1rem;
   border-radius: 1rem;
   border: 1px solid var(--gray-300);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+.swal2-container {
+  z-index: 13000 !important; /* maior que o Modal do MUI (1300, 1500 etc.) */
 }
