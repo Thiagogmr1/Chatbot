@@ -1,12 +1,13 @@
 "use client";
 
-import {Box, Typography, TextField, Button, Accordion, AccordionSummary, AccordionDetails, } from "@mui/material";
+import {Box, Typography, TextField, Button, Accordion, AccordionSummary, AccordionDetails } from "@mui/material";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import type { Aluno, Pergunta, Resposta } from "types/legacy";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import React from "react";
 import axios from "axios";
 import filtrarUsuarios from "../utils/Filtros/filtroUsuarios";
+import { getSocket } from "../services/socket";
 
 interface Props {
   perguntas: Pergunta[];
@@ -44,6 +45,53 @@ export default function PerguntasEmAtendimento({
   );
 
   const [usuarioLogado, setUsuarioLogado] = useState<string>("");
+  const messageContainersRef = useRef<Record<number, HTMLDivElement | null>>({});
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const accordionRefs = useRef<Record<number, HTMLDivElement | null>>({});
+
+  // ⭐ Função auxiliar para scroll
+  const scrollToBottom = (ticketId: number) => {
+    setTimeout(() => {
+      const container = messageContainersRef.current[ticketId];
+      if (container) {
+        container.scrollTo({
+          top: container.scrollHeight,
+          behavior: "smooth"
+        });
+      }
+    }, 100);
+  };
+
+  // ⭐ Auto-scroll para novas mensagens
+  useEffect(() => {
+    if (expandedAtendimento) {
+      scrollToBottom(expandedAtendimento);
+    }
+  }, [expandedAtendimento, perguntas]);
+
+  useEffect(() => {
+    console.log("📨 [PerguntasEmAtendimento] Perguntas atualizadas:", {
+      quantidade: perguntas.length,
+      ids: perguntas.map(p => p.id),
+      temRespostas: perguntas.map(p => ({
+        id: p.id,
+        respostas: p.resposta?.length || 0
+      }))
+    });
+  }, [perguntas]);
+  
+  useEffect(() => {
+    if (expandedAtendimento) {
+      const perguntaAtual = perguntas.find(p => p.id === expandedAtendimento);
+      if (perguntaAtual) {
+        console.log("📨 [PerguntasEmAtendimento] Pergunta em atendimento expandida:", {
+          id: perguntaAtual.id,
+          aluno: perguntaAtual.student?.name,
+          respostas: perguntaAtual.resposta?.length || 0,
+        });
+      }
+    }
+  }, [perguntas, expandedAtendimento]);
 
   useEffect(() => {
     const fetchUserInfo = async () => {
@@ -68,8 +116,9 @@ export default function PerguntasEmAtendimento({
     fetchUserInfo();
   }, []);
 
+  // Carregar histórico quando expandir
   useEffect(() => {
-  if (!expandedAtendimento) return; // Se não há ticket expandido
+    if (!expandedAtendimento) return;
   
     const fetchMessageHistory = async () => {
       try {
@@ -79,29 +128,42 @@ export default function PerguntasEmAtendimento({
         
         const response = await axios.get(
           `http://localhost:3001/tickets/${expandedAtendimento}/messages`,
-          {
-            headers: { Authorization: `Bearer ${token}` },
-          }
+          { headers: { Authorization: `Bearer ${token}` } }
         );
         
-        // Converter DTOs para o formato Resposta
         const historicoMensagens: Resposta[] = response.data.map((msg: any) => ({
           remetente: msg.direction === "RECEIVED" ? "aluno" : "coordenador",
           conteudo: msg.body,
           timestamp: msg.sent_at,
-          // Adicionar outras propriedades se necessário
         }));
         
-        // Atualizar o ticket com o histórico
         setEmAtendimento(prev => prev.map(ticket => {
           if (ticket.id === expandedAtendimento) {
+            const mensagensExistentes = ticket.resposta || [];
+            
+            const todasMensagens = [...mensagensExistentes, ...historicoMensagens];
+            const mensagensUnicas = todasMensagens.filter((msg, index, self) =>
+              index === self.findIndex(m => 
+                m.timestamp === msg.timestamp && 
+                m.conteudo === msg.conteudo
+              )
+            );
+            
+            mensagensUnicas.sort((a, b) => 
+              new Date(a.timestamp || 0).getTime() - new Date(b.timestamp || 0).getTime()
+            );
+            
             return {
               ...ticket,
-              resposta: historicoMensagens
+              resposta: mensagensUnicas,
+              _refresh: Date.now(), // Força rerender
             };
           }
           return ticket;
         }));
+
+        // ⭐ Scroll após carregar histórico
+        setTimeout(() => scrollToBottom(expandedAtendimento), 200);
         
       } catch (err) {
         console.error("Erro ao carregar histórico:", err);
@@ -109,227 +171,248 @@ export default function PerguntasEmAtendimento({
     };
     
     fetchMessageHistory();
-  }, [expandedAtendimento]); // Executar quando o ticket expandido mudar
+  }, [expandedAtendimento, setEmAtendimento]);
 
-  const containerRef = React.useRef<HTMLDivElement | null>(null);
-  const accordionRefs = React.useRef<Record<number, HTMLDivElement | null>>({});
+  // LISTENER DE SOCKET
+  useEffect(() => {
+    if (!expandedAtendimento) return;
+    
+    const socket = getSocket();
+    
+    const handleChatNew = (message: any) => {
+      console.log("📨 Nova mensagem recebida:", message);
+      
+      const ticketId = message.ticket_id || message.ticketId;
+      
+      if (!ticketId) {
+        console.warn("⚠️ Mensagem sem ticket_id, não posso processar:", message);
+        return;
+      }
+      
+      if (ticketId !== expandedAtendimento) return;
+      
+      const novaResposta: Resposta = {
+        remetente: message.direction === "RECEIVED" ? "aluno" : "coordenador",
+        conteudo: message.body,
+        timestamp: message.sent_at,
+      };
+      
+      console.log(`✅ Atualizando ticket ${ticketId}`);
+      
+      setEmAtendimento(prev => prev.map(ticket => {
+        if (ticket.id === expandedAtendimento) {
+          const mensagensExistentes = ticket.resposta || [];
+          
+          const mensagemJaExiste = mensagensExistentes.some(
+            m => m.timestamp === novaResposta.timestamp && 
+                 m.conteudo === novaResposta.conteudo
+          );
+          
+          if (mensagemJaExiste) return ticket;
+          
+          // ⭐ Scroll após adicionar nova mensagem
+          setTimeout(() => scrollToBottom(expandedAtendimento), 50);
+          
+          return {
+            ...ticket,
+            resposta: [...mensagensExistentes, novaResposta],
+            _refresh: Date.now(), // Força rerender
+          };
+        }
+        return ticket;
+      }));
+    };
+    
+    socket.emit("chat:join", { ticket_id: expandedAtendimento });
+
+    socket.on("chat:receive", handleChatNew);
+    socket.on("chat:queued", handleChatNew);
+    socket.on("chat:delivered", handleChatNew);
+  
+    return () => {
+      socket.emit("chat:leave", { ticket_id: expandedAtendimento });
+  
+      socket.off("chat:receive", handleChatNew);
+      socket.off("chat:queued", handleChatNew);
+      socket.off("chat:delivered", handleChatNew);
+    };
+  }, [expandedAtendimento, setEmAtendimento]);
 
   return (
     <Box className="w-full pl-5 pr-5 ml-1 mt-[10px] mb-[10px] rounded-md drop-shadow-md space-y-3">
       {perguntas.length === 0 ? (
-        
         <Typography className="text-sm text-gray-500 ml-[49px]">
-          Nenhum atendimento em andamento no momento.
+          Nenhum atendimento em andamento.
         </Typography>
-
       ) : perguntasFiltradas.length === 0 ? (
-
         <Typography className="text-sm text-gray-500 ml-[49px]">
           Nenhum aluno encontrado.
         </Typography>
       ) : (
+        <div ref={containerRef} className="space-y-3 overflow-y-auto overflow-x-hidden max-h-[60vh] pr-2">
+          {perguntasFiltradas.map((p) => {
+            const createdAt = new Date(p.created_at);
+            const data = createdAt.toLocaleDateString();
+            const hora = createdAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
-        <div
-        ref={containerRef}
-        className="
-          space-y-3
-          overflow-y-auto
-          overflow-x-hidden
-          max-h-[450px]  /* Ajuste esse valor se quiser mais ou menos cards visíveis */
-          pr-2
-        "
-      >
-
-        {perguntasFiltradas.map((p) => {
-          const createdAt = new Date(p.created_at);
-          const data = createdAt.toLocaleDateString();
-          const hora = createdAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-
-          // Verificação simples para mensagens grandes ou muitas
-          const mensagensGrandesOuMuitas =
-            (p.resposta?.length ?? 0) > 3 ||
-            p.resposta?.some((m) => m.conteudo.length > 300);
-
-          return (
-            <Accordion
-              key={p.id}
-              ref={(el: HTMLDivElement | null) => { accordionRefs.current[p.id] = el; }}
-              expanded={expandedAtendimento === p.id}
-              onChange={(_, isExpanded) => {
-                setExpandedAtendimento(isExpanded ? p.id : null);
-                if (isExpanded) {
-                  setExpandedPendente(null);
-                  onSelectAluno(p.student || null);
-                } else {
-                  onSelectAluno(null);
-                }
-              }}
-              TransitionProps={{
-                onEntered: () => {
-                  const container = containerRef.current;
-                  const accordionEl = accordionRefs.current[p.id];
-                  if (container && accordionEl) {
-                    container.scrollTo({
-                      top: accordionEl.offsetTop - container.offsetTop - 10,
-                      behavior: "smooth",
-                    });
+            return (
+              <Accordion
+                key={`${p.id}-${p._refresh || 0}`}
+                ref={(el: HTMLDivElement | null) => { accordionRefs.current[p.id] = el; }}
+                expanded={expandedAtendimento === p.id}
+                onChange={(_, isExpanded) => {
+                  setExpandedAtendimento(isExpanded ? p.id : null);
+                  if (isExpanded) {
+                    setExpandedPendente(null);
+                    onSelectAluno(p.student || null);
+                  } else {
+                    onSelectAluno(null);
                   }
-                },
-              }}
-            >
-              <AccordionSummary
-                expandIcon={<ExpandMoreIcon />}
-                sx={{
-                  "&:focus": { outline: "none" },
-                  "&.Mui-focusVisible": { outline: "none", boxShadow: "none" },
                 }}
               >
-                <div className="flex flex-wrap justify-between w-full items-start gap-2">
-                  <div className="truncate">
-                    <span className="font-medium">{p.student?.name}</span>
-                    <span className="mx-2" 
-                        style={{ transform: "scale(1.5)", display: "inline-block", }}
-                    > •
-                    </span>
-                    <span className="text-primary">{p.type}</span>
-
+                <AccordionSummary expandIcon={<ExpandMoreIcon />}>
+                  <div className="flex flex-wrap justify-between w-full items-start gap-2">
+                    <div className="flex flex-wrap items-center gap-1 min-w-0">
+                      <span className="font-medium">{p.student?.name}</span>
+                      <span className="mx-2" style={{ transform: "scale(1.5)", display: "inline-block" }}>•</span>
+                      <span className="text-primary">{p.type}</span>
+                    </div>
+                    <div className="whitespace-nowrap text-gray-500">
+                      <span>{data}</span>
+                      <span className="mx-2" style={{ transform: "scale(1.5)", display: "inline-block" }}>•</span>
+                      <span>{hora}</span>
+                    </div>
                   </div>
+                </AccordionSummary>
 
-                  <div className="whitespace-nowrap text-gray-500">
-                    <span>{data}</span>
-                    <span className="mx-2"
-                      style={{ transform: "scale(1.5)", display: "inline-block", }}
-                    > •
-                    </span>
-                    <span>{hora}</span>
-                  </div>
-                </div>
-
-              </AccordionSummary>
-
-              <AccordionDetails>
-                <Box
-                  sx={{
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: 1,
-                    mt: -1,
-                    maxHeight: mensagensGrandesOuMuitas ? "300px" : "none",
-                    overflowY: mensagensGrandesOuMuitas ? "auto" : "visible",
-                    pr: mensagensGrandesOuMuitas ? -2 : 0,
-                  }}
-                >
-
-                  {/* Mensagem inicial */}
+                <AccordionDetails>
+                  {/* CONTAINER COM REF CONECTADA */}
                   <Box
+                    ref={(el: HTMLDivElement | null) => {
+                      messageContainersRef.current[p.id] = el;
+                    }}
                     sx={{
-                      alignSelf: "flex-start",
-                      backgroundColor: "#e5e7eb",
-                      color: "#000",
-                      padding: "8px 12px",
-                      borderRadius: "12px",
-                      maxWidth: "70%",
-                      wordWrap: "break-word",
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: 1,
+                      mt: -1,
+                      maxHeight: "300px",
+                      overflowY: "auto",
+                      pr: 1,
+                      scrollBehavior: "smooth",
+                      "&::-webkit-scrollbar": {
+                        width: "6px",
+                      },
+                      "&::-webkit-scrollbar-track": {
+                        background: "#f1f1f1",
+                        borderRadius: "3px",
+                      },
+                      "&::-webkit-scrollbar-thumb": {
+                        background: "#888",
+                        borderRadius: "3px",
+                      },
+                      "&::-webkit-scrollbar-thumb:hover": {
+                        background: "#555",
+                      },
                     }}
                   >
-                    <Typography variant="body2">{p.description}</Typography>
-                  </Box>
-
-                  {/* Mensagens subsequentes */}
-                  {p.resposta?.map((m: Resposta, idx) => (
-                    <Box
-                      key={idx}
-                      sx={{
-                        alignSelf: m.remetente === "coordenador" ? "flex-end" : "flex-start",
-                        backgroundColor: m.remetente === "coordenador" ? "#3b82f6" : "#e5e7eb",
-                        color: m.remetente === "coordenador" ? "#fff" : "#000",
-                        padding: "12px 16px",
-                        borderRadius: "12px",
-                        maxWidth: "70%",
-                        wordWrap: "break-word",
-                        boxShadow: "0 1px 3px rgba(0,0,0,0.1)",
-                      }}
-                    >
-                      <Typography variant="body2">
-                        {/* Mostrar nome do remetente se disponível */}
-                        <strong>
-                          {m.userSender?.name || (m.remetente === "coordenador" ? usuarioLogado : "Aluno")}:
-                        </strong>
-                        <br />
-                        {m.conteudo}
-                        {/* Mostrar timestamp se disponível */}
-                        {m.timestamp && (
-                          <Typography variant="caption" display="block" sx={{ mt: 0.5, opacity: 0.7 }}>
-                            {new Date(m.timestamp).toLocaleTimeString([], { 
-                              hour: '2-digit', 
-                              minute: '2-digit' 
-                            })}
-                          </Typography>
-                        )}
+                    <Box sx={{ alignSelf: "flex-start", backgroundColor: "#e5e7eb", color: "#000", padding: "8px 12px", borderRadius: "12px", maxWidth: "70%", wordWrap: "break-word" }}>
+                      <Typography variant="subtitle2" sx={{ fontWeight: "bold"}}>{p.student?.name}:</Typography>
+                      <Typography variant="body2">{p.description}</Typography>
+                      <Typography variant="caption" display="block" align="right" sx={{ opacity: 0.7 }}>
+                        {new Date(p.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                       </Typography>
                     </Box>
-                  ))}
-                </Box>
 
-                {/* Caixa de resposta */}
-                <TextField
-                  fullWidth
-                  variant="outlined"
-                  value={respostas[p.id] || ""}
-                  onChange={(e) => handleChangeResposta(p.id, e.target.value)}
-                  placeholder="Digite sua nova resposta..."
-                  multiline
-                  rows={3}
-                  sx={{ mt: 1, mb: 1 }}
-                />
-
-                {/* Botões */}
-                <Box
-                  sx={{
-                    display: "flex",
-                    justifyContent: "center",
-                    gap: 6,
-                    mt: 2,
-                  }}
-                >
-                  <Button
-                    disabled={!respostas[p.id] || respostas[p.id].trim() === ""}
-                      onClick={() => confirmarEnvioResposta(p.id)}
+                    {p.resposta?.map((m: Resposta, idx) => (
+                      <Box
+                        key={idx}
                         sx={{
-                          backgroundColor: "#3b82f6",
-                          color: "#fff",
+                          alignSelf: m.remetente === "coordenador" ? "flex-end" : "flex-start",
+                          backgroundColor: m.remetente === "coordenador" ? "#3b82f6" : "#e5e7eb",
+                          color: m.remetente === "coordenador" ? "#fff" : "#000",
+                          padding: "12px 16px",
                           borderRadius: "12px",
-                          padding: "8px 16px",
-                          textTransform: "none",
-                          "&:hover": { backgroundColor: "#2563eb" },
-                          "&.Mui-disabled": { backgroundColor: "rgba(59,130,246,0.5)",
-                          color: "rgba(255,255,255,0.9)",
-                          },
-                    }}
-                  >
-                    Enviar outra Resposta
-                  </Button>
-
-                  <Button
-                    variant="contained"
-                      onClick={() => onFinalizarAtendimento(p)}
-                        sx={{
-                          backgroundColor: "#1e3a8a",
-                          color: "#fff",
-                          borderRadius: "12px",
-                          padding: "8px 16px",
-                          textTransform: "none", "&:hover": { backgroundColor: "#1e40af" },
-                       }}
+                          maxWidth: "70%",
+                          wordWrap: "break-word",
+                          boxShadow: "0 1px 3px rgba(0,0,0,0.1)",
+                        }}
                       >
+                        <Typography variant="body2">
+                          <strong>{m.userSender?.name || (m.remetente === "coordenador" ? usuarioLogado : p.student?.name)}:</strong>
+                          <br />
+                          {m.conteudo}
+                          {m.timestamp && (
+                            <Typography variant="caption" display="block" align="right" sx={{ opacity: 0.7 }}>
+                              {new Date(m.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                            </Typography>
+                          )}
+                        </Typography>
+                      </Box>
+                    ))}
+                    
+                    {/* ELEMENTO VAZIO PARA SCROLL */}
+                    <div style={{ height: "1px", visibility: "hidden" }} />
+                  </Box>
 
-                    Finalizar Atendimento
-                  </Button>
-                </Box>
-              </AccordionDetails>
-            </Accordion>
-          );
-        })}
-      </div>
+                  <TextField
+                    fullWidth
+                    variant="outlined"
+                    value={respostas[p.id] || ""}
+                    onChange={(e) => handleChangeResposta(p.id, e.target.value)}
+                    placeholder="Digite sua resposta..."
+                    multiline
+                    rows={3}
+                    sx={{ mt: 1, mb: 1 }}
+                  />
+
+                  <Box sx={{ display: "flex", justifyContent: "center", gap: 6, mt: 2 }}>
+                    {/* Botão Enviar resposta */}
+                    <Button
+                        disabled={!respostas[p.id]?.trim()}
+                        onClick={() => confirmarEnvioResposta(p.id)}
+                        style={{
+                          color: 'white',
+                          fontWeight: '500',
+                        }}
+                        sx={{
+                          width: { xs: "95%", sm: "220px" },
+                          height: "48px",
+                          bgcolor: "#1a2852",
+                          borderRadius: "8px",
+                          opacity: !respostas[p.id]?.trim() ? 0.5 : 1,
+                          cursor: !respostas[p.id]?.trim() ? "not-allowed" : "pointer",
+                          "&:hover": {
+                            bgcolor: "#141e3d",
+                          },
+                        }}
+                      >
+                        Enviar Resposta
+                      </Button>
+
+                      {/* Botão Finalizar */}
+                      <Button
+                        onClick={() => onFinalizarAtendimento(p)}
+                        sx={{
+                          width: { xs: "95%", sm: "220px" },
+                          height: "48px",
+                          bgcolor: "#1a2852",
+                          color: "white",
+                          fontWeight: 500,
+                          borderRadius: "8px",
+                          "&:hover": {
+                            bgcolor: "#141e3d",
+                          },
+                        }}
+                      >
+                        Finalizar
+                      </Button>
+                  </Box>
+                </AccordionDetails>
+              </Accordion>
+            );
+          })}
+        </div>
       )}
     </Box>
   );

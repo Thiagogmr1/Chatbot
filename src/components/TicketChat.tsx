@@ -99,14 +99,12 @@ export default function TicketChat({
     };
 
     socket.on("chat:queued", handleQueued);
-    socket.on("chat:new", handleNew);
     socket.on("chat:delivered", handleDelivered);
     socket.on("chat:error", handleError);
     socket.on("chat:closed", handleClosed);
 
     return () => {
       socket.off("chat:queued", handleQueued);
-      socket.off("chat:new", handleNew);
       socket.off("chat:delivered", handleDelivered);
       socket.off("chat:error", handleError);
       socket.off("chat:closed", handleClosed);

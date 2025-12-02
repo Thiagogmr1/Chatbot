@@ -47,11 +47,75 @@ export const AtendimentoProvider = ({ children }: { children: ReactNode }) => {
     fetchTicketsEmAtendimento();
   }, []);
 
+  // Buscar tickets finalizados do backend
+  useEffect(() => {
+    const fetchTicketsFinalizados = async () => {
+      const userString = localStorage.getItem('user');
+      const user = userString ? JSON.parse(userString) : null;
+      const token = user?.token || '';
+      if (!token) return;
+  
+      try {
+        const response = await axios.get("http://localhost:3001/tickets/list", {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+  
+        const tickets = response.data.data;
+        const ticketsFinalizados = tickets.filter((t: Pergunta) => t.status === "FINISHED");
+        
+        // BUSCAR MENSAGENS PARA CADA TICKET
+        const ticketsComMensagens = await Promise.all(
+          ticketsFinalizados.map(async (ticket: Pergunta) => {
+            try {
+              const msgResponse = await axios.get(
+                `http://localhost:3001/tickets/${ticket.id}/messages`,
+                { headers: { Authorization: `Bearer ${token}` } }
+              );
+              
+              const mensagens = msgResponse.data.map((msg: any) => ({
+                remetente: msg.direction === "RECEIVED" ? "aluno" : "coordenador",
+                conteudo: msg.body,
+                timestamp: msg.sent_at,
+              }));
+              
+              return {
+                ...ticket,
+                resposta: mensagens,
+              };
+            } catch (error) {
+              console.error(`Erro ao buscar mensagens do ticket ${ticket.id}:`, error);
+              return ticket; // Retorna sem mensagens
+            }
+          })
+        );
+        
+        setAtendimentosFinalizados(ticketsComMensagens);
+  
+      } catch (err) {
+        console.error("Erro ao buscar tickets finalizados:", err);
+      }
+    };
+  
+    fetchTicketsFinalizados();
+  }, []);
+
   // Função de finalizar atendimento
   const handleFinalizarAtendimento = (pergunta: Pergunta) => {
+    console.log("🔄 Finalizando ticket com mensagens:", pergunta.resposta?.length || 0);
+    
     setEmAtendimento((prev) => prev.filter((p) => p.id !== pergunta.id));
+    
+    // ⭐ GARANTIR que as mensagens são preservadas
+    const ticketComMensagens = {
+      ...pergunta,
+      status: "FINISHED" as const,
+      resposta: pergunta.resposta || [], // Preservar array de mensagens
+    };
+    
     setAtendimentosFinalizados((prev) =>
-      prev.some((p) => p.id === pergunta.id) ? prev : [...prev, pergunta]
+      prev.some((p) => p.id === pergunta.id) 
+        ? prev 
+        : [...prev, ticketComMensagens]
     );
   };
 

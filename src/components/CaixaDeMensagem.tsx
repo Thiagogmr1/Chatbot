@@ -7,7 +7,7 @@ import AccordionSummary from "@mui/material/AccordionSummary";
 import { AccordionActions, Button, TextField, Box } from "@mui/material";
 import { ExpandMoreOutlined } from "@mui/icons-material";
 import type { Aluno, Pergunta } from "../types/legacy";
-import { useRef } from "react";
+import { useRef, useEffect } from "react"; // Adicione useEffect aqui
 
 interface MessageProps {
   pendentes: Pergunta[];
@@ -36,10 +36,82 @@ export default function Message({
   onSelectAluno,
 }: MessageProps) {
 
+  // ===== ADICIONE ESTES USEFFECTS PARA DEBUG/RENDER =====
+  
+  // 1. Monitorar quando pendentes mudam (para novos tickets)
+  useEffect(() => {
+    console.log("📨 [Message] Pendentes atualizados:", {
+      quantidade: pendentes.length,
+      ids: pendentes.map(p => p.id),
+      temRespostas: pendentes.map(p => ({
+        id: p.id,
+        respostas: p.resposta?.length || 0
+      }))
+    });
+  }, [pendentes]);
+
+  // 2. Monitorar quando uma pergunta específica tem suas respostas atualizadas
+  useEffect(() => {
+    if (expandedPendente) {
+      const perguntaAtual = pendentes.find(p => p.id === expandedPendente);
+      if (perguntaAtual) {
+        console.log("📨 [Message] Pergunta expandida atualizada:", {
+          id: perguntaAtual.id,
+          aluno: perguntaAtual.student?.name,
+          respostas: perguntaAtual.resposta?.length || 0,
+          conteudoRespostas: perguntaAtual.resposta?.map(r => 
+            `${r.remetente}: ${r.conteudo.substring(0, 50)}...`
+          )
+        });
+      }
+    }
+  }, [pendentes, expandedPendente]);
+
+  // 3. Forçar rerender quando respostas de tickets mudam
+  useEffect(() => {
+    console.log("📨 [Message] Respostas state atualizado:", {
+      idsComResposta: Object.keys(respostas).length,
+      ids: Object.keys(respostas)
+    });
+  }, [respostas]);
+
   // Refs para os accordions
   const containerRef = useRef<HTMLDivElement | null>(null);
   const accordionRefs = useRef<Record<number, HTMLDivElement | null>>({});
   
+  // ===== FUNÇÃO PARA RENDERIZAR RESPOSTAS EXISTENTES =====
+  // Adicione esta função para mostrar as respostas já existentes
+  const renderRespostasExistentes = (pergunta: Pergunta) => {
+    if (!pergunta.resposta || pergunta.resposta.length === 0) {
+      return null;
+    }
+
+    return (
+      <Box className="mt-3 mb-2 p-3 bg-gray-50 rounded-lg">
+        <Typography variant="subtitle2" className="font-semibold mb-2 text-gray-700">
+          Histórico de mensagens:
+        </Typography>
+        {pergunta.resposta.map((resposta, index) => (
+          <Box 
+            key={index} 
+            className={`mb-2 p-2 rounded ${
+              resposta.remetente === 'coordenador' 
+                ? 'bg-blue-50 ml-4 border-l-4 border-blue-500' 
+                : 'bg-green-50 mr-4 border-l-4 border-green-500'
+            }`}
+          >
+            <Typography variant="caption" className="font-medium text-gray-600">
+              {resposta.remetente === 'coordenador' ? 'Você' : pergunta.student?.name || 'Aluno'}:
+            </Typography>
+            <Typography variant="body2" className="text-gray-800 mt-1">
+              {resposta.conteudo}
+            </Typography>
+          </Box>
+        ))}
+      </Box>
+    );
+  };
+
   return (
     <div className=" w-full pl-5 pr-5 ml-1 mt-3 mb-3 rounded-md drop-shadow-md space-y-3 overflow-hidden">
       {totalPendentes === 0 ? (
@@ -90,6 +162,13 @@ export default function Message({
                   if (isExpanded) {
                     setExpandedAtendimento(null);
                     onSelectAluno(p.student || null);
+                    
+                    // Log quando expandir para verificar dados
+                    console.log("🔍 [Message] Expandindo pergunta:", {
+                      id: p.id,
+                      temRespostas: p.resposta?.length || 0,
+                      respostas: p.resposta
+                    });
                   } else {
                     onSelectAluno(null);
                   }
@@ -114,6 +193,13 @@ export default function Message({
                         •
                       </span>
                       <span className="text-primary">{p.type}</span>
+                      
+                      {/* Badge para mostrar número de respostas */}
+                      {p.resposta && p.resposta.length > 0 && (
+                        <span className="ml-2 px-2 py-0.5 bg-blue-100 text-blue-800 text-xs rounded-full">
+                          {p.resposta.length} mensagem{p.resposta.length !== 1 ? 's' : ''}
+                        </span>
+                      )}
                     </div>
 
                     {/* Data e hora */}
@@ -131,10 +217,15 @@ export default function Message({
                 </AccordionSummary>
 
                 <AccordionDetails className="flex flex-col gap-2" sx={{ pt: 0, pb: 0, mt: -1 }}>
+                  {/* Descrição da pergunta */}
                   <Typography className="text-sm text-gray-500 text-justify">
                     {p.description}
                   </Typography>
 
+                  {/* ===== HISTÓRICO DE MENSAGENS ===== */}
+                  {renderRespostasExistentes(p)}
+
+                  {/* Campo para nova resposta */}
                   <TextField
                     fullWidth
                     variant="outlined"
