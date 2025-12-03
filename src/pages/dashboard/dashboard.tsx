@@ -16,7 +16,7 @@ import filtrarUsuarios from "../../utils/Filtros/filtroUsuarios";
 import type { Aluno, Pergunta } from "types/legacy";
 import { useAtendimento } from "../../contexts/AtendimentoContext";
 import { useMemo } from "react";
-import { mockPendentes } from "../../mocks/pendentes";
+// import { mockPendentes } from "../../mocks/pendentes";
 import { connectSocket } from "../../services/socket";
 import { getSocket } from "../../services/socket";
 

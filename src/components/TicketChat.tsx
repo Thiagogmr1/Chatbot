@@ -11,6 +11,7 @@ interface ChatMessage {
   temp?: boolean;
 }
 
+/*
 interface ChatMessageDTO {
   id: number;
   body: string;
@@ -23,7 +24,7 @@ interface ChatMessageDTO {
     situation: string;
     role: string;
   };
-}
+} */
 
 export default function TicketChat({
   ticketId,
@@ -77,10 +78,12 @@ export default function TicketChat({
       ]);
     };
 
+    /*
     // Mensagem RECEBIDA do aluno via chatbot (WhatsApp → painel)
     const handleNew = (msg: ChatMessage) => {
       setMessages((prev) => [...prev, msg]);
     };
+    */
 
     const handleDelivered = ({ id }: { id: number }) => {
       setMessages((prev) =>
