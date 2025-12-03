@@ -38,7 +38,7 @@ import {
 } from '@mui/material';
 import axios from 'axios';
 import { useNavigate } from "react-router-dom";
-import Logo from '../../assets/Logo/logo.login.svg';
+import Logo from '../../assets/Logo/logoUni.png';
 import Swal from 'sweetalert2';
 
 function LoginPage() {
