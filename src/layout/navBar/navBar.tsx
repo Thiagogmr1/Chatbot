@@ -48,7 +48,7 @@ import Swal from 'sweetalert2';
 type NavBarType = 'admin' | 'dashboard';
 
 interface NavBarProps {
-  type: NavBarType;
+  type?: NavBarType;
 }
 // Exporta o componente NavBar para ser usado em page.tsx/Dashboard
 export default function NavBar({ type }: NavBarProps) {
