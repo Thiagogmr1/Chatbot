@@ -36,7 +36,7 @@ import {
   Paper, 
   Typography
 } from '@mui/material';
-import axios from 'axios';
+import api from '../../services/api';
 import { useNavigate } from "react-router-dom";
 import Logo from '../../assets/Logo/logoUni.png';
 import Swal from 'sweetalert2';
@@ -66,7 +66,7 @@ function LoginPage() {
     if (!emailForgot) return;
   
     try {
-      const response = await axios.post("http://localhost:3001/forgot-password", { email: emailForgot });
+      const response = await api.post("/forgot-password", { email: emailForgot });
       const data = response.data;
   
       if (data.success) {
@@ -103,7 +103,7 @@ function LoginPage() {
   const fetchResults = async (e: React.FormEvent) => {
     e.preventDefault(); // Previne o comportamento padrão do formulário (recarregar a página)
     try {
-      const response = await axios.post("http://localhost:3001/login", { email, password }, { headers: { "Content-Type": "application/json" } });
+      const response = await api.post("/login", { email, password }, { headers: { "Content-Type": "application/json" } });
       
       if (response.status === 200) {
         const data = response.data;

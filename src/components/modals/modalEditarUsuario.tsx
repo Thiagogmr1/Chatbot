@@ -10,7 +10,7 @@ import type { FormDataType } from '../../components/modals/modalCadastrarUsuario
 import { IMaskInput } from "react-imask";
 import Swal from 'sweetalert2';
 import CloseIcon from '@mui/icons-material/Close';
-import axios from 'axios';
+import api from '../../services/api';
 import AddIcon from '@mui/icons-material/Add';
 import InputAdornment from '@mui/material/InputAdornment';
 
@@ -123,15 +123,7 @@ export default function ModalEditarUsuario({
 
     // Validação de e-mail duplicado
     try {
-      const userString = localStorage.getItem('user');
-      const user = userString ? JSON.parse(userString) : null;
-      const token = user?.token || '';
-
-      const response = await axios.get('http://localhost:3001/admin/users', {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
+      const response = await api.get('/admin/users');
 
       const users: { id?: string | number; email?: string }[] = response?.data?.data ?? [];
       const currentId = formData.id != null ? String(formData.id) : undefined;
@@ -189,16 +181,8 @@ export default function ModalEditarUsuario({
     }
 
     // Validação de telefone duplicado
-    try {
-      const userString = localStorage.getItem('user');
-      const user = userString ? JSON.parse(userString) : null;
-      const token = user?.token || '';
-    
-      const response = await axios.get('http://localhost:3001/admin/users', {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
+    try {    
+      const response = await api.get('/admin/users');
 
       const users: { id?: string | number; phone?: { value?: string }[] }[] = response?.data?.data ?? [];
       const currentId = formData.id != null ? String(formData.id) : undefined;

@@ -9,6 +9,7 @@ import {
   Typography,
 } from "@mui/material";
 import Swal from "sweetalert2";
+import api from "../../services/api";
 import { useNavigate } from "react-router-dom";
 
 export default function ResetPassword() {
@@ -30,17 +31,15 @@ export default function ResetPassword() {
           icon: "error",
           title: "Token inválido",
           text: "O link de redefinição está incompleto.",
-          confirmButtonColor: '#1a2852',
-          width: '450px'
+          confirmButtonColor: "#1a2852",
+          width: "450px",
         });
         navigate("/login");
         return;
       }
 
       try {
-        const res = await fetch(`http://localhost:3000/auth/validate-token/${token}`);
-
-        const data = await res.json();
+        const { data } = await api.get(`/auth/validate-token/${token}`);
 
         if (data.success) {
           setTokenValid(true);
@@ -85,16 +84,10 @@ export default function ResetPassword() {
     }
 
     try {
-      const res = await fetch("http://localhost:3000/auth/reset-password", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          token,
-          password,
-        }),
+      const { data } = await api.post("/auth/reset-password", {
+        token,
+        password,
       });
-
-      const data = await res.json();
 
       if (data.success) {
         Swal.fire({

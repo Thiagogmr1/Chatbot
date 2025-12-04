@@ -1,6 +1,5 @@
 "use client";
 
-import axios from "axios";
 import { useEffect, useState } from "react";
 import { Card, Box } from "@mui/material";
 import Swal from "sweetalert2";
@@ -17,8 +16,8 @@ import type { Aluno, Pergunta } from "types/legacy";
 import { useAtendimento } from "../../contexts/AtendimentoContext";
 import { useMemo } from "react";
 // import { mockPendentes } from "../../mocks/pendentes";
-import { connectSocket } from "../../services/socket";
-import { getSocket } from "../../services/socket";
+import { connectSocket, getSocket } from "../../services/socket";
+import api from "../../services/api";
 
 // Tipo de resposta das mensagens do ticket
 interface Resposta {
@@ -81,24 +80,19 @@ export default function Dashboard() {
     }
     // ======== Buscar pendentes do backend ========
     async function fetchPendentes() {
-      const userString = localStorage.getItem('user');
-      const user = userString ? JSON.parse(userString) : null;
-      const token = user?.token || '';
-
       try {
-        const response = await axios.get("http://localhost:3001/tickets/list", {
-          headers: { Authorization: `Bearer ${token}` }
-        });
-  
+        const response = await api.get("/tickets/list");
+    
         const tickets = response.data?.data || [];
         setPendentes(tickets);
+    
         console.log("Tickets recebidos do backend:", tickets);
-
+    
       } catch (error) {
         console.error("Erro ao buscar pendentes do backend:", error);
       }
     }
-  
+    
     fetchPendentes();
   }, []);
 

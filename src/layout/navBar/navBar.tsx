@@ -31,7 +31,7 @@
 import React, { useState, useEffect } from 'react';
 import { AppBar, Toolbar, IconButton, Stack, Button, Tooltip, Avatar, Box, Menu, MenuItem, Typography } from '@mui/material';
 import LogoutIcon from '@mui/icons-material/Logout';
-import axios from 'axios';
+import api from '../../services/api';
 import { useNavigate } from "react-router-dom";
 
 // >> IMPORTAÇÃO DE COMPONENTES <<
@@ -82,15 +82,8 @@ export default function NavBar({ type }: NavBarProps) {
    // Busca os dados do usuário logado
    useEffect(() => {
     const fetchUserInfo = async () => {
-      try {
-        const userString = localStorage.getItem("user");
-        const user = userString ? JSON.parse(userString) : null;
-        const token = user?.token || "";
-        if (!token) return;
-  
-        const response = await axios.get("http://localhost:3001/me", {
-          headers: { Authorization: `Bearer ${token}` },
-        });
+      try {  
+        const response = await api.get("/me");
   
   
         if (response.data.success && response.data.data?.userInfo) {

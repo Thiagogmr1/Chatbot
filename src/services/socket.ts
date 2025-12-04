@@ -5,9 +5,12 @@ let socket: Socket | null = null;
 
 export const connectSocket = (token: string) => {
   if (!socket || !socket.connected) {
+    
+    const backendUrl = import.meta.env.VITE_BACKEND_URL;
+
     console.log("[Socket] Tentando conectar...");
 
-    socket = io("http://localhost:3001", {
+    socket = io(`${backendUrl}`, {
       auth: { token },
       extraHeaders: {
         Authorization: `Bearer ${token}`,

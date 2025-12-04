@@ -5,9 +5,9 @@ import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import type { Aluno, Pergunta, Resposta } from "types/legacy";
 import { useState, useEffect, useRef } from "react";
 import React from "react";
-import axios from "axios";
 import filtrarUsuarios from "../utils/Filtros/filtroUsuarios";
 import { getSocket } from "../services/socket";
+import api from "../services/api";
 
 interface Props {
   perguntas: Pergunta[];
@@ -96,15 +96,8 @@ export default function PerguntasEmAtendimento({
   useEffect(() => {
     const fetchUserInfo = async () => {
       try {
-        const userString = localStorage.getItem("user");
-        const user = userString ? JSON.parse(userString) : null;
-        const token = user?.token || "";
-        if (!token) return;
-
-        const response = await axios.get("http://localhost:3001/me", {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-
+        const response = await api.get("/me");
+  
         if (response.data.success && response.data.data?.userInfo) {
           setUsuarioLogado(response.data.data.userInfo.name);
         }
@@ -112,7 +105,7 @@ export default function PerguntasEmAtendimento({
         console.error("Erro ao buscar info do usuário:", err);
       }
     };
-
+  
     fetchUserInfo();
   }, []);
 
@@ -121,15 +114,8 @@ export default function PerguntasEmAtendimento({
     if (!expandedAtendimento) return;
   
     const fetchMessageHistory = async () => {
-      try {
-        const userString = localStorage.getItem("user");
-        const user = userString ? JSON.parse(userString) : null;
-        const token = user?.token || "";
-        
-        const response = await axios.get(
-          `http://localhost:3001/tickets/${expandedAtendimento}/messages`,
-          { headers: { Authorization: `Bearer ${token}` } }
-        );
+      try {        
+        const response = await api.get(`/tickets/${expandedAtendimento}/messages`);
         
         const historicoMensagens: Resposta[] = response.data.map((msg: any) => ({
           remetente: msg.direction === "RECEIVED" ? "aluno" : "coordenador",

@@ -26,11 +26,15 @@ import { formatPhone } from "../../utils/FormatarTelefone/formatarTelefone";
 import type { User, Phone } from 'types/domain';
 
 export default function Cadastro() {
+  // Variável de ambiente para URL do backend
+  const backendUrl = import.meta.env.VITE_BACKEND_URL;
+
   // Estados de controle
   const [openCadastrar, setOpenCadastrar] = useState(false);
   const [openEditar, setOpenEditar] = useState(false);
   const [selectedUsers, setSelectedUsers] = useState<{ [id: number]: boolean }>({});
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
+
   // Aceita qualquer tipo de usuário retornado pelos filtros (User, FormDataType, UserType, etc.)
   const [menuUser, setMenuUser] = useState<any>(null);
   const [page, setPage] = useState(0);
@@ -50,7 +54,7 @@ export default function Cadastro() {
   
       while (hasMore) {
         const response = await axios.get(
-          `http://localhost:3001/admin/users?page=${page}&limit=10`,
+          `${backendUrl}/admin/users?page=${page}&limit=10`,
           { headers: { Authorization: `Bearer ${token}` } }
         );
   
@@ -258,10 +262,10 @@ export default function Cadastro() {
       let endpoint = '';
       
       if (formDataCadastrar.role === 'STUDENT') {
-        endpoint = 'http://localhost:3001/admin/register/student'; // Endpoint para estudantes
+        endpoint = `${backendUrl}/admin/register/student`; // Endpoint para estudantes
       } 
       else if (formDataCadastrar.role === 'SUPERVISOR' || formDataCadastrar.role === 'COORDINATOR') {
-        endpoint = 'http://localhost:3001/admin/register/academic'; // Endpoint para acadêmicos
+        endpoint = `${backendUrl}/admin/register/academic`; // Endpoint para acadêmicos
       }
       else {
         alert('Cargo inválido!');
@@ -388,7 +392,7 @@ export default function Cadastro() {
   
       console.log("Payload enviado:", payload);
   
-      await fetch(`http://localhost:3001/update/${formDataEditar.id}`, {
+      await fetch(`${backendUrl}/update/${formDataEditar.id}`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
@@ -423,7 +427,7 @@ export default function Cadastro() {
 
       // Criar novos
       for (const novo of novosTelefones) {
-        await fetch(`http://localhost:3001/phones`, {
+        await fetch(`${backendUrl}/phones`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -438,7 +442,7 @@ export default function Cadastro() {
 
       // Editar existentes
       for (const editado of telefonesEditados) {
-        await fetch(`http://localhost:3001/phones/${editado.id}`, {
+        await fetch(`${backendUrl}/phones/${editado.id}`, {
           method: "PUT",
           headers: {
             "Content-Type": "application/json",
@@ -454,7 +458,7 @@ export default function Cadastro() {
 
       // Remover deletados
       for (const removido of telefonesRemovidos) {
-        await fetch(`http://localhost:3001/phones/${removido.id}`, {
+        await fetch(`${backendUrl}/phones/${removido.id}`, {
           method: "DELETE",
           headers: {
             Authorization: `Bearer ${token}`,
@@ -523,7 +527,7 @@ export default function Cadastro() {
       const token = user?.token || '';
   
       await axios.patch(
-        `http://localhost:3001/delete/${userId}`,
+        `${backendUrl}/delete/${userId}`,
         { situation: newStatus ? 'ACTIVE' : 'INACTIVE' },
         { headers: { Authorization: `Bearer ${token}` } }
       );

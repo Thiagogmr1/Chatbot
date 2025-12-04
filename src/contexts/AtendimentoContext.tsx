@@ -3,8 +3,8 @@
 import React, { createContext, useContext, useState } from "react";
 import type { ReactNode } from "react";
 import type { Pergunta } from "types/legacy";
-import axios from "axios";
 import { useEffect } from "react";
+import api from "../services/api";
 
 interface AtendimentoContextType {
   emAtendimento: Pergunta[];
@@ -24,15 +24,9 @@ export const AtendimentoProvider = ({ children }: { children: ReactNode }) => {
   // Função para popular atendimentos
   useEffect(() => {
     const fetchTicketsEmAtendimento = async () => {
-      const userString = localStorage.getItem('user');
-      const user = userString ? JSON.parse(userString) : null;
-      const token = user?.token || '';
-      if (!token) return;
-  
+
       try {
-        const response = await axios.get("http://localhost:3001/tickets/list", {
-          headers: { Authorization: `Bearer ${token}` }
-        });
+        const response = await api.get("/tickets/list");
   
         // Filtra apenas tickets que estão em andamento
         const tickets = response.data.data;
@@ -50,15 +44,9 @@ export const AtendimentoProvider = ({ children }: { children: ReactNode }) => {
   // Buscar tickets finalizados do backend
   useEffect(() => {
     const fetchTicketsFinalizados = async () => {
-      const userString = localStorage.getItem('user');
-      const user = userString ? JSON.parse(userString) : null;
-      const token = user?.token || '';
-      if (!token) return;
   
       try {
-        const response = await axios.get("http://localhost:3001/tickets/list", {
-          headers: { Authorization: `Bearer ${token}` }
-        });
+        const response = await api.get("/tickets/list");
   
         const tickets = response.data.data;
         const ticketsFinalizados = tickets.filter((t: Pergunta) => t.status === "FINISHED");
@@ -67,10 +55,7 @@ export const AtendimentoProvider = ({ children }: { children: ReactNode }) => {
         const ticketsComMensagens = await Promise.all(
           ticketsFinalizados.map(async (ticket: Pergunta) => {
             try {
-              const msgResponse = await axios.get(
-                `http://localhost:3001/tickets/${ticket.id}/messages`,
-                { headers: { Authorization: `Bearer ${token}` } }
-              );
+              const msgResponse = await api.get(`/tickets/${ticket.id}/messages`);
               
               const mensagens = msgResponse.data.map((msg: any) => ({
                 remetente: msg.direction === "RECEIVED" ? "aluno" : "coordenador",
