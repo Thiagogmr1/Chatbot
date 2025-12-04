@@ -139,42 +139,48 @@ Este guia explica como configurar e executar o projeto localmente.
 
 ### Pré-requisitos
 
-- **Node.js** 18+ — Necessário para rodar o ambiente React/Vite
+- **Node.js** 22.12+ — Necessário para rodar o ambiente React/Vite
 - **npm** 9+ ou **yarn** — Para instalar as dependências do package.json
 - **Backend em execução** — O front depende da API e do Socket.io
 
 ### Instalação
 
-1. Clone o repositório
+**1. Clone o repositório:**
 
 ```bash
 git clone https://github.com/Fabrica-de-Tecnologias-Turing/chatbot-frontend.git
 cd chatbot-frontend
 ```
 
-2. Instale as dependências
+**2. Instale as dependências:**
 
 ```bash
 npm install
 ```
 
-3. Inicie os servidores
+**3. Copie o arquivo de exemplo para criar seu próprio .env**
 
-**Desenvolvimento:**
+```bash
+cp .env.example .env
+```
+
+**4. Inicie os servidores:**
+
+- **Desenvolvimento:**
 
 ```bash
 # Dashboard: backend & frontend (API)
 npm run dev
 ```
 
-**Produção:**
+- **Produção:**
 
 ```bash
 # Build primeiro
 npm run build
 ```
 
-7. Execute os testes
+**5. Execute os testes:**
 
 ```bash
 # Executar todos os testes
@@ -187,9 +193,6 @@ npm test
 
 ### Fluxo do Chatbot
 
-1. **Primeira Interação**
-
-```
 💻 Fluxo das mensagens no dashboard da coordenadora
 (para perguntas que não foram resolvidas automaticamente pelo ChatBot)
 
@@ -204,7 +207,6 @@ npm test
 5️⃣ Após a finalização, o atendimento é enviado para a seção de Histórico.
 
 6️⃣ No Histórico, ficam armazenados o último atendimento e todos os atendimentos anteriores daquele mesmo aluno, tudo isso em único card, exclusivo do aluno.
-```
 
 <p align="right">(<a href="#readme-top">voltar ao topo</a>)</p>
 
