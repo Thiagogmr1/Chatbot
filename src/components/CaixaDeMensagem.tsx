@@ -7,7 +7,7 @@ import AccordionSummary from "@mui/material/AccordionSummary";
 import { AccordionActions, Button, TextField, Box } from "@mui/material";
 import { ExpandMoreOutlined } from "@mui/icons-material";
 import type { Aluno, Pergunta } from "../types/legacy";
-import { useRef, useEffect } from "react"; // Adicione useEffect aqui
+import { useRef } from "react";
 
 interface MessageProps {
   pendentes: Pergunta[];
@@ -35,46 +35,6 @@ export default function Message({
   setExpandedAtendimento,
   onSelectAluno,
 }: MessageProps) {
-
-  // ===== ADICIONE ESTES USEFFECTS PARA DEBUG/RENDER =====
-  
-  // 1. Monitorar quando pendentes mudam (para novos tickets)
-  useEffect(() => {
-    console.log("📨 [Message] Pendentes atualizados:", {
-      quantidade: pendentes.length,
-      ids: pendentes.map(p => p.id),
-      temRespostas: pendentes.map(p => ({
-        id: p.id,
-        respostas: p.resposta?.length || 0
-      }))
-    });
-  }, [pendentes]);
-
-  // 2. Monitorar quando uma pergunta específica tem suas respostas atualizadas
-  useEffect(() => {
-    if (expandedPendente) {
-      const perguntaAtual = pendentes.find(p => p.id === expandedPendente);
-      if (perguntaAtual) {
-        console.log("📨 [Message] Pergunta expandida atualizada:", {
-          id: perguntaAtual.id,
-          aluno: perguntaAtual.student?.name,
-          respostas: perguntaAtual.resposta?.length || 0,
-          conteudoRespostas: perguntaAtual.resposta?.map(r => 
-            `${r.remetente}: ${r.conteudo.substring(0, 50)}...`
-          )
-        });
-      }
-    }
-  }, [pendentes, expandedPendente]);
-
-  // 3. Forçar rerender quando respostas de tickets mudam
-  useEffect(() => {
-    console.log("📨 [Message] Respostas state atualizado:", {
-      idsComResposta: Object.keys(respostas).length,
-      ids: Object.keys(respostas)
-    });
-  }, [respostas]);
-
   // Refs para os accordions
   const containerRef = useRef<HTMLDivElement | null>(null);
   const accordionRefs = useRef<Record<number, HTMLDivElement | null>>({});
