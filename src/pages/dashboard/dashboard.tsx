@@ -15,9 +15,11 @@ import filtrarUsuarios from "../../utils/Filtros/filtroUsuarios";
 import type { Aluno, Pergunta } from "types/legacy";
 import { useAtendimento } from "../../contexts/AtendimentoContext";
 import { useMemo } from "react";
-// import { mockPendentes } from "../../mocks/pendentes";
+import { mockPendentes } from "../../mocks/mockPendentes";
+import { USE_MOCKS } from "../../config/appConfig";
 import { connectSocket, getSocket } from "../../services/socket";
 import api from "../../services/api";
+
 
 // Tipo de resposta das mensagens do ticket
 interface Resposta {
@@ -44,9 +46,7 @@ export default function Dashboard() {
   const [buscaPendentes, setBuscaPendentes] = useState<string>("");
   const [buscaAtendimento, setBuscaAtendimento] = useState<string>("");
 
-  // ===== FLAG PARA MOCKS =====
-  const USE_MOCKS = false;
-
+  // ===== FILTERED & SORTED =====
   const pendentesFiltrados = useMemo(() => {
     return pendentes.filter(
       (p) => 
@@ -75,7 +75,7 @@ export default function Dashboard() {
   useEffect(() => {
     if (USE_MOCKS) {
       console.log("🔧 Modo MOCK ATIVADO");
-      // setPendentes(mockPendentes);
+      setPendentes(mockPendentes);
       return;
     }
     // ======== Buscar pendentes do backend ========
@@ -367,11 +367,6 @@ export default function Dashboard() {
   };
 
   const handleFinalizarPerguntaMessage = async (pergunta: Pergunta) => {
-    console.log(`🎯 INICIANDO finalização do ticket ${pergunta.id}`);
-    console.log(`👤 Aluno: ${pergunta.student?.name}`);
-    console.log(`📊 Estado atual - emAtendimento:`, emAtendimento.length);
-    console.log(`📊 Estado atual - pendentes:`, pendentes.length);
-    
     // Pop-up de confirmação
     const result = await Swal.fire({
       title: "Finalizar Atendimento",
@@ -393,7 +388,6 @@ export default function Dashboard() {
   
     // Se o usuário cancelou, sai da função
     if (!result.isConfirmed) {
-      console.log("❌ Usuário cancelou a finalização");
       return;
     }
   
@@ -405,9 +399,7 @@ export default function Dashboard() {
   
       console.log(`🔌 Token disponível:`, !!token);
       
-      // Use getSocket() em vez de connectSocket() para reutilizar conexão
       const socket = getSocket();
-      console.log(`🔌 Socket conectado:`, socket.connected);
       console.log(`📤 Emitindo ticket:close para ticket_id: ${pergunta.id}`);
       
       socket.emit("chat:close", { ticket_id: pergunta.id });

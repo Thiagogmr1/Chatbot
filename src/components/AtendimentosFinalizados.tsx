@@ -73,7 +73,7 @@ export default function AtendimentosFinalizados({
                 boxShadow: selecionado ? "0 3px 4px 0 #3447F0" : "none",
                 display: "flex",
                 alignItems: "center",
-                padding: "0 16px",
+                padding: "16px",
                 transition: "all 0.2s ease-in-out",
               }}
             >

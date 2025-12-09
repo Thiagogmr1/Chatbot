@@ -164,7 +164,8 @@ const atendimentosFiltrados = atendimentosFinalizados
                     mt: 2,
                   }}
                 >
-                      {modalAberto.description}
+                  <strong>Aluno:</strong> <br />
+                  {modalAberto.description}
                 </Box>
 
                 {/* Respostas */}
@@ -183,7 +184,7 @@ const atendimentosFiltrados = atendimentosFinalizados
                     }}
                   >
                     <strong>
-                      {r.remetente === "coordenador" ? "Coordenador" : "Aluno"} :
+                      {r.remetente === "coordenador" ? "Coordenador" : "Aluno"}:
                     </strong>{" "}
 
                     <br />{r.conteudo}

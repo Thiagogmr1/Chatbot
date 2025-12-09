@@ -5,6 +5,9 @@ import type { ReactNode } from "react";
 import type { Pergunta } from "types/legacy";
 import { useEffect } from "react";
 import api from "../services/api";
+import { USE_MOCKS } from "../config/appConfig";
+import { mockEmAtendimento } from "../mocks/mockEmAtendimento";
+import { mockAtendimentosFinalizados } from "../mocks/mockFinalizados";
 
 interface AtendimentoContextType {
   emAtendimento: Pergunta[];
@@ -23,8 +26,12 @@ export const AtendimentoProvider = ({ children }: { children: ReactNode }) => {
 
   // Função para popular atendimentos
   useEffect(() => {
-    const fetchTicketsEmAtendimento = async () => {
+    if (USE_MOCKS) {
+      setEmAtendimento(mockEmAtendimento);
+      return;
+    }
 
+    const fetchTicketsEmAtendimento = async () => {
       try {
         const response = await api.get("/tickets/list");
   
@@ -43,8 +50,12 @@ export const AtendimentoProvider = ({ children }: { children: ReactNode }) => {
 
   // Buscar tickets finalizados do backend
   useEffect(() => {
+    if (USE_MOCKS) {
+      setAtendimentosFinalizados(mockAtendimentosFinalizados);
+      return;
+    }
+
     const fetchTicketsFinalizados = async () => {
-  
       try {
         const response = await api.get("/tickets/list");
   

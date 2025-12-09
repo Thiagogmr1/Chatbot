@@ -243,7 +243,7 @@ export default function PerguntasEmAtendimento({
 
             return (
               <Accordion
-                key={`${p.id}-${p._refresh || 0}`}
+                key={`${p.id}`}
                 ref={(el: HTMLDivElement | null) => { accordionRefs.current[p.id] = el; }}
                 expanded={expandedAtendimento === p.id}
                 onChange={(_, isExpanded) => {
