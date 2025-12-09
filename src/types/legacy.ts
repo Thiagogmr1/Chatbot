@@ -42,5 +42,4 @@ export interface Aluno {
    description: string;
    resposta?: Resposta[];
    status: "PENDING" | "ONGOING" | "FINISHED";
-   _refresh?: number; // campo extra para forçar rerender
  }
