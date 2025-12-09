@@ -725,7 +725,7 @@ export default function Dashboard() {
                 placeholder="Buscar por nome ou matrícula"
                 value={buscaPendentes}
                 onChange={handleBuscaPendentesChange}
-                className={`flex-1 min-w-[150px] ml-2 breakSearch bg-gray-100 p-2 border border-gray-200 rounded-lg text-sm`}
+                className={`flex-1 min-w-[150px] md:ml-2 breakSearch bg-gray-100 p-2 border border-gray-200 rounded-lg text-sm`}
               />
 
             </div>
@@ -859,7 +859,7 @@ export default function Dashboard() {
                 placeholder="Buscar por nome ou matrícula"
                 value={buscaAtendimento}
                 onChange={handleBuscaAtendimentoChange}
-                className="flex-1 min-w-[150px] ml-2 breakSearch bg-gray-100 p-2 border border-gray-200 rounded-lg text-sm"
+                className="flex-1 min-w-[150px] md:ml-2 breakSearch bg-gray-100 p-2 border border-gray-200 rounded-lg text-sm"
               />
             </div>
           </Card>

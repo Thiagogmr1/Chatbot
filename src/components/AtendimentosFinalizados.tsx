@@ -47,7 +47,7 @@ export default function AtendimentosFinalizados({
   }
 
   return (
-    <Box className="w-full p-[1%] ml-[29px] mt-[10px] mb-[10px] drop-shadow-md space-y-3">
+    <Box className="w-[96%] p-[1%] ml-[1.5%] mt-[10px] mb-[10px] drop-shadow-md space-y-3">
       {listaAlunos.map(({ aluno, tickets }) => {
         const selecionado = alunoSelecionado?.id === aluno.id;
         const expandido = alunoExpandido === aluno.id;
@@ -66,7 +66,7 @@ export default function AtendimentosFinalizados({
                 cursor: "pointer",
                 width: "100%",
                 maxWidth: "940px",
-                height: "86px",
+                height: "auto",
                 borderRadius: "8px",
                 border: "1px solid rgba(0,0,0,0.10)",
                 background: "#FFF",
@@ -77,7 +77,14 @@ export default function AtendimentosFinalizados({
                 transition: "all 0.2s ease-in-out",
               }}
             >
-              <Box sx={{ flex: 1 }}>
+              <Box sx={{
+                flex: 1,
+                minWidth: 0,
+                display: "flex",
+                flexWrap: "wrap",
+                gap: 0.5,
+
+              }}>
                 <Typography>
                   <strong style={{ fontSize: '1rem' }}>{aluno.name}</strong>
                   <span style={{ color: '#385187', margin: '0 6px' }}>•</span>

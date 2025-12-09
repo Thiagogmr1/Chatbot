@@ -24,36 +24,39 @@ const atendimentosFiltrados = atendimentosFinalizados
   .filter(a => filtrarAlunos([a.student!], busca).length > 0);
 
   return (
-    <Box className="flex flex-row h-full w-full">
-
+    <Box className="flex flex-col md:flex-row pt-[59px] gap-4">
       {/* COLUNA ESQUERDA */}
-      <Box className="flex flex-col h-full w-1/2">
+      <Box className="flex flex-col w-full md:w-1/2">
         {/* Card de boas-vindas */}
         <Card className={styles.cardBemVindoHistorico}>
-          <p className="text-lg font-extrabold mb-[1%] ml-[10px]">
+          <p className="text-lg font-extrabold mb-[1%]">
             Bem-vindo(a) ao Histórico!
           </p>
-          <p className="text-sm font-normal text-[#4B5563] ml-[10px]">
-            Aqui você encontra o registro das perguntas atendidas e o feedback dos alunos sobre o seu atendimento.
+          <p className="text-sm font-normal text-[#4B5563]">
+            Aqui você encontra o registro de todos os seus atendimentos finalizados.
           </p>
         </Card>
 
         {/* Card de quantidade + barra de busca */}
         <Card className={styles.cardPerguntasFinalizadas}>
-          <p className="text-lg font-extrabold ml-[10px] mb-1 mt-1 whitespace-nowrap">
-            Atendimentos Finalizados
-          </p>
-          <div className="flex items-center justify-center bg-primary text-white h-7 w-7 ml-[2%] mb-1 mt-1 rounded-md">
-            {atendimentosFiltrados.length}
-          </div>
+          <div className={`flex flex-col md:flex-row md:flex-wrap gap-2 w-full`}>
+            <div className={`flex items-center gap-2 titleGroup`}>
+              <p className="text-lg font-extrabold mb-1 mt-1 whitespace-nowrap">
+                Atendimentos Finalizados
+              </p>
+              <div className="flex items-center justify-center bg-primary text-white h-7 rounded-md px-2 min-w-[28px]">
+                {atendimentosFiltrados.length}
+              </div>
+            </div>
 
-          <input
-            type="search"
-            placeholder="Buscar"
-            value={busca}
-            onChange={(e) => setBusca(e.target.value)}
-            className="w-[40%] ml-[260px] mr-[16px] bg-gray-100 p-2 border border-gray-200 rounded-lg text-sm"
-          />
+            <input
+              type="search"
+              placeholder="Buscar por nome ou matrícula"
+              value={busca}
+              onChange={(e) => setBusca(e.target.value)}
+              className={`flex-1 w-full md:min-w-[150px] md:ml-2 breakSearch bg-gray-100 p-2 border border-gray-200 rounded-lg text-sm`}
+            />
+          </div>
         </Card>
 
         {/* Lista de atendimentos finalizados com modal */}
@@ -77,8 +80,8 @@ const atendimentosFiltrados = atendimentosFinalizados
       </Box>
 
       {/* COLUNA DIREITA */}
-      <Box className="flex flex-col w-1/2">
-        <Card className="w-95% p-[1%] mt-[81px] ml-[60px] mr-[29px] rounded-md drop-shadow-md">
+      <Box className="flex flex-col w-full md:w-1/2 md:pl-2 md:pr-2">
+        <Card className={styles.cardDetalhesAluno}>
           <DetalhesAluno aluno={alunoSelecionado} />
         </Card>
       </Box>
