@@ -850,4 +850,106 @@ export const mockAtendimentosFinalizados: Pergunta[] = [
       },
     ],
   },
+  {
+    id: 416,
+    type: "Atendimento",
+    description: "Teste de atendimento adicional para paginação.",
+    created_at: "2025-02-16T10:00:00.000Z",
+    status: "FINISHED",
+
+    student: {
+      id: 901,
+      name: "Ana Paula Souza",
+      email: "aninhasouzinha@gmail.com",
+      phone: [{ id: 1, user_id: 901, value: "62991112233" }],
+      ra: [
+        {
+          id: 1,
+          user_id: 901,
+          value: "1122334",
+          course: "Engenharia de Software",
+          class: "D",
+          semester: "3º",
+        },
+      ],
+      situation: "Ativo",
+      role: "Aluno",
+    },
+
+    resposta: [
+      {
+        remetente: "coordenador",
+        conteudo: "Olá Ana, como posso ajudar você hoje?",
+        timestamp: "2025-02-16T10:01:00.000Z",
+      },
+      {
+        remetente: "aluno",
+        conteudo: "Só queria testar mais um atendimento para ver a paginação.",
+        timestamp: "2025-02-16T10:02:15.000Z",
+      },
+      {
+        remetente: "coordenador",
+        conteudo: "Entendido! Fique à vontade para qualquer dúvida futura.",
+        timestamp: "2025-02-16T10:03:30.000Z",
+      },
+      {
+        remetente: "aluno",
+        conteudo: "Obrigada! Tenha um bom dia.",
+        timestamp: "2025-02-16T10:04:45.000Z",
+      }
+    ],
+  },
+  {
+    id: 417,
+    type: "Atendimento",
+    description: "Teste de atendimento extra para paginação.",
+    created_at: "2025-02-17T11:00:00.000Z",
+    status: "FINISHED",
+
+    student: {
+      id: 902,
+      name: "Carlos Eduardo Lima",
+      email: "carlinhosmaia@gmail.com",
+      phone: [{ id: 1, user_id: 902, value: "62992223344" }],
+      ra: [
+        {
+          id: 1,
+          user_id: 902,
+          value: "2233445",
+          course: "Ciência da Computação",
+          class: "E",
+          semester: "2º",
+        },
+      ],
+      situation: "Ativo",
+      role: "Aluno",
+    },
+    resposta: [
+      {
+        remetente: "coordenador",
+        conteudo: "Olá Carlos, em que posso ajudar você hoje?",
+        timestamp: "2025-02-17T11:01:00.000Z",
+      },
+      {
+        remetente: "aluno",
+        conteudo: "Estou apenas testando mais um atendimento para ver a paginação.",
+        timestamp: "2025-02-17T11:02:20.000Z",
+      },
+      {
+        remetente: "coordenador",
+        conteudo: "Perfeito! Fique à vontade para qualquer dúvida futura.",
+        timestamp: "2025-02-17T11:03:40.000Z",
+      },
+      {
+        remetente: "aluno",
+        conteudo: "Obrigado! Tenha um ótimo dia.",
+        timestamp: "2025-02-17T11:04:55.000Z",
+      },
+      {
+        remetente: "coordenador",
+        conteudo: "Igualmente, Carlos! Até mais.",
+        timestamp: "2025-02-17T11:05:30.000Z",
+      }
+    ],
+  }
 ];

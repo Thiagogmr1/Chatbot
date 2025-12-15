@@ -94,7 +94,7 @@
 
 @media print {
   @page {
-    margin-top: 20mm;
+    margin-top: 15mm;
     margin-bottom: 20mm;
   }
 }

@@ -3,6 +3,8 @@
 import { Box, Button, Typography } from "@mui/material";
 import type { Pergunta, Aluno } from "types/legacy";
 import HistoryIcon from '@mui/icons-material/History';
+import Pagination from "../components/Paginacao";
+import { useState, useEffect } from "react";
 
 interface Props {
   atendimentosFinalizados: Pergunta[];
@@ -34,13 +36,25 @@ export default function AtendimentosFinalizados({
     return acc;
   }, {} as Record<number, { aluno: Aluno; tickets: Pergunta[] }>);
 
+  const [page, setPage] = useState(0);
+  const rowsPerPage = 4;
+
   const listaAlunos = Object.values(atendimentosPorAluno);
+
+  useEffect(() => {
+    setPage(0);
+  }, [listaAlunos.length]);
 
   if (listaAlunos.length === 0) return null;
 
+  const alunosPaginados = listaAlunos.slice(
+    page * rowsPerPage,
+    (page + 1) * rowsPerPage
+  );
+
   return (
     <Box className="w-[96%] p-[1%] ml-[1.5%] mt-[10px] mb-[10px] drop-shadow-md space-y-3">
-      {listaAlunos.map(({ aluno, tickets }) => {
+      {alunosPaginados.map(({ aluno, tickets }) => {
         const selecionado = alunoSelecionado?.id === aluno.id;
         const ultimoTicket = tickets.sort(
           (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
@@ -149,6 +163,13 @@ export default function AtendimentosFinalizados({
           </Box>
         );
       })}
+      <Pagination
+        page={page}
+        rowsPerPage={rowsPerPage}
+        totalItems={listaAlunos.length}
+        totalPages={Math.ceil(listaAlunos.length / rowsPerPage)}
+        onPageChange={setPage}
+      />
     </Box>
   );
 }

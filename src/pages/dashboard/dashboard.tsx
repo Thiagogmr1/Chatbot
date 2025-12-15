@@ -4,14 +4,12 @@ import { useEffect, useState } from "react";
 import { Card, Box } from "@mui/material";
 import Swal from "sweetalert2";
 import React from "react";
-import Typography from "@mui/material/Typography";
-import Button from "@mui/material/Button";
-
 import styles from "./dashboard.module.css";
 import Message from "components/CaixaDeMensagem";
 import DetalhesAluno from "components/DetalhesDoAluno";
 import PerguntasEmAtendimento from "components/PerguntasEmAtendimento";
 import filtrarUsuarios from "../../utils/Filtros/filtroUsuarios";
+import Pagination from "../../components/Paginacao";
 import type { Aluno, Pergunta } from "types/legacy";
 import { useAtendimento } from "../../contexts/AtendimentoContext";
 import { useMemo } from "react";
@@ -740,100 +738,13 @@ export default function Dashboard() {
           />
 
           {/* ===== PAGINAÇÃO DOS PENDENTES ===== */}
-          <Box display="flex" justifyContent="center" alignItems="center" gap={2} mt={2}>
-
-            <Typography variant="body2">
-              {totalItems === 0
-                ? "0 resultados"
-                : `${page * rowsPerPage + 1}-
-                  ${Math.min((page + 1) * rowsPerPage, totalItems)}
-                  de ${totalItems}`}
-            </Typography>
-
-            <Box display="flex" gap={1} alignItems="center">
-
-              {/* Ir para o início */}
-              <Button
-                variant="outlined"
-                size="small"
-                onClick={() => setPage(0)}
-                disabled={page === 0}
-                sx={{ minWidth: 32, borderColor: "#102753", color: "#102753" }}
-              >
-                «
-              </Button>
-
-              {/* Voltar */}
-              <Button
-                variant="outlined"
-                size="small"
-                onClick={() => setPage((prev) => Math.max(prev - 1, 0))}
-                disabled={page === 0}
-                sx={{ minWidth: 32, borderColor: "#102753", color: "#102753" }}
-              >
-                ‹
-              </Button>
-
-              {/* Botões de páginas */}
-              {(() => {
-                const maxVisible = 3;
-                let start = Math.max(0, page - 1);
-                let end = Math.min(totalPages, start + maxVisible);
-
-                if (end - start < maxVisible) {
-                  start = Math.max(0, end - maxVisible);
-                }
-
-                const buttons = [];
-                for (let i = start; i < end; i++) {
-                  buttons.push(
-                    <Button
-                      key={i}
-                      variant={i === page ? "contained" : "outlined"}
-                      size="small"
-                      onClick={() => setPage(i)}
-                      sx={{
-                        minWidth: 32,
-                        padding: "4px 8px",
-                        backgroundColor: i === page ? "#102753" : "transparent",
-                        color: i === page ? "white" : "#102753",
-                        borderColor: "#102753",
-                        "&:hover": {
-                          backgroundColor: i === page ? "#102753" : "#e5e7eb",
-                        },
-                      }}
-                    >
-                      {i + 1}
-                    </Button>
-                  );
-                }
-
-                return buttons;
-              })()}
-
-              {/* Avançar */}
-              <Button
-                variant="outlined"
-                size="small"
-                onClick={() => setPage((prev) => Math.min(prev + 1, totalPages - 1))}
-                disabled={page >= totalPages - 1}
-                sx={{ minWidth: 32, borderColor: "#102753", color: "#102753" }}
-              >
-                ›
-              </Button>
-
-              {/* Ir para o fim */}
-              <Button
-                variant="outlined"
-                size="small"
-                onClick={() => setPage(totalPages - 1)}
-                disabled={page >= totalPages - 1}
-                sx={{ minWidth: 32, borderColor: "#102753", color: "#102753" }}
-              >
-                »
-              </Button>
-            </Box>
-          </Box>
+          <Pagination
+            page={page}
+            rowsPerPage={rowsPerPage}
+            totalItems={totalItems}
+            totalPages={totalPages}
+            onPageChange={setPage}
+          />
 
           <Card className={styles.cardPerguntasEmAtendimento}>
             <div className="flex flex-col md:flex-row md:flex-wrap md:items-center w-full gap-2">
@@ -873,87 +784,13 @@ export default function Dashboard() {
           />
 
           {/* ===== PAGINAÇÃO DOS ATENDIMENTOS ===== */}
-          <Box display="flex" justifyContent="center" alignItems="center" gap={2} mt={2} mb={2}>
-            <Typography variant="body2">
-              {totalItemsAtendimento === 0
-                ? "0 resultados"
-                : `${pageAtendimento * rowsPerPageAtendimento + 1}-
-                  ${Math.min((pageAtendimento + 1) * rowsPerPageAtendimento, totalItemsAtendimento)}
-                  de ${totalItemsAtendimento}`}
-            </Typography>
-
-            <Box display="flex" gap={1} alignItems="center">
-              <Button
-                variant="outlined"
-                size="small"
-                onClick={() => setPageAtendimento(0)}
-                disabled={pageAtendimento === 0}
-                sx={{ minWidth: 32, borderColor: "#102753", color: "#102753" }}
-              >
-                «
-              </Button>
-
-              <Button
-                variant="outlined"
-                size="small"
-                onClick={() => setPageAtendimento(prev => Math.max(prev - 1, 0))}
-                disabled={pageAtendimento === 0}
-                sx={{ minWidth: 32, borderColor: "#102753", color: "#102753" }}
-              >
-                ‹
-              </Button>
-
-              {(() => {
-                const maxVisible = 3;
-                let start = Math.max(0, pageAtendimento - 1);
-                let end = Math.min(totalPagesAtendimento, start + maxVisible);
-                if (end - start < maxVisible) start = Math.max(0, end - maxVisible);
-
-                const buttons = [];
-                for (let i = start; i < end; i++) {
-                  buttons.push(
-                    <Button
-                      key={i}
-                      variant={i === pageAtendimento ? "contained" : "outlined"}
-                      size="small"
-                      onClick={() => setPageAtendimento(i)}
-                      sx={{
-                        minWidth: 32,
-                        padding: "4px 8px",
-                        backgroundColor: i === pageAtendimento ? "#102753" : "transparent",
-                        color: i === pageAtendimento ? "white" : "#102753",
-                        borderColor: "#102753",
-                        "&:hover": { backgroundColor: i === pageAtendimento ? "#102753" : "#e5e7eb" },
-                      }}
-                    >
-                      {i + 1}
-                    </Button>
-                  );
-                }
-                return buttons;
-              })()}
-
-              <Button
-                variant="outlined"
-                size="small"
-                onClick={() => setPageAtendimento(prev => Math.min(prev + 1, totalPagesAtendimento - 1))}
-                disabled={pageAtendimento >= totalPagesAtendimento - 1}
-                sx={{ minWidth: 32, borderColor: "#102753", color: "#102753" }}
-              >
-                ›
-              </Button>
-
-              <Button
-                variant="outlined"
-                size="small"
-                onClick={() => setPageAtendimento(totalPagesAtendimento - 1)}
-                disabled={pageAtendimento >= totalPagesAtendimento - 1}
-                sx={{ minWidth: 32, borderColor: "#102753", color: "#102753" }}
-              >
-                »
-              </Button>
-            </Box>
-          </Box>
+          <Pagination
+            page={pageAtendimento}
+            rowsPerPage={rowsPerPageAtendimento}
+            totalItems={totalItemsAtendimento}
+            totalPages={totalPagesAtendimento}
+            onPageChange={setPageAtendimento}
+          />
       </Box>
   
       {/* COLUNA DIREITA */}
