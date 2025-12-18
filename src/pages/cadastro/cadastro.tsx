@@ -5,9 +5,10 @@ import {
   IconButton, Button, Box, Menu, MenuItem,
   Card, ListItemIcon, Table, TableBody, TableCell,
   TableContainer, TableHead, TableRow, Paper,
-  Switch, FormControlLabel, Typography, FormControl,
+  Switch, FormControlLabel, FormControl,
   InputLabel, Select
 } from '@mui/material';
+import { useIsMobile } from '../../hooks/useIsMobile';
 import type { SelectChangeEvent } from '@mui/material/Select';
 import AddIcon from '@mui/icons-material/Add';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
@@ -15,7 +16,7 @@ import EditIcon from '@mui/icons-material/Edit';
 import axios from 'axios';
 import { useEffect } from 'react';
 import Swal from 'sweetalert2';
-
+import Pagination from '../../components/Paginacao';
 import style from './cadastro.module.css';
 import ModalCadastrarUsuario from 'components/modals/modalCadastrarUsuario';
 import type { FormDataType } from 'components/modals/modalCadastrarUsuario';
@@ -39,7 +40,7 @@ export default function Cadastro() {
   const [menuUser, setMenuUser] = useState<any>(null);
   const [page, setPage] = useState(0);
   const [situationFilter, setSituationFilter] = useState<'ALL' | 'ACTIVE' | 'INACTIVE' | 'DELETED'>('ALL');
-  const [rowsPerPage] = useState(6);
+  const [rowsPerPage] = useIsMobile() ? useState(4) : useState(6);
 
   // Função para buscar usuários
   const fetchUsers = async () => {
@@ -848,109 +849,13 @@ export default function Cadastro() {
               mb: 1.5
             }}
           >
-            {/* Barra de paginação compacta */}
-            <Box display="flex" alignItems="center" gap={2}>
-              <Typography variant="body2">
-                {`${page * rowsPerPage + 1}-${Math.min(
-                  (page + 1) * rowsPerPage,
-                  filteredUsers.length
-                )} de ${filteredUsers.length}`}
-              </Typography>
-
-              {/* Controles de navegação */}
-              <Box display="flex" gap={1} alignItems="center">
-                {/* Ir para o início */}
-                <Button
-                  variant="outlined"
-                  size="small"
-                  onClick={() => setPage(0)}
-                  disabled={page === 0}
-                  sx={{ minWidth: 32, borderColor: '#102753', color: '#102753' }}
-                >
-                  «
-                </Button>
-
-                {/* Voltar uma */}
-                <Button
-                  variant="outlined"
-                  size="small"
-                  onClick={() => setPage((prev) => Math.max(prev - 1, 0))}
-                  disabled={page === 0}
-                  sx={{ minWidth: 32, borderColor: '#102753', color: '#102753' }}
-                >
-                  ‹
-                </Button>
-
-                {/* Botões de páginas visíveis */}
-                {(() => {
-                  const totalPages = Math.ceil(filteredUsers.length / rowsPerPage);
-                  const maxVisible = 3;
-
-                  // Define o primeiro e último botão visível
-                  let start = Math.max(0, page - 1);
-                  let end = Math.min(totalPages, start + maxVisible);
-
-                  // Ajusta se estiver perto do final
-                  if (end - start < maxVisible) {
-                    start = Math.max(0, end - maxVisible);
-                  }
-
-                  const pages = [];
-                  for (let i = start; i < end; i++) {
-                    pages.push(
-                      <Button
-                        key={i}
-                        variant={i === page ? 'contained' : 'outlined'}
-                        size="small"
-                        onClick={() => setPage(i)}
-                        sx={{
-                          minWidth: 32,
-                          padding: '4px 8px',
-                          backgroundColor: i === page ? '#102753' : 'transparent',
-                          color: i === page ? 'white' : '#102753',
-                          borderColor: '#102753',
-                          '&:hover': {
-                            backgroundColor: i === page ? '#102753' : '#e5e7eb',
-                          },
-                        }}
-                      >
-                        {i + 1}
-                      </Button>
-                    );
-                  }
-
-                  return pages;
-                })()}
-
-                {/* Avançar uma */}
-                <Button
-                  variant="outlined"
-                  size="small"
-                  onClick={() =>
-                    setPage((prev) =>
-                      Math.min(prev + 1, Math.ceil(filteredUsers.length / rowsPerPage) - 1)
-                    )
-                  }
-                  disabled={page >= Math.ceil(filteredUsers.length / rowsPerPage) - 1}
-                  sx={{ minWidth: 32, borderColor: '#102753', color: '#102753' }}
-                >
-                  ›
-                </Button>
-
-                {/* Ir para o fim */}
-                <Button
-                  variant="outlined"
-                  size="small"
-                  onClick={() =>
-                    setPage(Math.ceil(filteredUsers.length / rowsPerPage) - 1)
-                  }
-                  disabled={page >= Math.ceil(filteredUsers.length / rowsPerPage) - 1}
-                  sx={{ minWidth: 32, borderColor: '#102753', color: '#102753' }}
-                >
-                  »
-                </Button>
-              </Box>
-            </Box>
+            <Pagination
+              page={page}
+              rowsPerPage={rowsPerPage}
+              totalPages={Math.ceil(filteredUsers.length / rowsPerPage)}
+              totalItems={filteredUsers.length}
+              onPageChange={setPage}
+            />
           </Box>
         </TableContainer>
       </div>
