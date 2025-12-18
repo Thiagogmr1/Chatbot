@@ -32,11 +32,13 @@ export const mockEmAtendimento: Pergunta[] = [
       {
         remetente: "aluno",
         conteudo: "Não estou conseguindo enviar meu documento no portal.",
+        timestamp: "2025-02-10T10:21:00.000Z",
       },
       {
         remetente: "coordenador",
         conteudo:
           "Olá Lucas! Pode me enviar uma captura de tela mostrando o erro?",
+        timestamp: "2025-02-10T10:25:00.000Z",
       },
     ],
   },
@@ -72,14 +74,17 @@ export const mockEmAtendimento: Pergunta[] = [
       {
         remetente: "aluno",
         conteudo: "Posso remarcar meu atendimento para amanhã?",
+        timestamp: "2025-02-14T15:32:00.000Z",
       },
       {
         remetente: "coordenador",
         conteudo: "Claro, vou verificar os horários disponíveis.",
+        timestamp: "2025-02-14T15:35:00.000Z",
       },
       {
         remetente: "coordenador",
         conteudo: "Te retorno em alguns minutos!",
+        timestamp: "2025-02-14T15:36:00.000Z",
       },
     ],
   },
