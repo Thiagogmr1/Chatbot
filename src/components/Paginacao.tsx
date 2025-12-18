@@ -1,4 +1,5 @@
 import { Box, Button, Typography } from "@mui/material";
+import { useIsMobile } from "../hooks/useIsMobile";
 
 interface PaginationProps {
   page: number;
@@ -15,17 +16,20 @@ export default function Pagination({
   totalPages,
   onPageChange,
 }: PaginationProps) {
-  const maxVisible = 3;
+  
+const isMobile = useIsMobile();
+  
+const maxVisible = 3;
 
-  let start = Math.max(0, page - 1);
-  let end = Math.min(totalPages, start + maxVisible);
+let start = Math.max(0, page - 1);
+let end = Math.min(totalPages, start + maxVisible);
 
-  if (end - start < maxVisible) {
+if (end - start < maxVisible) {
     start = Math.max(0, end - maxVisible);
-  }
+}
 
-  return (
-    <Box display="flex" justifyContent="center" alignItems="center" gap={2} mt={2}>
+return (
+    <Box display="flex" justifyContent="center" alignItems="center" gap={2} mt={2} mb={2} flexDirection={isMobile ? "column" : "row"}>
       <Typography variant="body2">
         {totalItems === 0
           ? "0 resultados"
@@ -35,16 +39,19 @@ export default function Pagination({
       </Typography>
 
       <Box display="flex" gap={1} alignItems="center">
+        
         {/* Início */}
-        <Button
-          variant="outlined"
-          size="small"
-          onClick={() => onPageChange(0)}
-          disabled={page === 0}
-          sx={{ minWidth: 32, borderColor: "#102753", color: "#102753" }}
-        >
-          «
-        </Button>
+        {!isMobile && (
+            <Button
+            variant="outlined"
+            size="small"
+            onClick={() => onPageChange(0)}
+            disabled={page === 0}
+            sx={{ minWidth: isMobile ? 64 : 32, borderColor: "#102753", color: "#102753" }}
+            >
+            «
+            </Button>
+        )}
 
         {/* Voltar */}
         <Button
@@ -52,7 +59,7 @@ export default function Pagination({
           size="small"
           onClick={() => onPageChange(Math.max(page - 1, 0))}
           disabled={page === 0}
-          sx={{ minWidth: 32, borderColor: "#102753", color: "#102753" }}
+          sx={{ minWidth: isMobile ? 64 : 32, borderColor: "#102753", color: "#102753" }}
         >
           ‹
         </Button>
@@ -91,21 +98,24 @@ export default function Pagination({
           size="small"
           onClick={() => onPageChange(Math.min(page + 1, totalPages - 1))}
           disabled={page >= totalPages - 1}
-          sx={{ minWidth: 32, borderColor: "#102753", color: "#102753" }}
+          sx={{ minWidth: isMobile ? 64 : 32, borderColor: "#102753", color: "#102753" }}
         >
           ›
         </Button>
 
         {/* Fim */}
-        <Button
-          variant="outlined"
-          size="small"
-          onClick={() => onPageChange(totalPages - 1)}
-          disabled={page >= totalPages - 1}
-          sx={{ minWidth: 32, borderColor: "#102753", color: "#102753" }}
-        >
-          »
-        </Button>
+        {!isMobile && (
+            <Button
+            variant="outlined"
+            size="small"
+            onClick={() => onPageChange(totalPages - 1)}
+            disabled={page >= totalPages - 1}
+            sx={{ minWidth: isMobile ? 64 : 32, borderColor: "#102753", color: "#102753" }}
+            >
+            »
+            </Button>
+        )}
+        
       </Box>
     </Box>
   );
