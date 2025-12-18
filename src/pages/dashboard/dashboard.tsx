@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo, useRef } from "react";
+import { useIsMobile } from "../../hooks/useIsMobile";
 import { Card, Box } from "@mui/material";
 import Swal from "sweetalert2";
 import React from "react";
@@ -12,7 +13,6 @@ import filtrarUsuarios from "../../utils/Filtros/filtroUsuarios";
 import Pagination from "../../components/Paginacao";
 import type { Aluno, Pergunta } from "types/legacy";
 import { useAtendimento } from "../../contexts/AtendimentoContext";
-import { useMemo } from "react";
 import { mockPendentes } from "../../mocks/mockPendentes";
 import { USE_MOCKS } from "../../config/appConfig";
 import { connectSocket, getSocket } from "../../services/socket";
@@ -26,6 +26,9 @@ interface Resposta {
 }
 
 export default function Dashboard() {
+
+  const isMobile = useIsMobile();
+
   const {
     emAtendimento,
     setEmAtendimento,
@@ -285,10 +288,13 @@ export default function Dashboard() {
     };
   }, []);
 
+  const isAutoPageChangePendentes = useRef(false);
+  const isAutoPageChangeAtendimento = useRef(false);
+
   // ======== Pagination de pendentes =======
   const [page, setPage] = React.useState(0);
-  const rowsPerPage = 3;
-
+  const rowsPerPage = isMobile ? 2 : 3;
+  
   const totalItems = pendentesOrdenados.length;
   const totalPages = Math.ceil(totalItems / rowsPerPage);
 
@@ -305,13 +311,13 @@ export default function Dashboard() {
   }, [buscaPendentes]);
 
   useEffect(() => {
-    setPage(0);
+    setPageAtendimento(0);
   }, [buscaAtendimento]);
 
   // ======== Pagination de atendimento =======
   const [pageAtendimento, setPageAtendimento] = useState(0);
-  const rowsPerPageAtendimento = 3;
-
+  const rowsPerPageAtendimento = isMobile ? 1 : 3;
+  
   const totalItemsAtendimento = emAtendimentoFiltrados.length;
   const totalPagesAtendimento = Math.ceil(totalItemsAtendimento / rowsPerPageAtendimento);
 
@@ -322,8 +328,72 @@ export default function Dashboard() {
     );
   }, [emAtendimentoFiltrados, pageAtendimento, rowsPerPageAtendimento]);
 
+  // Ajusta página ao mudar rowsPerPage (redimensionar tela) - pendentes
+  useEffect(() => {
+    if (expandedPendente === null) return;
+  
+    // Salva o índice da pergunta expandida
+    const index = pendentesOrdenados.findIndex(
+      (p) => p.id === expandedPendente
+    );
+  
+    if (index === -1) return;
+  
+    const newPage = Math.floor(index / rowsPerPage);
+  
+    // Atualiza a página se for diferente da atual
+    if (newPage !== page) {
+      isAutoPageChangePendentes.current = true;
+      setPage(newPage);
+    }
+  }, [rowsPerPage]);
+
+  // Ajusta página ao mudar rowsPerPage (redimensionar tela) - em atendimento
+  useEffect(() => {
+    if (expandedAtendimento === null) return;
+
+    // Salva o índice da pergunta expandida
+    const index = emAtendimentoFiltrados.findIndex(
+      (p) => p.id === expandedAtendimento
+    );
+
+    if (index === -1) return;
+
+    const newPage = Math.floor(index / rowsPerPageAtendimento);
+
+    // Atualiza a página se for diferente da atual
+    if (newPage !== pageAtendimento) {
+      isAutoPageChangeAtendimento.current = true;
+      setPageAtendimento(newPage);
+    }
+  }, [rowsPerPageAtendimento]);
+
+  // Garante que a página de pendentes exista ao mudar layout (mobile -> desktop)
+  useEffect(() => {
+    if (page > totalPages - 1) {
+      isAutoPageChangePendentes.current = true;
+      setPage(
+        Math.max(0, totalPages - 1)
+      );
+    }
+  }, [rowsPerPage, totalPages]);
+
+  // Garante que a página de atendimento exista ao mudar layout (mobile -> desktop)
+  useEffect(() => {
+    if (pageAtendimento > totalPagesAtendimento - 1) {
+      isAutoPageChangeAtendimento.current = true;
+      setPageAtendimento(
+        Math.max(0, totalPagesAtendimento - 1)
+      );
+    }
+  }, [rowsPerPageAtendimento, totalPagesAtendimento]);
+
   // Troca de página de pendentes
   useEffect(() => {
+    if (isAutoPageChangePendentes.current) {
+      isAutoPageChangePendentes.current = false;
+      return;
+    }
     if (expandedPendente !== null) {
       setExpandedPendente(null);      // fecha pergunta pendente
       setAlunoSelecionado(null);      // fecha card do aluno pendente
@@ -332,12 +402,15 @@ export default function Dashboard() {
 
   // Troca de página de em atendimento
   useEffect(() => {
+    if (isAutoPageChangeAtendimento.current) {
+      isAutoPageChangeAtendimento.current = false;
+      return;
+    }
     if (expandedAtendimento !== null) {
       setExpandedAtendimento(null);   // fecha pergunta em atendimento
       setAlunoSelecionado(null);      // fecha card do aluno em atendimento
     }
   }, [pageAtendimento]);
-
 
   useEffect(() => {
     console.log("📊 [MONITOR] Estado emAtendimento (context) atualizado:", 
@@ -769,7 +842,7 @@ export default function Dashboard() {
 
           {/* Lista de perguntas em atendimento */}
           <PerguntasEmAtendimento
-            perguntas={emAtendimento}
+            perguntas={paginatedEmAtendimento}
             setEmAtendimento={setEmAtendimento}
             respostas={respostas}
             handleChangeResposta={handleChangeResposta}
@@ -793,12 +866,14 @@ export default function Dashboard() {
           />
       </Box>
   
-      {/* COLUNA DIREITA */}
-      <Box className="flex flex-col w-full md:w-1/2 md:pl-2 md:pr-2">
-        <Card className={styles.cardDetalhesAluno}>
-          <DetalhesAluno aluno={alunoSelecionado} />
-        </Card>
-      </Box>
+      {/* COLUNA DIREITA (desktop) */}
+      {!isMobile && (
+        <Box className="flex flex-col w-full md:w-1/2 md:pl-2 md:pr-2">
+          <Card className={styles.cardDetalhesAluno}>
+            <DetalhesAluno aluno={alunoSelecionado} />
+          </Card>
+        </Box>
+      )}
     </Box>
   );
 }
