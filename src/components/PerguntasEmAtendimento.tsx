@@ -7,7 +7,9 @@ import { useState, useEffect, useRef } from "react";
 import React from "react";
 import filtrarUsuarios from "../utils/Filtros/filtroUsuarios";
 import { getSocket } from "../services/socket";
+import { useIsMobile } from "../hooks/useIsMobile";
 import api from "../services/api";
+import DetalhesAluno from "./DetalhesDoAluno";
 
 interface Props {
   perguntas: Pergunta[];
@@ -48,6 +50,9 @@ export default function PerguntasEmAtendimento({
   const messageContainersRef = useRef<Record<number, HTMLDivElement | null>>({});
   const containerRef = useRef<HTMLDivElement | null>(null);
   const accordionRefs = useRef<Record<number, HTMLDivElement | null>>({});
+  const detalhesAlunoRef = useRef<Record<number, HTMLDivElement | null>>({});
+
+  const isMobile = useIsMobile();
 
   // ⭐ Função auxiliar para scroll
   const scrollToBottom = (ticketId: number) => {
@@ -68,6 +73,26 @@ export default function PerguntasEmAtendimento({
       scrollToBottom(expandedAtendimento);
     }
   }, [expandedAtendimento, perguntas]);
+
+  useEffect(() => {
+    if (!isMobile) return;
+    if (!expandedAtendimento) return;
+  
+    const el = detalhesAlunoRef.current[expandedAtendimento];
+  
+    if (el) {
+      setTimeout(() => {
+        const y =
+          el.getBoundingClientRect().top +
+          window.pageYOffset - 10;
+  
+        window.scrollTo({
+          top: y,
+          behavior: "smooth",
+        });
+      }, 150);
+    }
+  }, [expandedAtendimento, isMobile]);
 
   useEffect(() => {
     console.log("📨 [PerguntasEmAtendimento] Perguntas atualizadas:", {
@@ -235,167 +260,185 @@ export default function PerguntasEmAtendimento({
           Nenhum aluno encontrado.
         </Typography>
       ) : (
-        <div ref={containerRef} className="space-y-3 overflow-y-auto overflow-x-hidden max-h-[60vh] pr-2">
+        <div ref={containerRef} className="space-y-3 overflow-y-auto overflow-x-hidden pr-2" style={{ maxHeight: isMobile? "70vh" : "60vh" }}>
           {perguntasFiltradas.map((p) => {
             const createdAt = new Date(p.created_at);
             const data = createdAt.toLocaleDateString();
             const hora = createdAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
             return (
-              <Accordion
-                key={`${p.id}`}
-                ref={(el: HTMLDivElement | null) => { accordionRefs.current[p.id] = el; }}
-                expanded={expandedAtendimento === p.id}
-                onChange={(_, isExpanded) => {
-                  setExpandedAtendimento(isExpanded ? p.id : null);
-                  if (isExpanded) {
-                    setExpandedPendente(null);
-                    onSelectAluno(p.student || null);
-                  } else {
-                    onSelectAluno(null);
-                  }
-                }}
-              >
-                <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-                  <div className="flex flex-wrap justify-between w-full items-start gap-2">
-                    <div className="flex flex-wrap items-center gap-1 min-w-0">
-                      <span className="font-medium">{p.student?.name}</span>
-                      <span className="mx-2" style={{ transform: "scale(1.5)", display: "inline-block" }}>•</span>
-                      <span className="text-primary">{p.type}</span>
+              <Box key={`container-accordion-${p.id}`}>
+                <Accordion
+                  key={`${p.id}`}
+                  ref={(el: HTMLDivElement | null) => { accordionRefs.current[p.id] = el; }}
+                  expanded={expandedAtendimento === p.id}
+                  onChange={(_, isExpanded) => {
+                    setExpandedAtendimento(isExpanded ? p.id : null);
+                    if (isExpanded) {
+                      setExpandedPendente(null);
+                      onSelectAluno(p.student || null);
+                    } else {
+                      onSelectAluno(null);
+                    }
+                  }}
+                >
+                  <AccordionSummary expandIcon={<ExpandMoreIcon />} sx={{
+                        '&:focus': { outline: 'none' },
+                        '&.Mui-focusVisible': { outline: 'none', boxShadow: 'none' },
+                      }}>
+                    <div className="flex flex-wrap justify-between w-full items-start gap-2">
+                      <div className="flex flex-wrap items-center gap-1 min-w-0">
+                        <span className="font-medium">{p.student?.name}</span>
+                        <span className="mx-2" style={{ transform: "scale(1.5)", display: "inline-block" }}>•</span>
+                        <span className="text-primary">{p.type}</span>
+                      </div>
+                      <div className="whitespace-nowrap text-gray-500">
+                        <span>{data}</span>
+                        <span className="mx-2" style={{ transform: "scale(1.5)", display: "inline-block" }}>•</span>
+                        <span>{hora}</span>
+                      </div>
                     </div>
-                    <div className="whitespace-nowrap text-gray-500">
-                      <span>{data}</span>
-                      <span className="mx-2" style={{ transform: "scale(1.5)", display: "inline-block" }}>•</span>
-                      <span>{hora}</span>
-                    </div>
-                  </div>
-                </AccordionSummary>
+                  </AccordionSummary>
 
-                <AccordionDetails>
-                  {/* CONTAINER COM REF CONECTADA */}
-                  <Box
-                    ref={(el: HTMLDivElement | null) => {
-                      messageContainersRef.current[p.id] = el;
-                    }}
-                    sx={{
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: 1,
-                      mt: -1,
-                      maxHeight: "300px",
-                      overflowY: "auto",
-                      pr: 1,
-                      scrollBehavior: "smooth",
-                      "&::-webkit-scrollbar": {
-                        width: "6px",
-                      },
-                      "&::-webkit-scrollbar-track": {
-                        background: "#f1f1f1",
-                        borderRadius: "3px",
-                      },
-                      "&::-webkit-scrollbar-thumb": {
-                        background: "#888",
-                        borderRadius: "3px",
-                      },
-                      "&::-webkit-scrollbar-thumb:hover": {
-                        background: "#555",
-                      },
-                    }}
-                  >
-                    <Box sx={{ alignSelf: "flex-start", backgroundColor: "#e5e7eb", color: "#000", padding: "8px 12px", borderRadius: "12px", maxWidth: "70%", wordWrap: "break-word" }}>
-                      <Typography variant="subtitle2" sx={{ fontWeight: "bold"}}>{p.student?.name}:</Typography>
-                      <Typography variant="body2">{p.description}</Typography>
-                      <Typography variant="caption" display="block" align="right" sx={{ opacity: 0.7 }}>
-                        {new Date(p.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                      </Typography>
-                    </Box>
-
-                    {p.resposta?.map((m: Resposta, idx) => (
-                      <Box
-                        key={idx}
-                        sx={{
-                          alignSelf: m.remetente === "coordenador" ? "flex-end" : "flex-start",
-                          backgroundColor: m.remetente === "coordenador" ? "#3b82f6" : "#e5e7eb",
-                          color: m.remetente === "coordenador" ? "#fff" : "#000",
-                          padding: "12px 16px",
-                          borderRadius: "12px",
-                          maxWidth: "70%",
-                          wordWrap: "break-word",
-                          boxShadow: "0 1px 3px rgba(0,0,0,0.1)",
-                        }}
-                      >
-                        <Typography variant="body2">
-                          <strong>{m.userSender?.name || (m.remetente === "coordenador" ? usuarioLogado : p.student?.name)}:</strong>
-                          <br />
-                          {m.conteudo}
-                          {m.timestamp && (
-                            <Typography variant="caption" display="block" align="right" sx={{ opacity: 0.7 }}>
-                              {new Date(m.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                            </Typography>
-                          )}
+                  <AccordionDetails>
+                    {/* CONTAINER COM REF CONECTADA */}
+                    <Box
+                      ref={(el: HTMLDivElement | null) => {
+                        messageContainersRef.current[p.id] = el;
+                      }}
+                      sx={{
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: 1,
+                        mt: -1,
+                        maxHeight: isMobile ? "20vh" : "50vh",
+                        overflowY: "auto",
+                        pr: 1,
+                        scrollBehavior: "smooth",
+                        "&::-webkit-scrollbar": {
+                          width: "6px",
+                        },
+                        "&::-webkit-scrollbar-track": {
+                          background: "#f1f1f1",
+                          borderRadius: "3px",
+                        },
+                        "&::-webkit-scrollbar-thumb": {
+                          background: "#888",
+                          borderRadius: "3px",
+                        },
+                        "&::-webkit-scrollbar-thumb:hover": {
+                          background: "#555",
+                        },
+                      }}
+                    >
+                      <Box sx={{ alignSelf: "flex-start", backgroundColor: "#e5e7eb", color: "#000", padding: "8px 12px", borderRadius: "12px", maxWidth: "70%", wordWrap: "break-word" }}>
+                        <Typography variant="subtitle2" sx={{ fontWeight: "bold"}}>{p.student?.name}:</Typography>
+                        <Typography variant="body2">{p.description}</Typography>
+                        <Typography variant="caption" display="block" align="right" sx={{ opacity: 0.7 }}>
+                          {new Date(p.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                         </Typography>
                       </Box>
-                    ))}
-                    
-                    {/* ELEMENTO VAZIO PARA SCROLL */}
-                    <div style={{ height: "1px", visibility: "hidden" }} />
-                  </Box>
 
-                  <TextField
-                    fullWidth
-                    variant="outlined"
-                    value={respostas[p.id] || ""}
-                    onChange={(e) => handleChangeResposta(p.id, e.target.value)}
-                    placeholder="Digite sua resposta..."
-                    multiline
-                    rows={3}
-                    sx={{ mt: 1, mb: 1 }}
-                  />
+                      {p.resposta?.map((m: Resposta, idx) => (
+                        <Box
+                          key={idx}
+                          sx={{
+                            alignSelf: m.remetente === "coordenador" ? "flex-end" : "flex-start",
+                            backgroundColor: m.remetente === "coordenador" ? "#3b82f6" : "#e5e7eb",
+                            color: m.remetente === "coordenador" ? "#fff" : "#000",
+                            padding: "12px 16px",
+                            borderRadius: "12px",
+                            maxWidth: "70%",
+                            wordWrap: "break-word",
+                            boxShadow: "0 1px 3px rgba(0,0,0,0.1)",
+                          }}
+                        >
+                          <Typography variant="body2">
+                            <strong>{m.userSender?.name || (m.remetente === "coordenador" ? usuarioLogado : p.student?.name)}:</strong>
+                            <br />
+                            {m.conteudo}
+                            {m.timestamp && (
+                              <Typography variant="caption" display="block" align="right" sx={{ opacity: 0.7 }}>
+                                {new Date(m.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                              </Typography>
+                            )}
+                          </Typography>
+                        </Box>
+                      ))}
+                      
+                      {/* ELEMENTO VAZIO PARA SCROLL */}
+                      <div style={{ height: "1px", visibility: "hidden" }} />
+                    </Box>
 
-                  <Box sx={{ display: "flex", justifyContent: "center", gap: 6, mt: 2 }}>
-                    {/* Botão Enviar resposta */}
-                    <Button
-                        disabled={!respostas[p.id]?.trim()}
-                        onClick={() => confirmarEnvioResposta(p.id)}
-                        style={{
-                          color: 'white',
-                          fontWeight: '500',
-                        }}
-                        sx={{
-                          width: { xs: "95%", sm: "220px" },
-                          height: "48px",
-                          bgcolor: "#1a2852",
-                          borderRadius: "8px",
-                          opacity: !respostas[p.id]?.trim() ? 0.5 : 1,
-                          cursor: !respostas[p.id]?.trim() ? "not-allowed" : "pointer",
-                          "&:hover": {
-                            bgcolor: "#141e3d",
-                          },
-                        }}
-                      >
-                        Enviar Resposta
-                      </Button>
+                    <TextField
+                      fullWidth
+                      variant="outlined"
+                      value={respostas[p.id] || ""}
+                      onChange={(e) => handleChangeResposta(p.id, e.target.value)}
+                      placeholder="Digite sua resposta..."
+                      multiline
+                      rows={3}
+                      sx={{ mt: 1, mb: 1 }}
+                    />
 
-                      {/* Botão Finalizar */}
+                    <Box sx={{ display: "flex", justifyContent: "center", gap: 6, mt: 2 }}>
+                      {/* Botão Enviar resposta */}
                       <Button
-                        onClick={() => onFinalizarAtendimento(p)}
-                        sx={{
-                          width: { xs: "95%", sm: "220px" },
-                          height: "48px",
-                          bgcolor: "#1a2852",
-                          color: "white",
-                          fontWeight: 500,
-                          borderRadius: "8px",
-                          "&:hover": {
-                            bgcolor: "#141e3d",
-                          },
-                        }}
-                      >
-                        Finalizar
-                      </Button>
+                          disabled={!respostas[p.id]?.trim()}
+                          onClick={() => confirmarEnvioResposta(p.id)}
+                          style={{
+                            color: 'white',
+                            fontWeight: '500',
+                          }}
+                          sx={{
+                            width: { xs: "95%", sm: "220px" },
+                            height: "48px",
+                            bgcolor: "#1a2852",
+                            borderRadius: "8px",
+                            opacity: !respostas[p.id]?.trim() ? 0.5 : 1,
+                            cursor: !respostas[p.id]?.trim() ? "not-allowed" : "pointer",
+                            "&:hover": {
+                              bgcolor: "#141e3d",
+                            },
+                          }}
+                        >
+                          Enviar Resposta
+                        </Button>
+
+                        {/* Botão Finalizar */}
+                        <Button
+                          onClick={() => onFinalizarAtendimento(p)}
+                          sx={{
+                            width: { xs: "95%", sm: "220px" },
+                            height: "48px",
+                            bgcolor: "#1a2852",
+                            color: "white",
+                            fontWeight: 500,
+                            borderRadius: "8px",
+                            "&:hover": {
+                              bgcolor: "#141e3d",
+                            },
+                          }}
+                        >
+                          Finalizar
+                        </Button>
+                    </Box>
+                  </AccordionDetails>
+                </Accordion>
+
+                {/* Detalhes do Aluno abaixo do accordion para mobile */}
+                {isMobile && expandedAtendimento === p.id && (
+                  <Box 
+                    className="mt-2 mb-4" 
+                    sx={{ display: 'block', background: '#ffffff', padding: '20px', borderRadius: '8px' }} 
+                    ref={(el: HTMLDivElement | null) => {
+                      detalhesAlunoRef.current[p.id] = el;
+                    }}
+                  >
+                    <DetalhesAluno aluno={p.student || null} />
                   </Box>
-                </AccordionDetails>
-              </Accordion>
+                )}
+              </Box>
             );
           })}
         </div>
