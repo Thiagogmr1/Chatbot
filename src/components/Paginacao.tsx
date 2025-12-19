@@ -33,8 +33,7 @@ return (
       <Typography variant="body2">
         {totalItems === 0
           ? "0 resultados"
-          : `${page * rowsPerPage + 1}-
-            ${Math.min((page + 1) * rowsPerPage, totalItems)}
+          : `${page * rowsPerPage + 1}- ${Math.min((page + 1) * rowsPerPage, totalItems)}
             de ${totalItems}`}
       </Typography>
 
