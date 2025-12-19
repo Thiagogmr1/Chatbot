@@ -1,6 +1,6 @@
 "use client";
 
-import { Box, Button, Typography } from "@mui/material";
+import { Box, Button, Typography, Stack } from "@mui/material";
 import type { Pergunta, Aluno } from "types/legacy";
 import HistoryIcon from '@mui/icons-material/History';
 import Pagination from "../components/Paginacao";
@@ -80,57 +80,43 @@ export default function AtendimentosFinalizados({
               transition: "all 0.2s ease-in-out",
             }}
           >
-            <Box sx={{ flex: 1, minWidth: 0 }}>
-              <Typography sx={{ lineHeight: 1.4 }}>
-                
-                {/* Nome */}
-                <strong style={{ fontSize: '1rem' }}>
+                      {/* INFORMAÇÕES DO ALUNO */}
+          <Box sx={{ flex: 1, minWidth: 0 }}>
+            <Stack spacing={0.5}>
+              <Stack
+                direction="row"
+                alignItems="center"
+                spacing={0.5}
+                flexWrap="wrap"
+              >
+                <Typography fontWeight={600} fontSize="1rem">
                   {aluno.name}
-                </strong>
+                </Typography>
 
-                {/* RA */}
-                <Box
-                  component="span"
-                  className="text-primary"
-                  sx={{
-                    mx: 0.5,
-                    fontWeight: "bold",
-                    fontSize: "0.85rem",
-                    display: { xs: "block", sm: "block", md: "inline", lg: "inline"},
-                  }}
+                <Typography
+                  fontSize="0.85rem"
+                  fontWeight={600}
+                  color="#102753"
                 >
                   • RA: {aluno.ra?.[0]?.value || "N/A"}
-                </Box>
-                < br/>
-                {/* Total de atendimentos */}
-                <Box
-                  component="span"
-                  sx={{
-                    mt: "15px",
-                    fontSize: '0.85rem',
-                    color: '#6b7280',
-                    display: { xs: "block", sm: "block", md: "inline", lg: "inline"},
-                  }}
-                >
-                  {totalTickets} atendimento{totalTickets !== 1 ? 's' : ''}
-                </Box>
+                </Typography>
+              </Stack>
 
-                {/* Último atendimento */}
-                <Box
-                  component="span"
-                  sx={{
-                    color: '#4B5563',
-                    mx: 0.5,
-                    display: { xs: "block", sm: "inline" },
-                    fontSize: '0.9rem',
-                  }}
-                >
-                  • Último: {new Date(ultimoTicket.created_at).toLocaleDateString("pt-BR")}
-                </Box>
+              <Typography
+                fontSize="0.85rem"
+                color="text.secondary"
+              >
+                {totalTickets} atendimento
+                {totalTickets !== 1 ? "s" : ""} • Último:{" "}
+                {new Date(
+                  ultimoTicket.created_at
+                ).toLocaleDateString("pt-BR")}
               </Typography>
-            </Box>
+            </Stack>
+          </Box>
             
-            <Box flex={"0"}>
+          {/* BOTÃO VER HISTÓRICO */}
+            <Box sx={{ ml: { xs: 2, md: 3 } }}>
               <Button
                 onClick={(e) => {
                   e.stopPropagation();
@@ -140,9 +126,10 @@ export default function AtendimentosFinalizados({
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
+                  flexDirection: { xs: "column", sm: "row" },
                   gap: 1,
 
-                  minWidth: { xs: "100px", sm: "100px", md: "100px", lg: "180px" },
+                  minWidth: { xs: "100%", sm: "100px", md: "180px" },
                   height: "auto",
 
                   color: "white",
@@ -156,8 +143,19 @@ export default function AtendimentosFinalizados({
                   },
                 }}
               >
-                <HistoryIcon sx={{ color: "white" }} />
-                  Ver Histórico
+                <HistoryIcon />
+                <Typography
+                  component="span"
+                  sx={{ display: { xs: "none", sm: "none", md: "inline" } }}
+                >
+                  Ver histórico
+                </Typography>
+                <Typography
+                  component="span"
+                  sx={{ display: { sm: "inline", md: "none" } }}
+                >
+                  Histórico
+                </Typography>
               </Button>
             </Box>
           </Box>
