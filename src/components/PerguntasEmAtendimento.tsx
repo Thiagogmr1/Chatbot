@@ -260,7 +260,7 @@ export default function PerguntasEmAtendimento({
           Nenhum aluno encontrado.
         </Typography>
       ) : (
-        <div ref={containerRef} className="space-y-3 overflow-y-auto overflow-x-hidden pr-2" style={{ maxHeight: isMobile? "70vh" : "60vh" }}>
+        <div ref={containerRef} className="space-y-3 overflow-y-auto overflow-x-hidden pr-2" style={{ maxHeight: isMobile? "85vh" : "60vh" }}>
           {perguntasFiltradas.map((p) => {
             const createdAt = new Date(p.created_at);
             const data = createdAt.toLocaleDateString();
@@ -334,7 +334,7 @@ export default function PerguntasEmAtendimento({
                       <Box sx={{ alignSelf: "flex-start", backgroundColor: "#e5e7eb", color: "#000", padding: "8px 12px", borderRadius: "12px", maxWidth: "70%", wordWrap: "break-word" }}>
                         <Typography variant="subtitle2" sx={{ fontWeight: "bold"}}>{p.student?.name}:</Typography>
                         <Typography variant="body2">{p.description}</Typography>
-                        <Typography variant="caption" display="block" align="right" sx={{ opacity: 0.7 }}>
+                        <Typography variant="caption" display="block" align="right" sx={{ opacity: 0.7, marginTop: "2%" }}>
                           {new Date(p.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                         </Typography>
                       </Box>
@@ -358,7 +358,7 @@ export default function PerguntasEmAtendimento({
                             <br />
                             {m.conteudo}
                             {m.timestamp && (
-                              <Typography variant="caption" display="block" align="right" sx={{ opacity: 0.7 }}>
+                              <Typography variant="caption" display="block" align="right" sx={{ opacity: 0.7, marginTop: "2%" }}>
                                 {new Date(m.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                               </Typography>
                             )}
