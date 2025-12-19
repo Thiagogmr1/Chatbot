@@ -5,6 +5,7 @@ import type { Pergunta, Aluno } from "types/legacy";
 import HistoryIcon from '@mui/icons-material/History';
 import Pagination from "../components/Paginacao";
 import { useState, useEffect } from "react";
+import { useIsMobile } from "../hooks/useIsMobile";
 
 interface Props {
   atendimentosFinalizados: Pergunta[];
@@ -36,8 +37,10 @@ export default function AtendimentosFinalizados({
     return acc;
   }, {} as Record<number, { aluno: Aluno; tickets: Pergunta[] }>);
 
+  const isMobile = useIsMobile();
+
   const [page, setPage] = useState(0);
-  const rowsPerPage = 4;
+  const rowsPerPage = isMobile ? 3 : 4;
 
   const listaAlunos = Object.values(atendimentosPorAluno);
 
