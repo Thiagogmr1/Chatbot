@@ -6,10 +6,19 @@ import type { Aluno, Pergunta, Resposta } from "types/legacy";
 import { useState, useEffect, useRef } from "react";
 import React from "react";
 import filtrarUsuarios from "../utils/Filtros/filtroUsuarios";
-import { getSocket } from "../services/socket";
 import { useIsMobile } from "../hooks/useIsMobile";
 import api from "../services/api";
 import DetalhesAluno from "./DetalhesDoAluno";
+
+/*
+interface ChatMessage {
+  id: number;
+  body: string;
+  direction: "SENT" | "RECEIVED" | "DELIVERED";
+  sent_at: string;
+  temp?: boolean;
+}
+*/
 
 interface Props {
   perguntas: Pergunta[];
@@ -95,30 +104,6 @@ export default function PerguntasEmAtendimento({
   }, [expandedAtendimento, isMobile]);
 
   useEffect(() => {
-    console.log("📨 [PerguntasEmAtendimento] Perguntas atualizadas:", {
-      quantidade: perguntas.length,
-      ids: perguntas.map(p => p.id),
-      temRespostas: perguntas.map(p => ({
-        id: p.id,
-        respostas: p.resposta?.length || 0
-      }))
-    });
-  }, [perguntas]);
-  
-  useEffect(() => {
-    if (expandedAtendimento) {
-      const perguntaAtual = perguntas.find(p => p.id === expandedAtendimento);
-      if (perguntaAtual) {
-        console.log("📨 [PerguntasEmAtendimento] Pergunta em atendimento expandida:", {
-          id: perguntaAtual.id,
-          aluno: perguntaAtual.student?.name,
-          respostas: perguntaAtual.resposta?.length || 0,
-        });
-      }
-    }
-  }, [perguntas, expandedAtendimento]);
-
-  useEffect(() => {
     const fetchUserInfo = async () => {
       try {
         const response = await api.get("/me");
@@ -182,71 +167,6 @@ export default function PerguntasEmAtendimento({
     };
     
     fetchMessageHistory();
-  }, [expandedAtendimento, setEmAtendimento]);
-
-  // LISTENER DE SOCKET
-  useEffect(() => {
-    if (!expandedAtendimento) return;
-    
-    const socket = getSocket();
-    
-    const handleChatNew = (message: any) => {
-      console.log("📨 Nova mensagem recebida:", message);
-      
-      const ticketId = message.ticket_id || message.ticketId;
-      
-      if (!ticketId) {
-        console.warn("⚠️ Mensagem sem ticket_id, não posso processar:", message);
-        return;
-      }
-      
-      if (ticketId !== expandedAtendimento) return;
-      
-      const novaResposta: Resposta = {
-        remetente: message.direction === "RECEIVED" ? "aluno" : "coordenador",
-        conteudo: message.body,
-        timestamp: message.sent_at,
-      };
-      
-      console.log(`✅ Atualizando ticket ${ticketId}`);
-      
-      setEmAtendimento(prev => prev.map(ticket => {
-        if (ticket.id === expandedAtendimento) {
-          const mensagensExistentes = ticket.resposta || [];
-          
-          const mensagemJaExiste = mensagensExistentes.some(
-            m => m.timestamp === novaResposta.timestamp && 
-                 m.conteudo === novaResposta.conteudo
-          );
-          
-          if (mensagemJaExiste) return ticket;
-          
-          // ⭐ Scroll após adicionar nova mensagem
-          setTimeout(() => scrollToBottom(expandedAtendimento), 50);
-          
-          return {
-            ...ticket,
-            resposta: [...mensagensExistentes, novaResposta],
-            _refresh: Date.now(), // Força rerender
-          };
-        }
-        return ticket;
-      }));
-    };
-    
-    socket.emit("chat:join", { ticket_id: expandedAtendimento });
-
-    socket.on("chat:receive", handleChatNew);
-    socket.on("chat:queued", handleChatNew);
-    socket.on("chat:delivered", handleChatNew);
-  
-    return () => {
-      socket.emit("chat:leave", { ticket_id: expandedAtendimento });
-  
-      socket.off("chat:receive", handleChatNew);
-      socket.off("chat:queued", handleChatNew);
-      socket.off("chat:delivered", handleChatNew);
-    };
   }, [expandedAtendimento, setEmAtendimento]);
 
   return (

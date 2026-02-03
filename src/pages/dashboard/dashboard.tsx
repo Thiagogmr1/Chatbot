@@ -97,197 +97,6 @@ export default function Dashboard() {
     fetchPendentes();
   }, []);
 
-  // ======== Conexão com o socket ========
-  useEffect(() => {
-    if (USE_MOCKS) return; // Não conectar socket se estiver em modo mocks
-
-    const userString = localStorage.getItem('user');
-    const user = userString ? JSON.parse(userString) : null;
-    const token = user?.token || '';
-
-    const socket = connectSocket(token);
-
-    // Entrar na sala de tickets gerais
-    socket.emit("tickets:join");
-  
-    const handleChatNew = (message: any) => {      
-      const msg = Array.isArray(message) ? message[0] : message;
-      const ticketId = msg.ticket_id || msg.ticketId || msg.ticket?.id;
-      const messageBody = msg.body || msg.content || msg.message || msg.text;
-      
-      if (!ticketId) {
-        console.error("❌ Ticket ID não encontrado na mensagem:", msg);
-        return;
-      }
-      
-      // Determinar remetente
-      let remetente: "aluno" | "coordenador" = "aluno";
-      if (msg.direction === "SENT" || msg.sender === "coordenador" || msg.sender === "coordinator") {
-        remetente = "coordenador";
-      }
-      
-      const novaResposta: Resposta = {
-        remetente,
-        conteudo: messageBody || "Mensagem sem conteúdo",
-      };
-      
-      console.log(`✅ Adicionando mensagem ao ticket ${ticketId}: ${remetente}: ${messageBody}`);
-      
-      // Atualizar ESTRUTURAS COMPLETAS para forçar rerender
-      setEmAtendimento(prev => {
-        const ticketIndex = prev.findIndex(t => t.id === ticketId);
-        if (ticketIndex === -1) return prev;
-        
-        const newTickets = [...prev];
-        const ticketToUpdate = { ...newTickets[ticketIndex] };
-        
-        // Criar novo array de respostas
-        ticketToUpdate.resposta = [
-          ...(ticketToUpdate.resposta || []),
-          novaResposta
-        ];
-        
-        newTickets[ticketIndex] = ticketToUpdate;
-        console.log(`🔄 Atualizado emAtendimento - ticket ${ticketId} tem agora ${ticketToUpdate.resposta.length} respostas`);
-        return newTickets;
-      });
-      
-      // Atualizar também pendentes se o ticket estiver lá
-      setPendentes(prev => {
-        const ticketIndex = prev.findIndex(t => t.id === ticketId);
-        if (ticketIndex === -1) return prev;
-        
-        const newTickets = [...prev];
-        const ticketToUpdate = { ...newTickets[ticketIndex] };
-        
-        ticketToUpdate.resposta = [
-          ...(ticketToUpdate.resposta || []),
-          novaResposta
-        ];
-        
-        newTickets[ticketIndex] = ticketToUpdate;
-        console.log(`🔄 Atualizado pendentes - ticket ${ticketId} tem agora ${ticketToUpdate.resposta.length} respostas`);
-        return newTickets;
-      });
-    };
-
-    // Handler similar para mensagens enfileiradas
-    const handleChatQueued = (message: any) => {
-      console.log("Mensagem enfileirada:", message);
-      handleChatNew(message); // Tratar da mesma forma
-    };
-
-    const handleChatReceive = (message: any) => {
-      console.log("💬 [SOCKET] Mensagem recebida do WhatsApp via chat:receive:", message);
-    
-      const msg = Array.isArray(message) ? message[0] : message;
-      const ticketId = msg.ticket_id || msg.ticketId;
-    
-      if (!ticketId) {
-        console.error("❌ Ticket ID ausente em chat:receive:", msg);
-        return;
-      }
-    
-      const novaResposta: Resposta = {
-        remetente: "aluno",
-        conteudo: msg.body || msg.content || msg.message
-      };
-    
-      // Atualiza tickets em atendimento
-      setEmAtendimento(prev => {
-        const index = prev.findIndex(t => t.id === ticketId);
-        if (index === -1) return prev;
-    
-        const clone = [...prev];
-        clone[index] = {
-          ...clone[index],
-          resposta: [...(clone[index].resposta || []), novaResposta]
-        };
-        return clone;
-      });
-    };
-
-    // ===== Handlers nomeados =====
-    const handleConnect = () => {
-      // console.log("Conectado ao socket no Dashboard!", socket.id);
-    };
-
-    const handleTicketCreated = (newTicket: Pergunta) => {
-      console.log("🎫 [SOCKET] Novo ticket recebido via ticket:created:", newTicket);
-      
-      // Verificar se já existe para evitar duplicatas
-      setPendentes(prev => {
-        const exists = prev.some(t => t.id === newTicket.id);
-        if (exists) {
-          console.log("⚠️ Ticket já existe, ignorando duplicata");
-          return prev;
-        }
-        
-        // Garantir que o ticket tenha a estrutura correta
-        const ticketComRespostas = {
-          ...newTicket,
-          resposta: newTicket.resposta || []
-        };
-        
-        console.log("✅ Adicionando novo ticket. Total agora:", prev.length + 1);
-        
-        // Forçar rerender criando nova array
-        return [...prev, ticketComRespostas];
-      });
-    };
-
-    const handleTicketUpdated = (updatedTicket: Pergunta) => {
-      console.log("🔄 [SOCKET] Ticket atualizado:", updatedTicket.id);
-      
-      // Substituir completamente os tickets (nova referência)
-      setPendentes(prev => 
-        prev.map(t => 
-          t.id === updatedTicket.id 
-            ? { ...updatedTicket, resposta: updatedTicket.resposta || [] }
-            : t
-        )
-      );
-      
-      setEmAtendimento(prev => 
-        prev.map(t => 
-          t.id === updatedTicket.id 
-            ? { ...updatedTicket, resposta: updatedTicket.resposta || [] }
-            : t
-        )
-      );
-    };
-
-    const handleTicketClosed = (closedTicket: Pergunta) => {
-      setPendentes(prev => prev.filter(t => t.id !== closedTicket.id));
-      setEmAtendimento(prev => prev.filter(t => t.id !== closedTicket.id));
-    };
-
-    const handleDisconnect = (reason: string) => {
-      console.warn("Socket desconectado:", reason);
-    };
-
-    // ===== Registrando os handlers =====
-    socket.on("connect", handleConnect);
-    socket.on("ticket:created", handleTicketCreated);
-    socket.on("ticket:updated", handleTicketUpdated);
-    socket.on("chat:receive", handleChatReceive);
-    socket.on("ticket:closed", handleTicketClosed);
-    socket.on("chat:queued", handleChatQueued);
-    socket.on("disconnect", handleDisconnect);
-    
-
-    // ===== Cleanup =====
-    return () => {
-      socket.off("connect", handleConnect);
-      socket.off("ticket:created", handleTicketCreated);
-      socket.off("ticket:updated", handleTicketUpdated);
-      socket.off("chat:receive", handleChatReceive);
-      socket.off("ticket:closed", handleTicketClosed);
-      socket.off("chat:queued", handleChatQueued);
-      socket.off("disconnect", handleDisconnect);
-    };
-  }, []);
-
   const isAutoPageChangePendentes = useRef(false);
   const isAutoPageChangeAtendimento = useRef(false);
 
@@ -412,26 +221,6 @@ export default function Dashboard() {
     }
   }, [pageAtendimento]);
 
-  useEffect(() => {
-    console.log("📊 [MONITOR] Estado emAtendimento (context) atualizado:", 
-      emAtendimento.length, "tickets");
-    console.log("   Tickets:", emAtendimento.map(t => ({ 
-      id: t.id, 
-      aluno: t.student?.name,
-      status: t.status 
-    })));
-  }, [emAtendimento]);
-  
-  useEffect(() => {
-    console.log("📊 [MONITOR] Estado pendentes atualizado:", 
-      pendentes.length, "tickets");
-  }, [pendentes]);
-  
-  useEffect(() => {
-    console.log("📊 [MONITOR] Estado emAtendimentoLocal atualizado:", 
-      emAtendimento.length, "tickets");
-  }, [emAtendimento]);
-
   // ======== Handlers ========
   const handleChangeResposta = (id: number, value: string) => {
       setRespostas((prev) => ({ ...prev, [id]: value }));
@@ -462,24 +251,7 @@ export default function Dashboard() {
       return;
     }
   
-    try {
-      // Emitir evento para o backend via socket
-      const userString = localStorage.getItem("user");
-      const user = userString ? JSON.parse(userString) : null;
-      const token = user?.token || "";
-  
-      console.log(`🔌 Token disponível:`, !!token);
-      
-      const socket = getSocket();
-      console.log(`📤 Emitindo ticket:close para ticket_id: ${pergunta.id}`);
-      
-      socket.emit("chat:close", { ticket_id: pergunta.id });
-  
-      // ⭐ LOG ANTES DE ATUALIZAR ESTADOS
-      console.log(`🗑️ Removendo ticket ${pergunta.id} dos estados:`);
-      console.log(`   - do Context (via handleFinalizarAtendimento)`);
-      console.log(`   - do estado local pendentes`);
-      
+    try {  
       // Fechar accordions
       setExpandedAtendimento(null);
       setExpandedPendente(null);
@@ -624,9 +396,6 @@ export default function Dashboard() {
       }
     }
 
-    // Antes de emitir "chat:send", entrar na sala
-    socket.emit("chat:join", { ticket_id: id });
-
     // Socket emit para enviar a resposta ao backend
     socket.emit("chat:send", { ticket_id: id, body: resposta });
     
@@ -686,17 +455,7 @@ export default function Dashboard() {
     );
   
     // Limpa o input
-    setRespostas((prev) => ({ ...prev, [perguntaId]: "" }));
-  
-    // Emitir evento via WebSocket
-    try {
-      const socket = getSocket(); // garante que o socket esteja conectado
-      console.log("[Socket] Emitindo nova resposta:", perguntaId, novaResposta);
-      socket.emit("chat:join", { ticket_id: perguntaId }); // Entra na sala do ticket
-      socket.emit("chat:send", { perguntaId, conteudo: novaResposta });
-    } catch (err) {
-      console.error("[Socket] Erro ao emitir resposta:", err);
-    }
+    setRespostas((prev) => ({ ...prev, [perguntaId]: ""}));
   };
 
   const confirmarEnvioResposta = async (perguntaId: number) => {
