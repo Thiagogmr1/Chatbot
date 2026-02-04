@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Navigate } from 'react-router-dom';
+import { connectSocket, getSocket } from '../services/socket';
 
 type ProtectedRouteProps = {
   children: React.ReactNode;
@@ -20,6 +21,19 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, allowedRoles 
   if (!allowedRoles.includes(user.role)) {
     return <Navigate to="/dashboard" replace />;
   }
+
+  // Conecta o socket com o token do usuário após entrar na rota protegida
+  useEffect(() => {
+    connectSocket(user.token);
+
+    return () => {
+      try {
+        getSocket().disconnect();
+      } catch {
+        // Socket já desconectado ou não iniciado
+      }
+    };
+  }, [user.token]);
 
   // Se estiver logado e com role permitida, renderiza o componente
   return <>{children}</>;

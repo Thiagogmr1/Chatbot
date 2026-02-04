@@ -2,6 +2,7 @@
 import { io, Socket } from "socket.io-client";
 
 let socket: Socket | null = null;
+let isReady = false;
 
 export const connectSocket = (token: string) => {
   if (!socket || !socket.connected) {
@@ -12,9 +13,6 @@ export const connectSocket = (token: string) => {
 
     socket = io(`${backendUrl}`, {
       auth: { token },
-      extraHeaders: {
-        Authorization: `Bearer ${token}`,
-      },
       transports: ["websocket"], // evita polling → evita erros de headers
       
       // Configurações de reconexão automática
@@ -27,14 +25,17 @@ export const connectSocket = (token: string) => {
 
     socket.on("connect", () => {
       console.log("[Socket] Conectado:", socket!.id);
+      isReady = true;
     });
 
     socket.on("connect_error", (err) => {
       console.error("[Socket] Erro de conexão:", err.message, err);
+      isReady = false;
     });
 
     socket.on("disconnect", (reason) => {
       console.warn("[Socket] Desconectado. Motivo:", reason);
+      isReady = false;
     });
 
     socket.onAny((eventName, ...args) => {
@@ -46,6 +47,6 @@ export const connectSocket = (token: string) => {
 };
 
 export const getSocket = () => {
-  if (!socket) throw new Error("Socket não iniciado");
+  if (!socket || !isReady) throw new Error("Socket não iniciado");
   return socket;
 };

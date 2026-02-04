@@ -15,15 +15,10 @@ import type { Aluno, Pergunta } from "types/legacy";
 import { useAtendimento } from "../../contexts/AtendimentoContext";
 import { mockPendentes } from "../../mocks/mockPendentes";
 import { USE_MOCKS } from "../../config/appConfig";
-import { connectSocket, getSocket } from "../../services/socket";
 import api from "../../services/api";
-
-
-// Tipo de resposta das mensagens do ticket
-interface Resposta {
-  remetente: "aluno" | "coordenador";
-  conteudo: string;
-}
+import { chatSocket } from "../../features/chat/chat.socket";
+import { connectSocket, getSocket } from "../../services/socket";
+import { registerChatHandlers } from "../../features/chat/chat.handlers";
 
 export default function Dashboard() {
 
@@ -221,6 +216,64 @@ export default function Dashboard() {
     }
   }, [pageAtendimento]);
 
+  // Registrar handlers do chat via socket
+  useEffect(() => {
+    const userString = localStorage.getItem("user");
+    const user = userString ? JSON.parse(userString) : null;
+    const token = user?.token || "";
+
+    if (!token) return;
+    const socket = connectSocket(token);
+
+    // Registra os handlers para os eventos do chat (mensagem na fila, entregue, fechado, erro)
+    const onConnect = () => {
+      const unregister = registerChatHandlers({
+        onQueued: (msg) => {
+          console.debug("[chat:queued]", msg);
+        },
+    
+        onDelivered: ({ id }) => {
+          setEmAtendimento((prev) =>
+            prev.map((p) =>
+              p.id === id ? { ...p, delivered: true } : p
+            )
+          );
+    
+          Swal.fire({
+            title: "Resposta enviada!",
+            text: "Mensagem entregue ao aluno.",
+            icon: "success",
+            timer: 1400,
+            showConfirmButton: false,
+          });
+        },
+    
+        onClosed: ({ ticket_id }) => {
+          setEmAtendimento((prev) =>
+            prev.filter((p) => p.id !== ticket_id)
+          );
+        },
+    
+        onError: (err) => {
+          Swal.fire("Erro", err.message, "error");
+        },
+      });
+    
+      return () => {
+        unregister();
+        try {
+          getSocket().disconnect();
+        } catch {}
+      };
+    };
+  
+    socket.once("connect", onConnect);
+  
+    return () => {
+      socket.off("connect", onConnect);
+    };
+  }, []);  
+
   // ======== Handlers ========
   const handleChangeResposta = (id: number, value: string) => {
       setRespostas((prev) => ({ ...prev, [id]: value }));
@@ -289,6 +342,10 @@ export default function Dashboard() {
       setAlunoSelecionado(null);
       console.log(`✅ Aluno selecionado limpo`);
   
+      // ⭐ 6. EMITIR EVENTO VIA SOCKET
+      chatSocket.close(pergunta.id);
+
+      /*
       // Mostrar mensagem de sucesso
       await Swal.fire({
         title: "Atendimento Finalizado!",
@@ -301,7 +358,7 @@ export default function Dashboard() {
       });
   
       console.log(`✅ Ticket ${pergunta.id} finalizado com sucesso!`);
-      
+      */
     } catch (error) {
       console.error(`❌ ERRO ao finalizar ticket ${pergunta.id}:`, error);
       
@@ -356,49 +413,6 @@ export default function Dashboard() {
       return;
     }
 
-    // Verifique se o socket está conectado
-    let socket = getSocket();
-
-    if (!socket.connected) {
-      // Tentativa de reconexão
-      await Swal.fire({
-        title: "Reconectando...",
-        text: "Tentando restabelecer conexão com o servidor.",
-        icon: "info",
-        confirmButtonColor: "#102553",
-      });
-
-      socket.connect();
-
-      // Espera até reconectar ou falhar
-      const reconectou = await new Promise<boolean>((resolve) => {
-        const timeout = setTimeout(() => resolve(false), 5000);
-
-        socket.once("connect", () => {
-          clearTimeout(timeout);
-          resolve(true);
-        });
-
-        socket.once("connect_error", () => {
-          clearTimeout(timeout);
-          resolve(false);
-        });
-      });
-
-      if (!reconectou) {
-        await Swal.fire({
-          title: "Erro",
-          text: "Não foi possível reconectar ao servidor! Tente novamente.",
-          icon: "error",
-          confirmButtonColor: "#102553",
-        });
-        return;
-      }
-    }
-
-    // Socket emit para enviar a resposta ao backend
-    socket.emit("chat:send", { ticket_id: id, body: resposta });
-    
     adicionarResposta(id);
 
     // Remove dos pendentes e adiciona em atendimento
@@ -412,6 +426,11 @@ export default function Dashboard() {
       },
     ]);
 
+    // Emite eventos via socket
+    chatSocket.join(id);
+    chatSocket.send(id, resposta);
+
+    // Limpa a resposta
     setRespostas((prev) => {
       const novas = { ...prev };
       delete novas[id];
@@ -422,6 +441,7 @@ export default function Dashboard() {
     setExpandedPendente(null);
     setExpandedAtendimento(null);
 
+    /*
     await Swal.fire({
       title: "Resposta enviada!",
       text: "Sucesso! A resposta foi enviada ao aluno via Whatsapp.",
@@ -431,6 +451,7 @@ export default function Dashboard() {
       timerProgressBar: true,
       showConfirmButton: false,
     });
+    */
   };
 
   const adicionarResposta = (perguntaId: number) => {
@@ -489,21 +510,13 @@ export default function Dashboard() {
       return;
     }
 
-    // Socket emit para enviar a resposta ao backend
-    const userString = localStorage.getItem("user");
-    const user = userString ? JSON.parse(userString) : null;
-    const token = user?.token || "";
-
-    const socket = connectSocket(token);
-
-    // Antes de emitir "chat:send", entrar na sala
-    socket.emit("chat:join", { ticket_id: perguntaId });
-
-    socket.emit("chat:send", { ticket_id: perguntaId, body: resposta });
-
     // Adiciona a resposta
     adicionarResposta(perguntaId);
 
+    // Emite eventos via socket
+    chatSocket.send(perguntaId, resposta);
+
+    /*
     // Confirmação
     await Swal.fire({
       title: "Resposta enviada!",
@@ -514,6 +527,7 @@ export default function Dashboard() {
       timerProgressBar: true,
       showConfirmButton: false,
     });
+    */
   };
 
   // ======== Render ========
