@@ -11,7 +11,7 @@ import DetalhesAluno from "components/DetalhesDoAluno";
 import PerguntasEmAtendimento from "components/PerguntasEmAtendimento";
 import filtrarUsuarios from "../../utils/Filtros/filtroUsuarios";
 import Pagination from "../../components/Paginacao";
-import type { Aluno, Pergunta } from "types/legacy";
+import type { Aluno, Pergunta, Resposta } from "types/legacy";
 import { useAtendimento } from "../../contexts/AtendimentoContext";
 import { mockPendentes } from "../../mocks/mockPendentes";
 import { USE_MOCKS } from "../../config/appConfig";
@@ -67,6 +67,20 @@ export default function Dashboard() {
     ); 
   }, [emAtendimento, buscaAtendimento]);
 
+  async function fetchTickets() {
+    try {
+      const response = await api.get("/tickets/list");
+  
+      const tickets: Pergunta[] = response.data.data;
+      setPendentes(tickets);
+  
+      console.log("Tickets recebidos do backend:", tickets);
+  
+    } catch (error) {
+      console.error("Erro ao buscar tickets do backend:", error);
+    }
+  }
+
   // ======== Carregar dados iniciais ========
   useEffect(() => {
     if (USE_MOCKS) {
@@ -75,21 +89,7 @@ export default function Dashboard() {
       return;
     }
     // ======== Buscar pendentes do backend ========
-    async function fetchPendentes() {
-      try {
-        const response = await api.get("/tickets/list");
-    
-        const tickets = response.data?.data || [];
-        setPendentes(tickets);
-    
-        console.log("Tickets recebidos do backend:", tickets);
-    
-      } catch (error) {
-        console.error("Erro ao buscar pendentes do backend:", error);
-      }
-    }
-    
-    fetchPendentes();
+    fetchTickets();
   }, []);
 
   const isAutoPageChangePendentes = useRef(false);
@@ -228,8 +228,34 @@ export default function Dashboard() {
     // Registra os handlers para os eventos do chat (mensagem na fila, entregue, fechado, erro)
     const onConnect = () => {
       const unregister = registerChatHandlers({
-        onQueued: (msg) => {
+        onMessage: (msg) => {
           console.debug("[chat:queued]", msg);
+
+          setEmAtendimento(prev => {
+            return prev.map(ticket => {
+              if (ticket.id !== msg.ticket_id) return ticket;
+        
+              const novaMensagem: Resposta = {
+                remetente: msg.direction === "RECEIVED" ? "aluno" : "coordenador",
+                conteudo: msg.body,
+                timestamp: msg.sent_at,
+                userSender: msg.userSender,
+              };
+        
+              // evita duplicata
+              const respostas = ticket.resposta ?? [];
+
+              const jaExiste = respostas.some(
+                r => r.timestamp === novaMensagem.timestamp && r.conteudo === novaMensagem.conteudo
+              );
+              if (jaExiste) return ticket;
+        
+              return {
+                ...ticket,
+                resposta: [...respostas, novaMensagem],
+              };
+            });
+          });
         },
     
         onDelivered: ({ id }) => {
@@ -616,7 +642,6 @@ export default function Dashboard() {
           {/* Lista de perguntas em atendimento */}
           <PerguntasEmAtendimento
             perguntas={paginatedEmAtendimento}
-            setEmAtendimento={setEmAtendimento}
             respostas={respostas}
             handleChangeResposta={handleChangeResposta}
             onSelectAluno={setAlunoSelecionado}

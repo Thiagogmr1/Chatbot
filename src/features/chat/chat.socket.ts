@@ -1,6 +1,7 @@
 // chat.socket.ts
-// Arquivo responsável por gerenciar a conexão (contrato) do socket para o chat (eventos emit/on/off). "Só fala com o socket".
+// Arquivo responsável por gerenciar a conexão (contrato) do socket para o chat. "Só fala com o socket".
 
+import type { HistoryPayload } from "types/legacy";
 import { getSocket } from "../../services/socket";
 
 export const chatSocket = {
@@ -13,6 +14,7 @@ export const chatSocket = {
     join(ticketId: number) {
         try{
             getSocket().emit("chat:join", { ticket_id: ticketId });
+            getSocket().emit("chat:history", { ticket_id: ticketId }); // já puxa o histórico ao entrar
         } catch(err) {
             console.warn("[chatSocket] join: socket não iniciado");
         }
@@ -39,6 +41,18 @@ export const chatSocket = {
     // ==============================
     // LISTENERS PARA EVENTOS DO CHAT
     // ==============================
+
+    // Quando uma nova mensagem chega
+    onNew(cb: (msg: any) => void) {
+        try {
+            getSocket().on("chat:new", (msg) => {
+                if (!msg) return;
+                cb(msg);
+            });
+        } catch {
+            console.warn("[chatSocket] onNew: socket não iniciado");
+        }
+    },
 
     // Quando uma mensagem é enfileirada
     onQueued(cb: (msg: any) => void) {
@@ -85,6 +99,26 @@ export const chatSocket = {
             });
         } catch {
             console.warn("[chatSocket] onError: socket não iniciado");
+        }
+    },
+
+    // Para puxar o histórico de mensagens de um ticket
+    onHistory(cb: (payload: HistoryPayload) => void) {
+        try {
+            getSocket().on("chat:history:result", (payload) => {
+                if (!payload?.ticket_id || !Array.isArray(payload.messages)) return;
+            cb(payload);
+            });
+        } catch {
+            console.warn("[chatSocket] onHistory: socket não iniciado");
+        }
+    },
+
+    history(ticketId: number) {
+        try {
+          getSocket().emit("chat:history", { ticket_id: ticketId });
+        } catch {
+          console.warn("[chatSocket] history: socket não iniciado");
         }
     },
   

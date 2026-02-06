@@ -96,12 +96,10 @@ export const AtendimentoProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   // Função de finalizar atendimento
-  const handleFinalizarAtendimento = (pergunta: Pergunta) => {
-    console.log("🔄 Finalizando ticket com mensagens:", pergunta.resposta?.length || 0);
-    
+  const handleFinalizarAtendimento = (pergunta: Pergunta) => {    
     setEmAtendimento((prev) => prev.filter((p) => p.id !== pergunta.id));
     
-    // ⭐ GARANTIR que as mensagens são preservadas
+    // GARANTIR que as mensagens são preservadas
     const ticketComMensagens = {
       ...pergunta,
       status: "FINISHED" as const,

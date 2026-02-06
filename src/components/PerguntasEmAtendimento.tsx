@@ -4,27 +4,18 @@ import {Box, Typography, TextField, Button, Accordion, AccordionSummary, Accordi
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import type { Aluno, Pergunta, Resposta } from "types/legacy";
 import { useState, useEffect, useRef } from "react";
-import React from "react";
 import filtrarUsuarios from "../utils/Filtros/filtroUsuarios";
 import { useIsMobile } from "../hooks/useIsMobile";
 import api from "../services/api";
 import DetalhesAluno from "./DetalhesDoAluno";
-
-/*
-interface ChatMessage {
-  id: number;
-  body: string;
-  direction: "SENT" | "RECEIVED" | "DELIVERED";
-  sent_at: string;
-  temp?: boolean;
-}
-*/
+import { registerChatHandlers } from "../features/chat/chat.handlers";
+import { chatSocket } from "../features/chat/chat.socket";
+import { useAtendimento } from "../contexts/AtendimentoContext";
 
 interface Props {
   perguntas: Pergunta[];
   respostas: { [id: number]: string };
   handleChangeResposta: (id: number, value: string) => void;
-  setEmAtendimento: React.Dispatch<React.SetStateAction<Pergunta[]>>;
   onSelectAluno: (aluno: Aluno | null) => void;
   expandedAtendimento: number | null;
   setExpandedAtendimento: (id: number | null) => void;
@@ -39,7 +30,6 @@ export default function PerguntasEmAtendimento({
   perguntas,
   respostas,
   handleChangeResposta,
-  setEmAtendimento,
   onSelectAluno,
   expandedAtendimento,
   setExpandedAtendimento,
@@ -48,7 +38,9 @@ export default function PerguntasEmAtendimento({
   confirmarEnvioResposta,
   onFinalizarAtendimento,
 }: Props) {
-  const perguntasFiltradas = perguntas.filter(
+  const { emAtendimento, setEmAtendimento } = useAtendimento();
+
+  const perguntasFiltradas = emAtendimento.filter(
     (p) => 
       p.student &&
       p.status === "ONGOING" &&
@@ -63,7 +55,8 @@ export default function PerguntasEmAtendimento({
 
   const isMobile = useIsMobile();
 
-  // ⭐ Função auxiliar para scroll
+  /*
+  // Função auxiliar para scroll
   const scrollToBottom = (ticketId: number) => {
     setTimeout(() => {
       const container = messageContainersRef.current[ticketId];
@@ -75,13 +68,30 @@ export default function PerguntasEmAtendimento({
       }
     }, 100);
   };
+  */
 
-  // ⭐ Auto-scroll para novas mensagens
+  const expandedAtendimentoRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!expandedAtendimento) return;
+  
+    expandedAtendimentoRef.current = expandedAtendimento;
+  
+    chatSocket.join(expandedAtendimento);
+    chatSocket.history(expandedAtendimento);
+  
+    return () => {
+      // chatSocket.close(expandedAtendimento);
+    };
+  }, [expandedAtendimento]);  
+
+  /*
+  // Auto-scroll para novas mensagens
   useEffect(() => {
     if (expandedAtendimento) {
       scrollToBottom(expandedAtendimento);
     }
-  }, [expandedAtendimento, perguntas]);
+  }, [expandedAtendimento, emAtendimento]);
 
   useEffect(() => {
     if (!isMobile) return;
@@ -102,7 +112,9 @@ export default function PerguntasEmAtendimento({
       }, 150);
     }
   }, [expandedAtendimento, isMobile]);
+  */
 
+  // Buscar info do usuário logado
   useEffect(() => {
     const fetchUserInfo = async () => {
       try {
@@ -119,55 +131,99 @@ export default function PerguntasEmAtendimento({
     fetchUserInfo();
   }, []);
 
-  // Carregar histórico quando expandir
+  // Registrar handlers do chat
   useEffect(() => {
-    if (!expandedAtendimento) return;
-  
-    const fetchMessageHistory = async () => {
-      try {        
-        const response = await api.get(`/tickets/${expandedAtendimento}/messages`);
+    const cleanup = registerChatHandlers({
+      onMessage: (msg) => {
+        setEmAtendimento(prev => {
+          return prev.map(ticket => {
+            if (ticket.id !== msg.ticket_id) return ticket; // tickets que não mudaram permanecem
         
-        const historicoMensagens: Resposta[] = response.data.map((msg: any) => ({
-          remetente: msg.direction === "RECEIVED" ? "aluno" : "coordenador",
-          conteudo: msg.body,
-          timestamp: msg.sent_at,
-        }));
+            const novaMensagem: Resposta = {
+              remetente: msg.direction === "RECEIVED" ? "aluno" : "coordenador",
+              conteudo: msg.body,
+              timestamp: msg.sent_at,
+              userSender: msg.userSender,
+            };
         
-        setEmAtendimento(prev => prev.map(ticket => {
-          if (ticket.id === expandedAtendimento) {
-            const mensagensExistentes = ticket.resposta || [];
-            
-            const todasMensagens = [...mensagensExistentes, ...historicoMensagens];
-            const mensagensUnicas = todasMensagens.filter((msg, index, self) =>
-              index === self.findIndex(m => 
-                m.timestamp === msg.timestamp && 
-                m.conteudo === msg.conteudo
-              )
+            const respostasExistentes = ticket.resposta || [];
+            const jaExiste = respostasExistentes.some(
+              m => m.timestamp === novaMensagem.timestamp && m.conteudo === novaMensagem.conteudo
             );
-            
-            mensagensUnicas.sort((a, b) => 
-              new Date(a.timestamp || 0).getTime() - new Date(b.timestamp || 0).getTime()
-            );
-            
+            if (jaExiste) return ticket; // evita duplicata
+
             return {
               ...ticket,
-              resposta: mensagensUnicas,
-              _refresh: Date.now(), // Força rerender
+              resposta: [...respostasExistentes, novaMensagem], // cria novo array
             };
-          }
-          return ticket;
-        }));
+          });
+        });
 
-        // ⭐ Scroll após carregar histórico
-        setTimeout(() => scrollToBottom(expandedAtendimento), 200);
-        
-      } catch (err) {
-        console.error("Erro ao carregar histórico:", err);
-      }
-    };
-    
-    fetchMessageHistory();
-  }, [expandedAtendimento, setEmAtendimento]);
+        /*
+        // scroll se o ticket estiver aberto
+        if (expandedAtendimentoRef.current === msg.ticket_id) {
+          setTimeout(() => scrollToBottom(msg.ticket_id), 100);
+        }
+        */
+      },
+
+      onHistory: ({ ticket_id, messages }) => {
+        const historico: Resposta[] = messages.map((m: any) => ({
+          remetente: m.direction === "RECEIVED" ? "aluno" : "coordenador",
+          conteudo: m.body,
+          timestamp: m.sent_at,
+          userSender: m.userSender,
+        }));
+  
+        setEmAtendimento(prev =>
+          prev.map(ticket => {
+            if (ticket.id !== ticket_id) return ticket;
+  
+            const existentes = ticket.resposta ?? [];
+  
+            const todas = [...existentes, ...historico];
+  
+            const unicas = todas.filter(
+              (msg, index, self) =>
+                index === self.findIndex(m =>
+                  m.timestamp === msg.timestamp &&
+                  m.conteudo === msg.conteudo
+                )
+            );
+  
+            // Ordenar do mais antigo para o mais recente
+            unicas.sort(
+              (a, b) =>
+                new Date(a.timestamp || 0).getTime() - new Date(b.timestamp || 0).getTime()
+            );
+  
+            return {
+              ...ticket,
+              resposta: unicas,
+            };
+          })
+        );
+  
+        /*
+        setTimeout(() => scrollToBottom(ticket_id), 150);
+        */
+      },
+  
+      onDelivered: (payload) => {
+        console.log("Mensagem entregue:", payload);
+      },
+  
+      onClosed: (payload) => {
+        console.log("Chat fechado:", payload);
+      },
+  
+      onError: (err) => {
+        console.error("Erro no chat:", err);
+      },
+    });
+  
+    return cleanup;
+  }, []);
 
   return (
     <Box className="w-full pl-5 pr-5 ml-1 mt-[10px] mb-[10px] rounded-md drop-shadow-md space-y-3">
@@ -185,6 +241,9 @@ export default function PerguntasEmAtendimento({
             const createdAt = new Date(p.created_at);
             const data = createdAt.toLocaleDateString();
             const hora = createdAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+            const ticketAtual = emAtendimento.find(t => t.id === p.id);
+            if (!ticketAtual) return null;
 
             return (
               <Box key={`container-accordion-${p.id}`}>
@@ -259,9 +318,9 @@ export default function PerguntasEmAtendimento({
                         </Typography>
                       </Box>
 
-                      {p.resposta?.map((m: Resposta, idx) => (
+                      {ticketAtual?.resposta?.map((m: Resposta) => (
                         <Box
-                          key={idx}
+                          key={`msg-${p.id}-${m.timestamp}`}
                           sx={{
                             alignSelf: m.remetente === "coordenador" ? "flex-end" : "flex-start",
                             backgroundColor: m.remetente === "coordenador" ? "#3b82f6" : "#e5e7eb",

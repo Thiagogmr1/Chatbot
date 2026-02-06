@@ -43,3 +43,16 @@ export interface Aluno {
    resposta?: Resposta[];
    status: "PENDING" | "ONGOING" | "FINISHED";
  }
+
+ export interface HistoryPayload {
+  ticket_id: number;
+  messages: {
+    direction: "RECEIVED" | "SENT";
+    body: string;
+    sent_at: string;
+    userSender?: {
+      id: number;
+      name: string;
+    } | null;
+  }[];
+}
