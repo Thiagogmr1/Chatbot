@@ -10,7 +10,9 @@ import api from "../services/api";
 import DetalhesAluno from "./DetalhesDoAluno";
 import { registerChatHandlers } from "../features/chat/chat.handlers";
 import { chatSocket } from "../features/chat/chat.socket";
-import { useAtendimento } from "../contexts/AtendimentoContext";
+import { observer } from "mobx-react-lite"
+import { atendimentoStore } from "../stores/AtendimentoStore";
+import { socketStore } from "../stores/SocketStore";
 
 interface Props {
   perguntas: Pergunta[];
@@ -26,7 +28,7 @@ interface Props {
   buscaAtendimento: string;
 }
 
-export default function PerguntasEmAtendimento({
+const PerguntasEmAtendimento = observer(({
   perguntas,
   respostas,
   handleChangeResposta,
@@ -37,10 +39,8 @@ export default function PerguntasEmAtendimento({
   buscaAtendimento,
   confirmarEnvioResposta,
   onFinalizarAtendimento,
-}: Props) {
-  const { emAtendimento, setEmAtendimento } = useAtendimento();
-
-  const perguntasFiltradas = emAtendimento.filter(
+}: Props) => {
+  const perguntasFiltradas = perguntas.filter(
     (p) => 
       p.student &&
       p.status === "ONGOING" &&
@@ -52,6 +52,14 @@ export default function PerguntasEmAtendimento({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const accordionRefs = useRef<Record<number, HTMLDivElement | null>>({});
   const detalhesAlunoRef = useRef<Record<number, HTMLDivElement | null>>({});
+
+  const [token, setToken] = useState<string | null>(null);
+
+  useEffect(() => {
+    const userString = localStorage.getItem("user");
+    const user = userString ? JSON.parse(userString) : null;
+    setToken(user?.token || null);
+  }, []);
 
   const isMobile = useIsMobile();
 
@@ -74,6 +82,7 @@ export default function PerguntasEmAtendimento({
 
   useEffect(() => {
     if (!expandedAtendimento) return;
+    if (!socketStore.isReady) return;
   
     expandedAtendimentoRef.current = expandedAtendimento;
   
@@ -83,7 +92,7 @@ export default function PerguntasEmAtendimento({
     return () => {
       // chatSocket.close(expandedAtendimento);
     };
-  }, [expandedAtendimento]);  
+  }, [expandedAtendimento, socketStore.isReady]);  
 
   /*
   // Auto-scroll para novas mensagens
@@ -135,28 +144,11 @@ export default function PerguntasEmAtendimento({
   useEffect(() => {
     const cleanup = registerChatHandlers({
       onMessage: (msg) => {
-        setEmAtendimento(prev => {
-          return prev.map(ticket => {
-            if (ticket.id !== msg.ticket_id) return ticket; // tickets que não mudaram permanecem
-        
-            const novaMensagem: Resposta = {
-              remetente: msg.direction === "RECEIVED" ? "aluno" : "coordenador",
-              conteudo: msg.body,
-              timestamp: msg.sent_at,
-              userSender: msg.userSender,
-            };
-        
-            const respostasExistentes = ticket.resposta || [];
-            const jaExiste = respostasExistentes.some(
-              m => m.timestamp === novaMensagem.timestamp && m.conteudo === novaMensagem.conteudo
-            );
-            if (jaExiste) return ticket; // evita duplicata
-
-            return {
-              ...ticket,
-              resposta: [...respostasExistentes, novaMensagem], // cria novo array
-            };
-          });
+        atendimentoStore.adicionarMensagem(msg.ticket_id, {
+          remetente: msg.direction === "RECEIVED" ? "aluno" : "coordenador",
+          conteudo: msg.body,
+          timestamp: msg.sent_at,
+          userSender: msg.userSender,
         });
 
         /*
@@ -175,35 +167,7 @@ export default function PerguntasEmAtendimento({
           userSender: m.userSender,
         }));
   
-        setEmAtendimento(prev =>
-          prev.map(ticket => {
-            if (ticket.id !== ticket_id) return ticket;
-  
-            const existentes = ticket.resposta ?? [];
-  
-            const todas = [...existentes, ...historico];
-  
-            const unicas = todas.filter(
-              (msg, index, self) =>
-                index === self.findIndex(m =>
-                  m.timestamp === msg.timestamp &&
-                  m.conteudo === msg.conteudo
-                )
-            );
-  
-            // Ordenar do mais antigo para o mais recente
-            unicas.sort(
-              (a, b) =>
-                new Date(a.timestamp || 0).getTime() - new Date(b.timestamp || 0).getTime()
-            );
-  
-            return {
-              ...ticket,
-              resposta: unicas,
-            };
-          })
-        );
-  
+        atendimentoStore.setHistorico(ticket_id, historico);
         /*
         setTimeout(() => scrollToBottom(ticket_id), 150);
         */
@@ -225,6 +189,19 @@ export default function PerguntasEmAtendimento({
     return cleanup;
   }, []);
 
+  // Eu não sei pq tá dando problema, mas sem isso os tickets não aparecem no store e consequentemente não mostram as mensagens. Parece que o store não tá atualizando quando os tickets chegam, só quando eu coloco esse setTickets aqui. Tem alguma coisa a ver com o mobx, mas não consegui identificar o que exatamente.
+  useEffect(() => {
+    if (!token) return;
+    
+    atendimentoStore.setTickets(perguntas);
+    perguntas.forEach((p) => {
+      if (p.status === "ONGOING") {
+        chatSocket.join(p.id);
+        chatSocket.history(p.id);
+      }
+    });
+  }, [perguntas, token]);
+
   return (
     <Box className="w-full pl-5 pr-5 ml-1 mt-[10px] mb-[10px] rounded-md drop-shadow-md space-y-3">
       {perguntas.length === 0 ? (
@@ -242,7 +219,7 @@ export default function PerguntasEmAtendimento({
             const data = createdAt.toLocaleDateString();
             const hora = createdAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
-            const ticketAtual = emAtendimento.find(t => t.id === p.id);
+            const ticketAtual = atendimentoStore.emAtendimento.find(t => t.id === p.id);
             if (!ticketAtual) return null;
 
             return (
@@ -318,7 +295,7 @@ export default function PerguntasEmAtendimento({
                         </Typography>
                       </Box>
 
-                      {ticketAtual?.resposta?.map((m: Resposta) => (
+                      {ticketAtual?.respostas?.map((m: Resposta) => (
                         <Box
                           key={`msg-${p.id}-${m.timestamp}`}
                           sx={{
@@ -424,4 +401,6 @@ export default function PerguntasEmAtendimento({
       )}
     </Box>
   );
-}
+});
+
+export default PerguntasEmAtendimento;

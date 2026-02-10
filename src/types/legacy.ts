@@ -1,4 +1,5 @@
 // tipos legados (usados apenas no frontend)
+import type { TicketStatus } from "./domain";
 
 export interface Aluno {
    id: number;
@@ -55,4 +56,14 @@ export interface Aluno {
       name: string;
     } | null;
   }[];
+}
+
+export interface TicketFront {
+  id: number;
+  created_at: string;
+  status: TicketStatus;
+  type: string;
+  description: string;
+  student: Aluno;
+  respostas: Resposta[];
 }

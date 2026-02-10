@@ -24,12 +24,22 @@ export const AtendimentoProvider = ({ children }: { children: ReactNode }) => {
   const [emAtendimento, setEmAtendimento] = useState<Pergunta[]>([]);
   const [atendimentosFinalizados, setAtendimentosFinalizados] = useState<Pergunta[]>([]);
 
+  const [token, setToken] = useState<string | null>(null);
+
+  useEffect(() => {
+    const userString = localStorage.getItem("user");
+    const user = userString ? JSON.parse(userString) : null;
+    setToken(user?.token || null);
+  }, []);
+
   // Função para popular atendimentos
   useEffect(() => {
     if (USE_MOCKS) {
       setEmAtendimento(mockEmAtendimento);
       return;
     }
+
+    if (!token) return;
 
     const fetchTicketsEmAtendimento = async () => {
       try {
@@ -46,7 +56,7 @@ export const AtendimentoProvider = ({ children }: { children: ReactNode }) => {
     };
   
     fetchTicketsEmAtendimento();
-  }, []);
+  }, [token]);
 
   // Buscar tickets finalizados do backend
   useEffect(() => {
@@ -54,6 +64,8 @@ export const AtendimentoProvider = ({ children }: { children: ReactNode }) => {
       setAtendimentosFinalizados(mockAtendimentosFinalizados);
       return;
     }
+
+    if (!token) return;
 
     const fetchTicketsFinalizados = async () => {
       try {

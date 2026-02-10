@@ -1,8 +1,8 @@
 // src/services/socket.ts
 import { io, Socket } from "socket.io-client";
+import { socketStore } from "../stores/SocketStore";
 
 let socket: Socket | null = null;
-let isReady = false;
 
 export const connectSocket = (token: string) => {
   if (!socket || !socket.connected) {
@@ -25,17 +25,17 @@ export const connectSocket = (token: string) => {
 
     socket.on("connect", () => {
       console.log("[Socket] Conectado:", socket!.id);
-      isReady = true;
+      socketStore.setReady(true);
     });
 
     socket.on("connect_error", (err) => {
       console.error("[Socket] Erro de conexão:", err.message, err);
-      isReady = false;
+      socketStore.setReady(false);
     });
 
     socket.on("disconnect", (reason) => {
       console.warn("[Socket] Desconectado. Motivo:", reason);
-      isReady = false;
+      socketStore.setReady(false);
     });
 
     socket.onAny((eventName, ...args) => {
@@ -47,6 +47,6 @@ export const connectSocket = (token: string) => {
 };
 
 export const getSocket = () => {
-  if (!socket || !isReady) throw new Error("Socket não iniciado");
+  if (!socket || !socketStore.isReady) throw new Error("Socket não iniciado");
   return socket;
 };
