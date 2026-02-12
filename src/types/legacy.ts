@@ -64,6 +64,18 @@ export interface TicketFront {
   status: TicketStatus;
   type: string;
   description: string;
-  student: Aluno;
-  respostas: Resposta[];
+  student?: Aluno;
+  respostas?: Resposta[];
+}
+
+export function mapPerguntaToTicketFront(p: Pergunta): TicketFront {
+  return {
+    id: p.id,
+    created_at: p.created_at,
+    status: p.status,
+    type: p.type,
+    description: p.description,
+    student: p.student,
+    respostas: p.resposta ?? [],
+  };
 }

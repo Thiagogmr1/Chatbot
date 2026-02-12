@@ -14,7 +14,6 @@ export const chatSocket = {
     join(ticketId: number) {
         try{
             getSocket().emit("chat:join", { ticket_id: ticketId });
-            getSocket().emit("chat:history", { ticket_id: ticketId }); // já puxa o histórico ao entrar
         } catch(err) {
             console.warn("[chatSocket] join: socket não iniciado");
         }

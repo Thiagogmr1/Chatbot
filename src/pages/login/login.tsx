@@ -40,11 +40,13 @@ import api from '../../services/api';
 import { useNavigate } from "react-router-dom";
 import Logo from '../../assets/Logo/logoUni.png';
 import Swal from 'sweetalert2';
+import useAuth from '../../hooks/useAuth';
 
 function LoginPage() {
   const [email, setEmail] = useState(""); // Estado que armazena o e-mail digitado
   const [password, setPassword] = useState(""); // Estado que armazena a senha digitada
   const navigate = useNavigate(); // Hook do React Router para navegação programática
+  const { setAuth } = useAuth(); // Hook de autenticação para atualizar o estado de autenticação global
 
   // Função para tratar o esquecimento de senha: exibe um pop-up solicitando o e-mail, envia a solicitação ao backend e mostra mensagens de sucesso ou erro conforme a resposta.
   const handleForgotPassword = async () => {
@@ -127,10 +129,15 @@ function LoginPage() {
         });
   
         // Armazena o token e a role no localStorage para manter o usuário logado
-        localStorage.setItem("user", JSON.stringify({
+        const authData = {
           token: data.token,
-          role: data.role
-        }));
+          role: data.role,
+          name: data.name,
+          id: data.id
+        };
+        
+        localStorage.setItem("user", JSON.stringify(authData));
+        setAuth(authData); // Atualiza o estado de autenticação global com os dados do usuário logado
         
         const userRole = data.role;
 

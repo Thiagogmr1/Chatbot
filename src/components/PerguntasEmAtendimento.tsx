@@ -3,6 +3,7 @@
 import {Box, Typography, TextField, Button, Accordion, AccordionSummary, AccordionDetails } from "@mui/material";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import type { Aluno, Pergunta, Resposta } from "types/legacy";
+import { mapPerguntaToTicketFront } from "../types/legacy";
 import { useState, useEffect, useRef } from "react";
 import filtrarUsuarios from "../utils/Filtros/filtroUsuarios";
 import { useIsMobile } from "../hooks/useIsMobile";
@@ -13,6 +14,7 @@ import { chatSocket } from "../features/chat/chat.socket";
 import { observer } from "mobx-react-lite"
 import { atendimentoStore } from "../stores/AtendimentoStore";
 import { socketStore } from "../stores/SocketStore";
+import useAuth from "../hooks/useAuth";
 
 interface Props {
   perguntas: Pergunta[];
@@ -53,13 +55,8 @@ const PerguntasEmAtendimento = observer(({
   const accordionRefs = useRef<Record<number, HTMLDivElement | null>>({});
   const detalhesAlunoRef = useRef<Record<number, HTMLDivElement | null>>({});
 
-  const [token, setToken] = useState<string | null>(null);
-
-  useEffect(() => {
-    const userString = localStorage.getItem("user");
-    const user = userString ? JSON.parse(userString) : null;
-    setToken(user?.token || null);
-  }, []);
+  const { auth } = useAuth();
+  const token = auth?.token;
 
   const isMobile = useIsMobile();
 
@@ -189,7 +186,7 @@ const PerguntasEmAtendimento = observer(({
     return cleanup;
   }, []);
 
-  // Eu não sei pq tá dando problema, mas sem isso os tickets não aparecem no store e consequentemente não mostram as mensagens. Parece que o store não tá atualizando quando os tickets chegam, só quando eu coloco esse setTickets aqui. Tem alguma coisa a ver com o mobx, mas não consegui identificar o que exatamente.
+  // Sincroniza o store do MobX com as perguntas do componente pai
   useEffect(() => {
     if (!token) return;
     
@@ -200,6 +197,7 @@ const PerguntasEmAtendimento = observer(({
         chatSocket.history(p.id);
       }
     });
+    atendimentoStore.setTickets(perguntas.map(mapPerguntaToTicketFront));
   }, [perguntas, token]);
 
   return (

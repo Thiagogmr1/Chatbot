@@ -8,6 +8,8 @@ import api from "../services/api";
 import { USE_MOCKS } from "../config/appConfig";
 import { mockEmAtendimento } from "../mocks/mockEmAtendimento";
 import { mockAtendimentosFinalizados } from "../mocks/mockFinalizados";
+import useAuth from "../hooks/useAuth";
+import { chatSocket } from "../features/chat/chat.socket";
 
 interface AtendimentoContextType {
   emAtendimento: Pergunta[];
@@ -24,13 +26,8 @@ export const AtendimentoProvider = ({ children }: { children: ReactNode }) => {
   const [emAtendimento, setEmAtendimento] = useState<Pergunta[]>([]);
   const [atendimentosFinalizados, setAtendimentosFinalizados] = useState<Pergunta[]>([]);
 
-  const [token, setToken] = useState<string | null>(null);
-
-  useEffect(() => {
-    const userString = localStorage.getItem("user");
-    const user = userString ? JSON.parse(userString) : null;
-    setToken(user?.token || null);
-  }, []);
+  const { auth } = useAuth();
+  const token = auth?.token;
 
   // Função para popular atendimentos
   useEffect(() => {
@@ -105,7 +102,47 @@ export const AtendimentoProvider = ({ children }: { children: ReactNode }) => {
     };
   
     fetchTicketsFinalizados();
-  }, []);
+  }, [token]);
+
+  // Listener para atualizar mensagens em tempo real nos tickets em atendimento
+  useEffect(() => {
+    if (!token) return;
+
+    const handleHistory = (payload: any) => {
+      setEmAtendimento((prev) => {
+        const index = prev.findIndex(t => t.id === payload.ticket_id);
+      
+        const mensagens = payload.messages.map((msg: any) => ({
+          remetente: msg.direction === "RECEIVED" ? "aluno" : "coordenador",
+          conteudo: msg.body,
+          timestamp: msg.sent_at,
+        }));
+      
+        // se não existir ainda, cria placeholder
+        if (index === -1) {
+          return [
+            ...prev,
+            {
+              id: payload.ticket_id,
+              resposta: mensagens,
+            } as any, // placeholder mínimo
+          ];
+        }
+      
+        // se existir, atualiza normal
+        const updated = [...prev];
+        updated[index] = { ...updated[index], resposta: mensagens };
+      
+        return updated;
+      });
+    };
+
+    chatSocket.onHistory(handleHistory);
+
+    return () => {
+      chatSocket.off("chat:history:result", handleHistory);
+    };
+  }, [token]);
 
   // Função de finalizar atendimento
   const handleFinalizarAtendimento = (pergunta: Pergunta) => {    

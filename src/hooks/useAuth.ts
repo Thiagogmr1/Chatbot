@@ -1,11 +1,14 @@
-import { useContext, useDebugValue } from "react";
+import { useContext } from "react";
 import AuthContext from "./AuthProvider";
 
 const useAuth = () => {
-  const context = useContext(AuthContext) as { auth?: { user?: unknown} };
-  const { auth } = context;
-  useDebugValue(auth, auth => auth?.user ? "Logged In" : "Logged Out");
+  const context = useContext(AuthContext);
+
+  if (!context) {
+    throw new Error("useAuth deve ser usado dentro de AuthProvider");
+  }
+
   return context;
-}
+};
 
 export default useAuth;
