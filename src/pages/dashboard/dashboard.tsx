@@ -73,6 +73,8 @@ export default function Dashboard() {
   
       const tickets: Pergunta[] = response.data.data;
       setPendentes(tickets);
+
+      // BUG EXISTENTE: ESSA FUNÇÃO SÓ RETORNA 10 TICKETS. O BACKEND ESTÁ PAGINANDO A LISTA DE TICKETS, ENTÃO SÓ VEM OS 10 PRIMEIROS. PRECISAMOS IMPLEMENTAR PAGINAÇÃO NO FRONTEND PARA CONSEGUIR VER TODOS OS TICKETS.
   
       console.log("Tickets recebidos do backend:", tickets);
   

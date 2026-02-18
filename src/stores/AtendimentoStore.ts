@@ -14,7 +14,10 @@ class AtendimentoStore {
 
   adicionarMensagem(ticketId: number, mensagem: Resposta) {
     const ticket = this.emAtendimento.find(t => t.id === ticketId);
-    if (!ticket) return;
+    if (!ticket) {
+      console.warn(`Ticket with ID ${ticketId} not found.`);
+      return;
+    }
 
     if (!ticket.respostas) {
       ticket.respostas = [];
@@ -29,15 +32,18 @@ class AtendimentoStore {
   }
 
   setHistorico(ticketId: number, mensagens: Resposta[]) {
-    const ticket = this.emAtendimento.find(t => t.id === ticketId);
-    if (!ticket) return;
-
-    ticket.respostas = mensagens.sort(
+    const ordenadas = [...mensagens].sort(
       (a, b) =>
         new Date(a.timestamp || 0).getTime() -
         new Date(b.timestamp || 0).getTime()
     );
-  }
+  
+    this.emAtendimento = this.emAtendimento.map(ticket =>
+      ticket.id === ticketId
+        ? { ...ticket, respostas: ordenadas }
+        : ticket
+    );
+  }  
 }
 
 export const atendimentoStore = new AtendimentoStore();

@@ -125,7 +125,7 @@ export const AtendimentoProvider = ({ children }: { children: ReactNode }) => {
             {
               id: payload.ticket_id,
               resposta: mensagens,
-            } as any, // placeholder mínimo
+            } as any,
           ];
         }
       

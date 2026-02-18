@@ -137,6 +137,7 @@ const PerguntasEmAtendimento = observer(({
     fetchUserInfo();
   }, []);
 
+  
   // Registrar handlers do chat
   useEffect(() => {
     const cleanup = registerChatHandlers({
@@ -165,9 +166,7 @@ const PerguntasEmAtendimento = observer(({
         }));
   
         atendimentoStore.setHistorico(ticket_id, historico);
-        /*
-        setTimeout(() => scrollToBottom(ticket_id), 150);
-        */
+        // setTimeout(() => scrollToBottom(ticket_id), 150);
       },
   
       onDelivered: (payload) => {
@@ -185,19 +184,22 @@ const PerguntasEmAtendimento = observer(({
   
     return cleanup;
   }, []);
+  
 
   // Sincroniza o store do MobX com as perguntas do componente pai
   useEffect(() => {
     if (!token) return;
     
-    atendimentoStore.setTickets(perguntas);
+    if (atendimentoStore.emAtendimento.length === 0) {
+      atendimentoStore.setTickets(perguntas.map(mapPerguntaToTicketFront));
+    }
+
     perguntas.forEach((p) => {
       if (p.status === "ONGOING") {
         chatSocket.join(p.id);
         chatSocket.history(p.id);
       }
     });
-    atendimentoStore.setTickets(perguntas.map(mapPerguntaToTicketFront));
   }, [perguntas, token]);
 
   return (

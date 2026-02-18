@@ -1,5 +1,6 @@
 import { createContext, useState, useEffect } from "react";
 import type { ReactNode } from "react";
+import { bootstrapChat } from "../features/chat/chat.bootstrap";
 
 interface User {
   token: string;
@@ -37,6 +38,12 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   }, []);
 
   const isAuthenticated = !!auth?.token;
+
+  useEffect(() => {
+    if (!auth?.token) return;
+  
+    bootstrapChat();
+  }, [auth?.token]);
 
   return (
     <AuthContext.Provider value={{ auth, setAuth, isAuthenticated }}>
