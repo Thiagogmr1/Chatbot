@@ -108,7 +108,7 @@ export const chatSocket = {
                 if (!payload?.ticket_id || !Array.isArray(payload.messages)) return;
             cb(payload);
             });
-        } catch {
+        } catch(err) {
             console.warn("[chatSocket] onHistory: socket não iniciado");
         }
     },

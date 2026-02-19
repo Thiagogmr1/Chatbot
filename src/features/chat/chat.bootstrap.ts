@@ -1,4 +1,6 @@
 import { registerChatHandlers } from "./chat.handlers";
+import { atendimentoStore } from "../../stores/AtendimentoStore";
+import type { Resposta } from "types/legacy";
 
 let started = false;
 
@@ -7,8 +9,20 @@ export function bootstrapChat() {
   started = true;
 
   registerChatHandlers({
-    onMessage: () => {},
-    onHistory: () => {},
+    onMessage: (msg) => {
+      atendimentoStore.adicionarMensagem(msg.ticket_id, msg);
+    },
+
+    onHistory: ({ ticket_id, messages }) => {
+      const historico: Resposta[] = messages.map((m: any) => ({
+        remetente: m.direction === "RECEIVED" ? "aluno" : "coordenador",
+        conteudo: m.body,
+        timestamp: m.sent_at,
+        userSender: m.userSender,
+      }));
+
+      atendimentoStore.setHistorico(ticket_id, historico);
+    },
     onDelivered: () => {},
     onClosed: () => {},
     onError: () => {},

@@ -2,6 +2,9 @@ import { createContext, useState, useEffect } from "react";
 import type { ReactNode } from "react";
 import { bootstrapChat } from "../features/chat/chat.bootstrap";
 
+import { socketStore } from "../stores/SocketStore";
+import { observer } from "mobx-react-lite";
+
 interface User {
   token: string;
   id: number;
@@ -21,7 +24,7 @@ interface AuthProviderProps {
   children: ReactNode;
 }
 
-export const AuthProvider = ({ children }: AuthProviderProps) => {
+export const AuthProvider = observer(({ children }: AuthProviderProps) => {
   const [auth, setAuth] = useState<User | null>(null);
 
   // Carrega usuário do localStorage ao iniciar
@@ -43,13 +46,13 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     if (!auth?.token) return;
   
     bootstrapChat();
-  }, [auth?.token]);
+  }, [auth?.token, socketStore.isReady]);
 
   return (
     <AuthContext.Provider value={{ auth, setAuth, isAuthenticated }}>
       {children}
     </AuthContext.Provider>
   );
-};
+});
 
 export default AuthContext;

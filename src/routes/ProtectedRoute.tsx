@@ -28,7 +28,7 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, allowedRoles 
 
     return () => {
       try {
-        getSocket().disconnect();
+        getSocket().disconnect(); 
       } catch {
         // Socket já desconectado ou não iniciado
       }

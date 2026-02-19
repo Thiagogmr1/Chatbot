@@ -11,6 +11,9 @@ import { mockAtendimentosFinalizados } from "../mocks/mockFinalizados";
 import useAuth from "../hooks/useAuth";
 import { chatSocket } from "../features/chat/chat.socket";
 
+import { socketStore } from "../stores/SocketStore";
+import { observer } from "mobx-react-lite";
+
 interface AtendimentoContextType {
   emAtendimento: Pergunta[];
   setEmAtendimento: React.Dispatch<React.SetStateAction<Pergunta[]>>;
@@ -21,7 +24,7 @@ interface AtendimentoContextType {
 
 const AtendimentoContext = createContext<AtendimentoContextType | undefined>(undefined);
 
-export const AtendimentoProvider = ({ children }: { children: ReactNode }) => {
+export const AtendimentoProvider = observer(({ children }: { children: ReactNode }) => {
   // Inicializa os estados como arrays vazios, sem usar o localStorage
   const [emAtendimento, setEmAtendimento] = useState<Pergunta[]>([]);
   const [atendimentosFinalizados, setAtendimentosFinalizados] = useState<Pergunta[]>([]);
@@ -98,51 +101,52 @@ export const AtendimentoProvider = ({ children }: { children: ReactNode }) => {
   
       } catch (err) {
         console.error("Erro ao buscar tickets finalizados:", err);
+        // Listener para atualizar mensagens em tempo real nos tickets em atendimento
+        useEffect(() => {
+          if (!token) return;
+          if (!socketStore.isReady) return;
+
+          const handleHistory = (payload: any) => {
+            setEmAtendimento((prev) => {
+              const index = prev.findIndex(t => t.id === payload.ticket_id);
+            
+              const mensagens = payload.messages.map((msg: any) => ({
+                remetente: msg.direction === "RECEIVED" ? "aluno" : "coordenador",
+                conteudo: msg.body,
+                timestamp: msg.sent_at,
+              }));
+            
+              // se não existir ainda, cria placeholder
+              if (index === -1) {
+                return [
+                  ...prev,
+                  {
+                    id: payload.ticket_id,
+                    resposta: mensagens,
+                  } as any,
+                ];
+              }
+            
+              // se existir, atualiza normal
+              const updated = [...prev];
+              updated[index] = { ...updated[index], resposta: mensagens };
+            
+              return updated;
+            });
+          };
+      
+          chatSocket.onHistory(handleHistory);
+      
+          return () => {
+            chatSocket.off("chat:history:result", handleHistory);
+          };
+        }, [token, socketStore.isReady]);
       }
     };
   
     fetchTicketsFinalizados();
   }, [token]);
 
-  // Listener para atualizar mensagens em tempo real nos tickets em atendimento
-  useEffect(() => {
-    if (!token) return;
-
-    const handleHistory = (payload: any) => {
-      setEmAtendimento((prev) => {
-        const index = prev.findIndex(t => t.id === payload.ticket_id);
-      
-        const mensagens = payload.messages.map((msg: any) => ({
-          remetente: msg.direction === "RECEIVED" ? "aluno" : "coordenador",
-          conteudo: msg.body,
-          timestamp: msg.sent_at,
-        }));
-      
-        // se não existir ainda, cria placeholder
-        if (index === -1) {
-          return [
-            ...prev,
-            {
-              id: payload.ticket_id,
-              resposta: mensagens,
-            } as any,
-          ];
-        }
-      
-        // se existir, atualiza normal
-        const updated = [...prev];
-        updated[index] = { ...updated[index], resposta: mensagens };
-      
-        return updated;
-      });
-    };
-
-    chatSocket.onHistory(handleHistory);
-
-    return () => {
-      chatSocket.off("chat:history:result", handleHistory);
-    };
-  }, [token]);
 
   // Função de finalizar atendimento
   const handleFinalizarAtendimento = (pergunta: Pergunta) => {    
@@ -175,7 +179,8 @@ export const AtendimentoProvider = ({ children }: { children: ReactNode }) => {
       {children}
     </AtendimentoContext.Provider>
   );
-};
+});
+
 
 export const useAtendimento = () => {
   const context = useContext(AtendimentoContext);

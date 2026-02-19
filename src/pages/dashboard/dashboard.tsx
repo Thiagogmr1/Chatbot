@@ -17,8 +17,7 @@ import { mockPendentes } from "../../mocks/mockPendentes";
 import { USE_MOCKS } from "../../config/appConfig";
 import api from "../../services/api";
 import { chatSocket } from "../../features/chat/chat.socket";
-import { connectSocket, getSocket } from "../../services/socket";
-import { registerChatHandlers } from "../../features/chat/chat.handlers";
+// import { connectSocket, getSocket } from "../../services/socket";
 
 export default function Dashboard() {
 
@@ -218,6 +217,7 @@ export default function Dashboard() {
     }
   }, [pageAtendimento]);
 
+  /*
   // Registrar handlers do chat via socket
   useEffect(() => {
     const userString = localStorage.getItem("user");
@@ -301,6 +301,7 @@ export default function Dashboard() {
       socket.off("connect", onConnect);
     };
   }, []);  
+  */
 
   // ======== Handlers ========
   const handleChangeResposta = (id: number, value: string) => {

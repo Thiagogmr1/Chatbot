@@ -138,8 +138,11 @@ const PerguntasEmAtendimento = observer(({
   }, []);
 
   
+  
   // Registrar handlers do chat
   useEffect(() => {
+    if (!socketStore.isReady) return;
+
     const cleanup = registerChatHandlers({
       onMessage: (msg) => {
         atendimentoStore.adicionarMensagem(msg.ticket_id, {
@@ -148,15 +151,7 @@ const PerguntasEmAtendimento = observer(({
           timestamp: msg.sent_at,
           userSender: msg.userSender,
         });
-
-        /*
-        // scroll se o ticket estiver aberto
-        if (expandedAtendimentoRef.current === msg.ticket_id) {
-          setTimeout(() => scrollToBottom(msg.ticket_id), 100);
-        }
-        */
       },
-
       onHistory: ({ ticket_id, messages }) => {
         const historico: Resposta[] = messages.map((m: any) => ({
           remetente: m.direction === "RECEIVED" ? "aluno" : "coordenador",
@@ -164,27 +159,21 @@ const PerguntasEmAtendimento = observer(({
           timestamp: m.sent_at,
           userSender: m.userSender,
         }));
-  
         atendimentoStore.setHistorico(ticket_id, historico);
-        // setTimeout(() => scrollToBottom(ticket_id), 150);
       },
-  
       onDelivered: (payload) => {
         console.log("Mensagem entregue:", payload);
       },
-  
       onClosed: (payload) => {
         console.log("Chat fechado:", payload);
       },
-  
       onError: (err) => {
         console.error("Erro no chat:", err);
       },
     });
-  
+
     return cleanup;
-  }, []);
-  
+  }, [socketStore.isReady]);
 
   // Sincroniza o store do MobX com as perguntas do componente pai
   useEffect(() => {
