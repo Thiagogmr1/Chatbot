@@ -147,23 +147,32 @@ export const AtendimentoProvider = observer(({ children }: { children: ReactNode
     fetchTicketsFinalizados();
   }, [token]);
 
-
   // Função de finalizar atendimento
-  const handleFinalizarAtendimento = (pergunta: Pergunta) => {    
+  const handleFinalizarAtendimento = async (pergunta: Pergunta) => {
     setEmAtendimento((prev) => prev.filter((p) => p.id !== pergunta.id));
-    
-    // GARANTIR que as mensagens são preservadas
-    const ticketComMensagens = {
-      ...pergunta,
-      status: "FINISHED" as const,
-      resposta: pergunta.resposta || [], // Preservar array de mensagens
-    };
-    
-    setAtendimentosFinalizados((prev) =>
-      prev.some((p) => p.id === pergunta.id) 
-        ? prev 
-        : [...prev, ticketComMensagens]
-    );
+  
+    try {
+      const msgResponse = await api.get(`/tickets/${pergunta.id}/messages`);
+  
+      const mensagens = msgResponse.data.map((msg: any) => ({
+        remetente: msg.direction === "RECEIVED" ? "aluno" : "coordenador",
+        conteudo: msg.body,
+        timestamp: msg.sent_at,
+      }));
+  
+      const ticketAtualizado = {
+        ...pergunta,
+        status: "FINISHED" as const,
+        resposta: mensagens,
+      };
+  
+      setAtendimentosFinalizados((prev) => [
+        ...prev.filter(p => p.id !== pergunta.id),
+        ticketAtualizado
+      ]);
+    } catch (error) {
+      console.error("Erro ao buscar mensagens ao finalizar:", error);
+    }
   };
 
   return (
