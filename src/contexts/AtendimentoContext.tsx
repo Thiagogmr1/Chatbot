@@ -6,7 +6,6 @@ import type { Pergunta } from "types/legacy";
 import { useEffect } from "react";
 import api from "../services/api";
 import { USE_MOCKS } from "../config/appConfig";
-import { mockEmAtendimento } from "../mocks/mockEmAtendimento";
 import { mockAtendimentosFinalizados } from "../mocks/mockFinalizados";
 import useAuth from "../hooks/useAuth";
 import { chatSocket } from "../features/chat/chat.socket";
@@ -32,32 +31,6 @@ export const AtendimentoProvider = observer(({ children }: { children: ReactNode
   const { auth } = useAuth();
   const token = auth?.token;
 
-  // Função para popular atendimentos
-  useEffect(() => {
-    if (USE_MOCKS) {
-      setEmAtendimento(mockEmAtendimento);
-      return;
-    }
-
-    if (!token) return;
-
-    const fetchTicketsEmAtendimento = async () => {
-      try {
-        const response = await api.get("/tickets/list");
-  
-        // Filtra apenas tickets que estão em andamento
-        const tickets = response.data.data;
-        const ticketsOngoing = tickets.filter((t: Pergunta) => t.status === "ONGOING");
-        setEmAtendimento(ticketsOngoing);
-
-      } catch (err) {
-        console.error("Erro ao buscar tickets em atendimento:", err);
-      }
-    };
-  
-    fetchTicketsEmAtendimento();
-  }, [token]);
-
   // Buscar tickets finalizados do backend
   useEffect(() => {
     if (USE_MOCKS) {
@@ -69,10 +42,30 @@ export const AtendimentoProvider = observer(({ children }: { children: ReactNode
 
     const fetchTicketsFinalizados = async () => {
       try {
-        const response = await api.get("/tickets/list");
-  
-        const tickets = response.data.data;
-        const ticketsFinalizados = tickets.filter((t: Pergunta) => t.status === "FINISHED");
+        let allTickets: Pergunta[] = [];
+        let page = 1;
+        let hasMore = true;
+
+        while (hasMore) {
+          const response = await api.get("/tickets/list", {
+            params: { page, limit: 10 }
+          });
+
+          const tickets = response.data.data;
+
+          if (!tickets || tickets.length === 0) {
+            hasMore = false;
+          } else {
+            allTickets = [...allTickets, ...tickets];
+            page++;
+          }
+        }
+
+        const ticketsFinalizados = allTickets.filter(
+          (t: Pergunta) => t.status === "FINISHED"
+        );
+
+        setAtendimentosFinalizados(ticketsFinalizados);
         
         // BUSCAR MENSAGENS PARA CADA TICKET
         const ticketsComMensagens = await Promise.all(
@@ -99,6 +92,7 @@ export const AtendimentoProvider = observer(({ children }: { children: ReactNode
         
         setAtendimentosFinalizados(ticketsComMensagens);
   
+      // esse useEffect deveria estar fora do catch (err). No entanto, se eu mudar isso, o evento chat:history:result é chamado infinitamente.
       } catch (err) {
         console.error("Erro ao buscar tickets finalizados:", err);
         // Listener para atualizar mensagens em tempo real nos tickets em atendimento
@@ -146,7 +140,7 @@ export const AtendimentoProvider = observer(({ children }: { children: ReactNode
   
     fetchTicketsFinalizados();
   }, [token]);
-
+        
   // Função de finalizar atendimento
   const handleFinalizarAtendimento = async (pergunta: Pergunta) => {
     setEmAtendimento((prev) => prev.filter((p) => p.id !== pergunta.id));

@@ -11,13 +11,13 @@ import DetalhesAluno from "components/DetalhesDoAluno";
 import PerguntasEmAtendimento from "components/PerguntasEmAtendimento";
 import filtrarUsuarios from "../../utils/Filtros/filtroUsuarios";
 import Pagination from "../../components/Paginacao";
-import type { Aluno, Pergunta, Resposta } from "types/legacy";
+import type { Aluno, Pergunta } from "types/legacy";
 import { useAtendimento } from "../../contexts/AtendimentoContext";
-import { mockPendentes } from "../../mocks/mockPendentes";
 import { USE_MOCKS } from "../../config/appConfig";
 import api from "../../services/api";
 import { chatSocket } from "../../features/chat/chat.socket";
-// import { connectSocket, getSocket } from "../../services/socket";
+import { mockPendentes } from "../../mocks/mockPendentes";
+import { mockEmAtendimento } from "../../mocks/mockEmAtendimento";
 
 export default function Dashboard() {
 
@@ -68,15 +68,31 @@ export default function Dashboard() {
 
   async function fetchTickets() {
     try {
-      const response = await api.get("/tickets/list");
-  
-      const tickets: Pergunta[] = response.data.data;
-      setPendentes(tickets);
+      let allTickets: Pergunta[] = [];
+      let page = 1;
+      let hasMore = true;
 
-      // BUG EXISTENTE: ESSA FUNÇÃO SÓ RETORNA 10 TICKETS. O BACKEND ESTÁ PAGINANDO A LISTA DE TICKETS, ENTÃO SÓ VEM OS 10 PRIMEIROS. PRECISAMOS IMPLEMENTAR PAGINAÇÃO NO FRONTEND PARA CONSEGUIR VER TODOS OS TICKETS.
+      while (hasMore) {
+        const response = await api.get("/tickets/list", {
+          params: { page, limit: 10 }
+        });
   
-      console.log("Tickets recebidos do backend:", tickets);
-  
+        const tickets: Pergunta[] = response.data.data;
+        if (tickets.length === 0) {
+          hasMore = false;
+        } else {
+          allTickets = [...allTickets, ...tickets];
+          console.log(`Página ${page} carregada, total de tickets: ${allTickets.length}`);
+          page++;
+        }
+      }  
+
+      const pendentes = allTickets.filter(t => t.status === "PENDING");
+      const ongoing = allTickets.filter(t => t.status === "ONGOING");
+
+      setPendentes(pendentes);
+      setEmAtendimento(ongoing);
+
     } catch (error) {
       console.error("Erro ao buscar tickets do backend:", error);
     }
@@ -87,6 +103,7 @@ export default function Dashboard() {
     if (USE_MOCKS) {
       console.log("🔧 Modo MOCK ATIVADO");
       setPendentes(mockPendentes);
+      setEmAtendimento(mockEmAtendimento);
       return;
     }
     // ======== Buscar pendentes do backend ========
