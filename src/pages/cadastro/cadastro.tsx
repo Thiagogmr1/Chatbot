@@ -25,6 +25,7 @@ import NavBar from 'layout/navBar/navBar';
 import filtrarUsuarios from "../../utils/Filtros/filtroUsuarios";
 import { formatPhone } from "../../utils/FormatarTelefone/formatarTelefone";
 import type { User, Phone } from 'types/domain';
+import api from '../../services/api';
 
 export default function Cadastro() {
   // Variável de ambiente para URL do backend
@@ -44,20 +45,15 @@ export default function Cadastro() {
 
   // Função para buscar usuários
   const fetchUsers = async () => {
-    const userString = localStorage.getItem('user');
-    const user = userString ? JSON.parse(userString) : null;
-    const token = user?.token || '';
-  
     try {
       let allUsers: any[] = [];
       let page = 1;
       let hasMore = true;
   
       while (hasMore) {
-        const response = await axios.get(
-          `${backendUrl}/admin/users?page=${page}&limit=10`,
-          { headers: { Authorization: `Bearer ${token}` } }
-        );
+        const response = await api.get('/admin/users', {
+          params: { page, limit: 10 }
+        });
   
         const data = response.data.data;
         if (data.length === 0) {
