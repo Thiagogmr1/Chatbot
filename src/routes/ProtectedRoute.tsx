@@ -24,6 +24,8 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, allowedRoles 
 
   // Conecta o socket com o token do usuário após entrar na rota protegida
   useEffect(() => {
+    if (!user.token) return;
+
     connectSocket(user.token);
 
     return () => {
