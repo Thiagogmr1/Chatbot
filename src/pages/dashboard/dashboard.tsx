@@ -106,8 +106,14 @@ export default function Dashboard() {
       setEmAtendimento(mockEmAtendimento);
       return;
     }
+
     // ======== Buscar pendentes do backend ========
-    fetchTickets();
+    fetchTickets(); // busca inicial
+    
+    setInterval(() => {
+      console.log("⏰ Atualizando tickets...");
+      fetchTickets();
+    }, 15000); // Atualiza a cada 15 segundos
   }, []);
 
   const isAutoPageChangePendentes = useRef(false);
