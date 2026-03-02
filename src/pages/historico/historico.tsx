@@ -23,7 +23,7 @@ import api from "../../services/api";
 import React from "react";
 import filtrarTickets from "../../utils/Filtros/filtroTickets";
 import Divider from '@mui/material/Divider';
-
+import { logger } from "../../utils/Logger/logger";
 import { useReactToPrint } from "react-to-print";
 
 export default function Historico() {
@@ -58,7 +58,7 @@ export default function Historico() {
           setUser({name: response.data.data.userInfo.name});
         }
       } catch (err) {
-        console.error("Erro ao buscar info do usuário:", err);
+        logger.error("Erro ao buscar info do usuário:", err);
       }
     };
 

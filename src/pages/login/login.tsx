@@ -41,6 +41,7 @@ import { useNavigate } from "react-router-dom";
 import Logo from '../../assets/Logo/logoUni.png';
 import Swal from 'sweetalert2';
 import useAuth from '../../hooks/useAuth';
+import { logger } from '../../utils/Logger/logger';
 
 function LoginPage() {
   const [email, setEmail] = useState(""); // Estado que armazena o e-mail digitado
@@ -89,7 +90,7 @@ function LoginPage() {
         });
       }
     } catch (err) {
-      console.error("Erro ao enviar solicitação de redefinição:", err);
+      logger.error("Erro ao enviar solicitação de redefinição:", err);
       await Swal.fire({
         icon: 'error',
         title: 'Erro!',
@@ -110,7 +111,7 @@ function LoginPage() {
       if (response.status === 200) {
         const data = response.data;
 
-        console.log("Login bem-sucedido:");
+        logger.log("Login bem-sucedido:");
   
         if (!data.token) {
           throw new Error("Erro ao pegar o token de acesso do backend");
@@ -160,7 +161,7 @@ function LoginPage() {
       });
 
       // Alerta no console para depuração
-      console.error("Erro no login:", err);
+      logger.error("Erro no login:", err);
       return;
     }
   };

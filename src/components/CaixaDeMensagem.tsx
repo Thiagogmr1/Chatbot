@@ -126,13 +126,6 @@ export default function Message({
                     if (isExpanded) {
                       setExpandedAtendimento(null);
                       onSelectAluno(p.student || null);
-                      
-                      // Log quando expandir para verificar dados
-                      console.log("🔍 [Message] Expandindo pergunta:", {
-                        id: p.id,
-                        temRespostas: p.resposta?.length || 0,
-                        respostas: p.resposta
-                      });
                     } else {
                       onSelectAluno(null);
                     }

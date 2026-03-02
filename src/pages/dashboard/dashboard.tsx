@@ -18,6 +18,7 @@ import api from "../../services/api";
 import { chatSocket } from "../../features/chat/chat.socket";
 import { mockPendentes } from "../../mocks/mockPendentes";
 import { mockEmAtendimento } from "../../mocks/mockEmAtendimento";
+import { logger } from "../../utils/Logger/logger";
 
 export default function Dashboard() {
 
@@ -82,7 +83,7 @@ export default function Dashboard() {
           hasMore = false;
         } else {
           allTickets = [...allTickets, ...tickets];
-          console.log(`Página ${page} carregada, total de tickets: ${allTickets.length}`);
+          logger.log(`Página ${page} carregada, total de tickets: ${allTickets.length}`);
           page++;
         }
       }  
@@ -94,14 +95,14 @@ export default function Dashboard() {
       setEmAtendimento(ongoing);
 
     } catch (error) {
-      console.error("Erro ao buscar tickets do backend:", error);
+      logger.error("Erro ao buscar tickets do backend:", error);
     }
   }
 
   // ======== Carregar dados iniciais ========
   useEffect(() => {
     if (USE_MOCKS) {
-      console.log("🔧 Modo MOCK ATIVADO");
+      logger.log("🔧 Modo MOCK ATIVADO");
       setPendentes(mockPendentes);
       setEmAtendimento(mockEmAtendimento);
       return;
@@ -110,10 +111,12 @@ export default function Dashboard() {
     // ======== Buscar pendentes do backend ========
     fetchTickets(); // busca inicial
     
-    setInterval(() => {
-      console.log("⏰ Atualizando tickets...");
+    const interval = setInterval(() => {
+      logger.log("⏰ Atualizando tickets...");
       fetchTickets();
     }, 15000); // Atualiza a cada 15 segundos
+
+    return () => clearInterval(interval);
   }, []);
 
   const isAutoPageChangePendentes = useRef(false);
@@ -254,7 +257,7 @@ export default function Dashboard() {
     const onConnect = () => {
       const unregister = registerChatHandlers({
         onMessage: (msg) => {
-          console.debug("[chat:queued]", msg);
+          logger.debug("[chat:queued]", msg);
 
           setEmAtendimento(prev => {
             return prev.map(ticket => {
@@ -362,37 +365,37 @@ export default function Dashboard() {
       setExpandedPendente(null);
       
       // ⭐ 1. ATUALIZAR CONTEXT
-      console.log(`🔄 Chamando handleFinalizarAtendimento do context...`);
+      logger.log(`🔄 Chamando handleFinalizarAtendimento do context...`);
       handleFinalizarAtendimento(pergunta);
       
       // ⭐ 2. ATUALIZAR ESTADO LOCAL DE PENDENTES
-      console.log(`🔄 Removendo dos pendentes...`);
+      logger.log(`🔄 Removendo dos pendentes...`);
       setPendentes(prev => {
         const novo = prev.filter(p => p.id !== pergunta.id);
-        console.log(`   Pendentes: ${prev.length} → ${novo.length}`);
+        logger.log(`   Pendentes: ${prev.length} → ${novo.length}`);
         return novo;
       });
       
       // ⭐ 3. ATUALIZAR ESTADO LOCAL DE EM ATENDIMENTO
-      console.log(`🔄 Removendo de emAtendimento...`);
+      logger.log(`🔄 Removendo de emAtendimento...`);
       setEmAtendimento(prev => {
         const novo = prev.filter(p => p.id !== pergunta.id);
-        console.log(`   EmAtendimento: ${prev.length} → ${novo.length}`);
+        logger.log(`   EmAtendimento: ${prev.length} → ${novo.length}`);
         return novo;
       });
 
       // ⭐ 4. LIMPAR RESPOSTA
-      console.log(`🔄 Limpando resposta do ticket ${pergunta.id}...`);
+      logger.log(`🔄 Limpando resposta do ticket ${pergunta.id}...`);
       setRespostas((prev) => {
         const novas = { ...prev };
         delete novas[pergunta.id];
-        console.log(`   Respostas restantes:`, Object.keys(novas).length);
+        logger.log(`   Respostas restantes:`, Object.keys(novas).length);
         return novas;
       });
   
       // ⭐ 5. LIMPAR ALUNO SELECIONADO
       setAlunoSelecionado(null);
-      console.log(`✅ Aluno selecionado limpo`);
+      logger.log(`✅ Aluno selecionado limpo`);
   
       // ⭐ 6. EMITIR EVENTO VIA SOCKET
       chatSocket.close(pergunta.id);
@@ -409,10 +412,10 @@ export default function Dashboard() {
         showConfirmButton: false,
       });
   
-      console.log(`✅ Ticket ${pergunta.id} finalizado com sucesso!`);
+      logger.log(`✅ Ticket ${pergunta.id} finalizado com sucesso!`);
       */
     } catch (error) {
-      console.error(`❌ ERRO ao finalizar ticket ${pergunta.id}:`, error);
+      logger.error(`❌ ERRO ao finalizar ticket ${pergunta.id}:`, error);
       
       await Swal.fire({
         title: "Erro",

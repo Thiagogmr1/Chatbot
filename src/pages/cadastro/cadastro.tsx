@@ -26,6 +26,7 @@ import filtrarUsuarios from "../../utils/Filtros/filtroUsuarios";
 import { formatPhone } from "../../utils/FormatarTelefone/formatarTelefone";
 import type { User, Phone } from 'types/domain';
 import api from '../../services/api';
+import { logger } from '../../utils/Logger/logger';
 
 export default function Cadastro() {
   // Variável de ambiente para URL do backend
@@ -80,7 +81,7 @@ export default function Cadastro() {
       setSelectedUsers(statusMap);
   
     } catch (err) {
-      console.error('Erro ao buscar usuários:', err);
+      logger.error('Erro ao buscar usuários:', err);
     }
   };
 
@@ -230,7 +231,7 @@ export default function Cadastro() {
       const token = user?.token || '';
   
       if (!token) {
-        console.warn('⚠️ Nenhum token encontrado! Você está autenticado?');
+        logger.warn('⚠️ Nenhum token encontrado! Você está autenticado?');
       }
 
       // Remove máscara do telefone antes de enviar:
@@ -254,7 +255,7 @@ export default function Cadastro() {
         payload.password = formDataCadastrar.password;
       }
       
-      console.log('Payload enviado:', payload);
+      logger.log('Payload enviado:', payload);
 
       let endpoint = '';
       
@@ -292,7 +293,7 @@ export default function Cadastro() {
       });
 
       // Aviso no console
-      console.log('Usuário cadastrado:', response.data);
+      logger.log('Usuário cadastrado:', response.data);
   
       // Atualiza a lista de usuários
       await fetchUsers();
@@ -312,7 +313,7 @@ export default function Cadastro() {
       });
     } catch (err) {
       if (axios.isAxiosError(err) && err.response) {
-        console.error('Erro no cadastro:', err.response.data); 
+        logger.error('Erro no cadastro:', err.response.data); 
         Swal.fire({
           icon: 'error',
           title: 'Erro!',
@@ -321,7 +322,7 @@ export default function Cadastro() {
           width: '450px',
         });
       } else {
-        console.error('Erro desconhecido no cadastro:', err);
+        logger.error('Erro desconhecido no cadastro:', err);
         Swal.fire({
           icon: 'error',
           title: 'Erro!',
@@ -346,7 +347,7 @@ export default function Cadastro() {
     const token = user?.token || "";
 
     if (!token) {
-      console.error("Token não encontrado");
+      logger.error("Token não encontrado");
       return;
     }
 
@@ -387,7 +388,7 @@ export default function Cadastro() {
         payload.user.password = formDataEditar.password;
       }
   
-      console.log("Payload enviado:", payload);
+      logger.log("Payload enviado:", payload);
   
       await fetch(`${backendUrl}/update/${formDataEditar.id}`, {
         method: "PUT",
@@ -484,10 +485,10 @@ export default function Cadastro() {
       setOpenEditar(false);
       setEditPassword(false);
 
-      console.log("Usuário editado com sucesso");
+      logger.log("Usuário editado com sucesso");
 
     } catch (error) {
-      console.error("Erro na edição:", error);
+      logger.error("Erro na edição:", error);
     }
   };
   
@@ -546,9 +547,9 @@ export default function Cadastro() {
       width: '450px',
     });
   
-      console.log(`Usuário ${userId} agora está ${newStatus ? 'ATIVO' : 'INATIVO'}`);
+      logger.log(`Usuário ${userId} agora está ${newStatus ? 'ATIVO' : 'INATIVO'}`);
     } catch (err) {
-      console.error('Erro ao atualizar situação do usuário:', err);
+      logger.error('Erro ao atualizar situação do usuário:', err);
     }
   };
 

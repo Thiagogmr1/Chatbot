@@ -9,7 +9,7 @@ import { USE_MOCKS } from "../config/appConfig";
 import { mockAtendimentosFinalizados } from "../mocks/mockFinalizados";
 import useAuth from "../hooks/useAuth";
 import { chatSocket } from "../features/chat/chat.socket";
-
+import { logger } from "../utils/Logger/logger";
 import { socketStore } from "../stores/SocketStore";
 import { observer } from "mobx-react-lite";
 
@@ -84,7 +84,7 @@ export const AtendimentoProvider = observer(({ children }: { children: ReactNode
                 resposta: mensagens,
               };
             } catch (error) {
-              console.error(`Erro ao buscar mensagens do ticket ${ticket.id}:`, error);
+              logger.error(`Erro ao buscar mensagens do ticket ${ticket.id}:`, error);
               return ticket; // Retorna sem mensagens
             }
           })
@@ -94,7 +94,7 @@ export const AtendimentoProvider = observer(({ children }: { children: ReactNode
   
       // esse useEffect deveria estar fora do catch (err). No entanto, se eu mudar isso, o evento chat:history:result é chamado infinitamente.
       } catch (err) {
-        console.error("Erro ao buscar tickets finalizados:", err);
+        logger.error("Erro ao buscar tickets finalizados:", err);
         // Listener para atualizar mensagens em tempo real nos tickets em atendimento
         useEffect(() => {
           if (!token) return;
@@ -165,7 +165,7 @@ export const AtendimentoProvider = observer(({ children }: { children: ReactNode
         ticketAtualizado
       ]);
     } catch (error) {
-      console.error("Erro ao buscar mensagens ao finalizar:", error);
+      logger.error("Erro ao buscar mensagens ao finalizar:", error);
     }
   };
 

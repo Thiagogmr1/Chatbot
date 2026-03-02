@@ -1,5 +1,6 @@
 import { makeAutoObservable } from "mobx";
 import type { TicketFront, Resposta } from "types/legacy";
+import { logger } from "../utils/Logger/logger";
 
 class AtendimentoStore {
   emAtendimento: TicketFront[] = [];
@@ -15,7 +16,7 @@ class AtendimentoStore {
   adicionarMensagem(ticketId: number, mensagem: Resposta) {
     const ticket = this.emAtendimento.find(t => t.id === ticketId);
     if (!ticket) {
-      console.warn(`Ticket with ID ${ticketId} not found.`);
+      logger.warn(`Ticket with ID ${ticketId} not found.`);
       return;
     }
 
@@ -35,7 +36,7 @@ class AtendimentoStore {
     const ticket = this.emAtendimento.find(t => t.id === ticketId);
 
     if (!ticket){
-      console.warn(`Ticket with ID ${ticketId} not found.`);
+      logger.warn(`Ticket with ID ${ticketId} not found.`);
       return;
     }
 

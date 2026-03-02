@@ -15,6 +15,7 @@ import { observer } from "mobx-react-lite"
 import { atendimentoStore } from "../stores/AtendimentoStore";
 import { socketStore } from "../stores/SocketStore";
 import useAuth from "../hooks/useAuth";
+import { logger } from "../utils/Logger/logger";
 
 interface Props {
   perguntas: Pergunta[];
@@ -130,7 +131,7 @@ const PerguntasEmAtendimento = observer(({
           setUsuarioLogado(response.data.data.userInfo.name);
         }
       } catch (err) {
-        console.error("Erro ao buscar info do usuário:", err);
+        logger.error("Erro ao buscar info do usuário:", err);
       }
     };
   
@@ -162,13 +163,13 @@ const PerguntasEmAtendimento = observer(({
         atendimentoStore.setHistorico(ticket_id, historico);
       },
       onDelivered: (payload) => {
-        console.log("Mensagem entregue:", payload);
+        logger.log("Mensagem entregue:", payload);
       },
       onClosed: (payload) => {
-        console.log("Chat fechado:", payload);
+        logger.log("Chat fechado:", payload);
       },
       onError: (err) => {
-        console.error("Erro no chat:", err);
+        logger.error("Erro no chat:", err);
       },
     });
 

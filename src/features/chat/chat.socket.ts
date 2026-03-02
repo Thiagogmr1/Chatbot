@@ -3,7 +3,7 @@
 
 import type { HistoryPayload } from "types/legacy";
 import { getSocket } from "../../services/socket";
-
+import { logger } from "../../utils/Logger/logger";
 export const chatSocket = {
 
     // ==============================
@@ -15,7 +15,7 @@ export const chatSocket = {
         try{
             getSocket().emit("chat:join", { ticket_id: ticketId });
         } catch(err) {
-            console.warn("[chatSocket] join: socket não iniciado");
+            logger.warn("[chatSocket] join: socket não iniciado");
         }
     },
   
@@ -24,7 +24,7 @@ export const chatSocket = {
         try{
             getSocket().emit("chat:send", { ticket_id: ticketId, body });
         } catch(err) {
-            console.warn("[chatSocket] send: socket não iniciado");
+            logger.warn("[chatSocket] send: socket não iniciado");
         }
     },
   
@@ -33,7 +33,7 @@ export const chatSocket = {
         try{
             getSocket().emit("chat:close", { ticket_id: ticketId });
         } catch(err) {
-            console.warn("[chatSocket] close: socket não iniciado");
+            logger.warn("[chatSocket] close: socket não iniciado");
         }
     },
   
@@ -49,7 +49,7 @@ export const chatSocket = {
                 cb(msg);
             });
         } catch {
-            console.warn("[chatSocket] onNew: socket não iniciado");
+            logger.warn("[chatSocket] onNew: socket não iniciado");
         }
     },
 
@@ -61,7 +61,7 @@ export const chatSocket = {
               cb(msg);
             });
         } catch {
-            console.warn("[chatSocket] onQueued: socket não iniciado");
+            logger.warn("[chatSocket] onQueued: socket não iniciado");
         }
     },
   
@@ -73,7 +73,7 @@ export const chatSocket = {
               cb(payload);
             });
         } catch {
-            console.warn("[chatSocket] onDelivered: socket não iniciado");
+            logger.warn("[chatSocket] onDelivered: socket não iniciado");
         }
     },
   
@@ -85,7 +85,7 @@ export const chatSocket = {
               cb(payload);
             });
         } catch {
-            console.warn("[chatSocket] onClosed: socket não iniciado");
+            logger.warn("[chatSocket] onClosed: socket não iniciado");
         }
     },
   
@@ -97,7 +97,7 @@ export const chatSocket = {
               cb(err);
             });
         } catch {
-            console.warn("[chatSocket] onError: socket não iniciado");
+            logger.warn("[chatSocket] onError: socket não iniciado");
         }
     },
 
@@ -109,7 +109,7 @@ export const chatSocket = {
             cb(payload);
             });
         } catch(err) {
-            console.warn("[chatSocket] onHistory: socket não iniciado");
+            logger.warn("[chatSocket] onHistory: socket não iniciado");
         }
     },
 
@@ -117,7 +117,7 @@ export const chatSocket = {
         try {
           getSocket().emit("chat:history", { ticket_id: ticketId });
         } catch {
-          console.warn("[chatSocket] history: socket não iniciado");
+          logger.warn("[chatSocket] history: socket não iniciado");
         }
     },
   
@@ -126,7 +126,7 @@ export const chatSocket = {
         try {
             getSocket().off(event, cb);
         } catch {
-            console.warn(`[chatSocket] off: socket não iniciado para evento ${event}`);
+            logger.warn(`[chatSocket] off: socket não iniciado para evento ${event}`);
         }
     },
   };
