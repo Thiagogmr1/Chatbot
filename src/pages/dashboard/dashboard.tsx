@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useMemo, useRef } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useIsMobile } from "../../hooks/useIsMobile";
 import { Card, Box } from "@mui/material";
 import Swal from "sweetalert2";
@@ -11,27 +11,21 @@ import DetalhesAluno from "components/DetalhesDoAluno";
 import PerguntasEmAtendimento from "components/PerguntasEmAtendimento";
 import filtrarUsuarios from "../../utils/Filtros/filtroUsuarios";
 import Pagination from "../../components/Paginacao";
-import type { Aluno, Pergunta } from "types/legacy";
-import { useAtendimento } from "../../contexts/AtendimentoContext";
+import type { Aluno, Ticket } from "../../types/legacy";
+import { atendimentoStore } from "../../stores/AtendimentoStore";
 import { USE_MOCKS } from "../../config/appConfig";
 import api from "../../services/api";
 import { chatSocket } from "../../features/chat/chat.socket";
 import { mockPendentes } from "../../mocks/mockPendentes";
 import { mockEmAtendimento } from "../../mocks/mockEmAtendimento";
 import { logger } from "../../utils/Logger/logger";
+import { observer } from "mobx-react-lite";
 
-export default function Dashboard() {
+function Dashboard() {
 
   const isMobile = useIsMobile();
 
-  const {
-    emAtendimento,
-    setEmAtendimento,
-    handleFinalizarAtendimento,
-  } = useAtendimento();
-
   // ===== STATES =====
-  const [pendentes, setPendentes] = useState<Pergunta[]>([]);
   const [respostas, setRespostas] = useState<{ [id: number]: string }>({});
   const [alunoSelecionado, setAlunoSelecionado] = useState<Aluno | null>(null);
 
@@ -43,59 +37,53 @@ export default function Dashboard() {
   const [buscaAtendimento, setBuscaAtendimento] = useState<string>("");
 
   // ===== FILTERED & SORTED =====
-  const pendentesFiltrados = useMemo(() => {
-    return pendentes.filter(
-      (p) => 
-        p.student &&
-        p.status === "PENDING" &&
-        filtrarUsuarios([p.student], buscaPendentes).length > 0
-    );
-  }, [pendentes, buscaPendentes]);
+  const pendentesFiltrados = atendimentoStore.pendentes.filter(
+    (p) => 
+      p.student &&
+      p.status === "PENDING" &&
+      filtrarUsuarios([p.student], buscaPendentes).length > 0
+  );
 
-  const pendentesOrdenados = useMemo(() => {
-    return [...pendentesFiltrados].sort((a, b) => {
-      return new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
-    });
-  }, [pendentesFiltrados]);
+  const pendentesOrdenados = [...pendentesFiltrados].sort((a, b) => {
+    return new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
+  });
     
-  const emAtendimentoFiltrados = useMemo(() => {
-    return emAtendimento.filter(
-      (p) => 
-        p.student && 
-        p.status === "ONGOING" &&
-        filtrarUsuarios([p.student], buscaAtendimento).length > 0
-    ); 
-  }, [emAtendimento, buscaAtendimento]);
+  const emAtendimentoFiltrados = atendimentoStore.emAtendimento.filter(
+    (p) =>
+      p.student &&
+      p.status === "ONGOING" &&
+      filtrarUsuarios([p.student], buscaAtendimento).length > 0
+  );
 
   async function fetchTickets() {
     try {
-      let allTickets: Pergunta[] = [];
+      let allTickets: Ticket[] = [];
       let page = 1;
       let hasMore = true;
-
+  
       while (hasMore) {
         const response = await api.get("/tickets/list", {
           params: { page, limit: 10 }
         });
   
-        const tickets: Pergunta[] = response.data.data;
-        if (tickets.length === 0) {
+        const tickets: Ticket[] = response.data.data;
+  
+        if (!tickets || tickets.length === 0) {
           hasMore = false;
         } else {
           allTickets = [...allTickets, ...tickets];
-          logger.log(`Página ${page} carregada, total de tickets: ${allTickets.length}`);
           page++;
         }
-      }  
+      }
 
-      const pendentes = allTickets.filter(t => t.status === "PENDING");
-      const ongoing = allTickets.filter(t => t.status === "ONGOING");
+      const pendentes = allTickets.filter((t) => t.status === "PENDING");
+      const ongoing = allTickets.filter((t) => t.status === "ONGOING");
 
-      setPendentes(pendentes);
-      setEmAtendimento(ongoing);
+      atendimentoStore.sincronizarPendentes(pendentes);
+      atendimentoStore.sincronizarEmAtendimento(ongoing);
 
     } catch (error) {
-      logger.error("Erro ao buscar tickets do backend:", error);
+      logger.error("Erro ao buscar tickets:", error);
     }
   }
 
@@ -103,8 +91,8 @@ export default function Dashboard() {
   useEffect(() => {
     if (USE_MOCKS) {
       logger.log("🔧 Modo MOCK ATIVADO");
-      setPendentes(mockPendentes);
-      setEmAtendimento(mockEmAtendimento);
+      atendimentoStore.setPendentes(mockPendentes);
+      atendimentoStore.setEmAtendimento(mockEmAtendimento);
       return;
     }
 
@@ -122,19 +110,23 @@ export default function Dashboard() {
   const isAutoPageChangePendentes = useRef(false);
   const isAutoPageChangeAtendimento = useRef(false);
 
-  // ======== Pagination de pendentes =======
+  // ======== Paginação de pendentes =======
   const [page, setPage] = React.useState(0);
   const rowsPerPage = isMobile ? 2 : 3;
   
   const totalItems = pendentesOrdenados.length;
   const totalPages = Math.ceil(totalItems / rowsPerPage);
 
-  const paginatedPendentes = useMemo(() => {
-    return pendentesOrdenados.slice(
-      page * rowsPerPage,
-      page * rowsPerPage + rowsPerPage
-    );
-  }, [pendentesOrdenados, page, rowsPerPage]);
+  const startPendente = page * rowsPerPage;
+  const paginatedPendentes = pendentesOrdenados.slice(startPendente, startPendente + rowsPerPage);
+
+  // Ensure 'page' resets safely when items disappear
+  useEffect(() => {
+    const maxPage = Math.max(0, Math.ceil(pendentesOrdenados.length / rowsPerPage) - 1);
+    if (page > maxPage) {
+      setPage(maxPage);
+    }
+  }, [pendentesOrdenados.length, rowsPerPage]);
 
   // Sempre resetar pagina quando o usuário faz uma busca
   useEffect(() => {
@@ -152,12 +144,8 @@ export default function Dashboard() {
   const totalItemsAtendimento = emAtendimentoFiltrados.length;
   const totalPagesAtendimento = Math.ceil(totalItemsAtendimento / rowsPerPageAtendimento);
 
-  const paginatedEmAtendimento = useMemo(() => {
-    return emAtendimentoFiltrados.slice(
-      pageAtendimento * rowsPerPageAtendimento,
-      pageAtendimento * rowsPerPageAtendimento + rowsPerPageAtendimento
-    );
-  }, [emAtendimentoFiltrados, pageAtendimento, rowsPerPageAtendimento]);
+  const startAtendimento = pageAtendimento * rowsPerPageAtendimento;
+  const paginatedEmAtendimento = emAtendimentoFiltrados.slice(startAtendimento, startAtendimento + rowsPerPageAtendimento);
 
   // Ajusta página ao mudar rowsPerPage (redimensionar tela) - pendentes
   useEffect(() => {
@@ -334,7 +322,7 @@ export default function Dashboard() {
       setRespostas((prev) => ({ ...prev, [id]: value }));
   };
 
-  const handleFinalizarPerguntaMessage = async (pergunta: Pergunta) => {
+  const handleFinalizarPerguntaMessage = async (pergunta: Ticket) => {
     // Pop-up de confirmação
     const result = await Swal.fire({
       title: "Finalizar Atendimento",
@@ -366,25 +354,9 @@ export default function Dashboard() {
       
       // ⭐ 1. ATUALIZAR CONTEXT
       logger.log(`🔄 Chamando handleFinalizarAtendimento do context...`);
-      handleFinalizarAtendimento(pergunta);
-      
-      // ⭐ 2. ATUALIZAR ESTADO LOCAL DE PENDENTES
-      logger.log(`🔄 Removendo dos pendentes...`);
-      setPendentes(prev => {
-        const novo = prev.filter(p => p.id !== pergunta.id);
-        logger.log(`   Pendentes: ${prev.length} → ${novo.length}`);
-        return novo;
-      });
-      
-      // ⭐ 3. ATUALIZAR ESTADO LOCAL DE EM ATENDIMENTO
-      logger.log(`🔄 Removendo de emAtendimento...`);
-      setEmAtendimento(prev => {
-        const novo = prev.filter(p => p.id !== pergunta.id);
-        logger.log(`   EmAtendimento: ${prev.length} → ${novo.length}`);
-        return novo;
-      });
+      await atendimentoStore.finalizarAtendimento(pergunta.id);
 
-      // ⭐ 4. LIMPAR RESPOSTA
+      // ⭐ 2. LIMPAR RESPOSTA
       logger.log(`🔄 Limpando resposta do ticket ${pergunta.id}...`);
       setRespostas((prev) => {
         const novas = { ...prev };
@@ -393,11 +365,11 @@ export default function Dashboard() {
         return novas;
       });
   
-      // ⭐ 5. LIMPAR ALUNO SELECIONADO
+      // ⭐ 3. LIMPAR ALUNO SELECIONADO
       setAlunoSelecionado(null);
       logger.log(`✅ Aluno selecionado limpo`);
   
-      // ⭐ 6. EMITIR EVENTO VIA SOCKET
+      // ⭐ 4. EMITIR EVENTO VIA SOCKET
       chatSocket.close(pergunta.id);
 
       /*
@@ -425,6 +397,16 @@ export default function Dashboard() {
       });
     }
   };
+  
+  const handleFinalizarById = (ticketId: number) => {
+    const pergunta = atendimentoStore.emAtendimento.find(
+      (t) => t.id === ticketId
+    );
+  
+    if (!pergunta) return;
+  
+    handleFinalizarPerguntaMessage(pergunta);
+  };
 
   const handleBuscaPendentesChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setBuscaPendentes(e.target.value);
@@ -434,8 +416,9 @@ export default function Dashboard() {
     setBuscaAtendimento(e.target.value);
   };
 
+
   const confirmAndMovePergunta = async (id: number) => {
-    const pergunta = pendentes.find((p) => p.id === id);
+    const pergunta = atendimentoStore.pendentes.find((p) => p.id === id);
     if (!pergunta) return;
 
     const result = await Swal.fire({
@@ -468,18 +451,8 @@ export default function Dashboard() {
       return;
     }
 
-    adicionarResposta(id);
-
     // Remove dos pendentes e adiciona em atendimento
-    setPendentes((prev) => prev.filter((p) => p.id !== id));
-    setEmAtendimento((prev) => [
-        ...prev,
-      {
-        ...pergunta,
-        status: "ONGOING",
-        resposta: [{ remetente: "coordenador", conteudo: resposta }],
-      },
-    ]);
+    atendimentoStore.moverParaEmAtendimento(id);
 
     // Emite eventos via socket
     chatSocket.join(id);
@@ -507,31 +480,6 @@ export default function Dashboard() {
       showConfirmButton: false,
     });
     */
-  };
-
-  const adicionarResposta = (perguntaId: number) => {
-    const novaResposta = respostas[perguntaId]?.trim();
-    if (!novaResposta) return;
-  
-    // Atualiza o estado local
-    setEmAtendimento((prev) =>
-      prev.map((p) =>
-        p.id === perguntaId
-          ? {
-              ...p,
-              resposta: p.resposta
-                ? [
-                    ...p.resposta,
-                    { remetente: "coordenador", conteudo: novaResposta },
-                  ]
-                : [{ remetente: "coordenador", conteudo: novaResposta }],
-            }
-          : p
-      )
-    );
-  
-    // Limpa o input
-    setRespostas((prev) => ({ ...prev, [perguntaId]: ""}));
   };
 
   const confirmarEnvioResposta = async (perguntaId: number) => {
@@ -565,11 +513,12 @@ export default function Dashboard() {
       return;
     }
 
-    // Adiciona a resposta
-    adicionarResposta(perguntaId);
-
-    // Emite eventos via socket
+    // Emite eventos via socket. Ao receber a confirmação (via onMessage), 
+    // o contexto atualiza a UI automaticamente.
     chatSocket.send(perguntaId, resposta);
+
+    // Limpa o input
+    setRespostas((prev) => ({ ...prev, [perguntaId]: ""}));
 
     /*
     // Confirmação
@@ -627,7 +576,7 @@ export default function Dashboard() {
             pendentes={paginatedPendentes}
             totalPendentes={totalItems}
             perguntas={paginatedEmAtendimento} 
-            totalEmAtendimento={emAtendimento.length} 
+            totalEmAtendimento={atendimentoStore.emAtendimento.length} 
             respostas={respostas}
             onChangeResposta={handleChangeResposta}
             onRequestMovePergunta={confirmAndMovePergunta}
@@ -654,7 +603,7 @@ export default function Dashboard() {
                   Perguntas em Atendimento
                 </p>
                 <div className="flex items-center justify-center bg-primary text-white h-7 rounded-md px-2 min-w-[28px]">
-                  {emAtendimentoFiltrados.length}
+                  {atendimentoStore.emAtendimento.length}
                 </div>
               </div>
 
@@ -670,7 +619,7 @@ export default function Dashboard() {
 
           {/* Lista de perguntas em atendimento */}
           <PerguntasEmAtendimento
-            perguntas={paginatedEmAtendimento}
+            tickets={paginatedEmAtendimento}
             respostas={respostas}
             handleChangeResposta={handleChangeResposta}
             onSelectAluno={setAlunoSelecionado}
@@ -678,9 +627,8 @@ export default function Dashboard() {
             setExpandedAtendimento={setExpandedAtendimento}
             setExpandedPendente={setExpandedPendente}
             confirmarEnvioResposta={confirmarEnvioResposta}
-            adicionarResposta={adicionarResposta}
             buscaAtendimento={buscaAtendimento}
-            onFinalizarAtendimento={handleFinalizarPerguntaMessage}
+            onFinalizarAtendimento={handleFinalizarById}
           />
 
           {/* ===== PAGINAÇÃO DOS ATENDIMENTOS ===== */}
@@ -704,3 +652,5 @@ export default function Dashboard() {
     </Box>
   );
 }
+
+export default observer(Dashboard);
