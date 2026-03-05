@@ -2,62 +2,47 @@
 
 import {Box, Typography, TextField, Button, Accordion, AccordionSummary, AccordionDetails } from "@mui/material";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
-import type { Aluno, Pergunta, Resposta } from "types/legacy";
-import { mapPerguntaToTicketFront } from "../types/legacy";
+import type { Aluno, Ticket, Resposta } from "types/legacy";
 import { useState, useEffect, useRef } from "react";
-import filtrarUsuarios from "../utils/Filtros/filtroUsuarios";
 import { useIsMobile } from "../hooks/useIsMobile";
 import api from "../services/api";
 import DetalhesAluno from "./DetalhesDoAluno";
-import { registerChatHandlers } from "../features/chat/chat.handlers";
 import { chatSocket } from "../features/chat/chat.socket";
 import { observer } from "mobx-react-lite"
 import { atendimentoStore } from "../stores/AtendimentoStore";
 import { socketStore } from "../stores/SocketStore";
-import useAuth from "../hooks/useAuth";
 import { logger } from "../utils/Logger/logger";
 
 interface Props {
-  perguntas: Pergunta[];
+  tickets: Ticket[];
   respostas: { [id: number]: string };
   handleChangeResposta: (id: number, value: string) => void;
   onSelectAluno: (aluno: Aluno | null) => void;
   expandedAtendimento: number | null;
   setExpandedAtendimento: (id: number | null) => void;
   setExpandedPendente: (id: number | null) => void;
-  adicionarResposta: (perguntaId: number) => void;
-  onFinalizarAtendimento: (pergunta: Pergunta) => void;
+  onFinalizarAtendimento: (ticketId: number) => void;
   confirmarEnvioResposta: (perguntaId: number) => void;
   buscaAtendimento: string;
 }
 
 const PerguntasEmAtendimento = observer(({
-  perguntas,
+  tickets,
   respostas,
   handleChangeResposta,
   onSelectAluno,
   expandedAtendimento,
   setExpandedAtendimento,
   setExpandedPendente,
-  buscaAtendimento,
   confirmarEnvioResposta,
   onFinalizarAtendimento,
 }: Props) => {
-  const perguntasFiltradas = perguntas.filter(
-    (p) => 
-      p.student &&
-      p.status === "ONGOING" &&
-      filtrarUsuarios([p.student], buscaAtendimento).length > 0
-  );
 
   const [usuarioLogado, setUsuarioLogado] = useState<string>("");
   const messageContainersRef = useRef<Record<number, HTMLDivElement | null>>({});
   const containerRef = useRef<HTMLDivElement | null>(null);
   const accordionRefs = useRef<Record<number, HTMLDivElement | null>>({});
   const detalhesAlunoRef = useRef<Record<number, HTMLDivElement | null>>({});
-
-  const { auth } = useAuth();
-  const token = auth?.token;
 
   const isMobile = useIsMobile();
 
@@ -76,13 +61,13 @@ const PerguntasEmAtendimento = observer(({
   };
   */
 
-  const expandedAtendimentoRef = useRef<number | null>(null);
+  // const expandedAtendimentoRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (!expandedAtendimento) return;
     if (!socketStore.isReady) return;
   
-    expandedAtendimentoRef.current = expandedAtendimento;
+    // expandedAtendimentoRef.current = expandedAtendimento;
   
     chatSocket.join(expandedAtendimento);
     chatSocket.history(expandedAtendimento);
@@ -138,45 +123,8 @@ const PerguntasEmAtendimento = observer(({
     fetchUserInfo();
   }, []);
 
-  
-  
-  // Registrar handlers do chat
-  useEffect(() => {
-    if (!socketStore.isReady) return;
-
-    const cleanup = registerChatHandlers({
-      onMessage: (msg) => {
-        atendimentoStore.adicionarMensagem(msg.ticket_id, {
-          remetente: msg.direction === "RECEIVED" ? "aluno" : "coordenador",
-          conteudo: msg.body,
-          timestamp: msg.sent_at,
-          userSender: msg.userSender,
-        });
-      },
-      onHistory: ({ ticket_id, messages }) => {
-        const historico: Resposta[] = messages.map((m: any) => ({
-          remetente: m.direction === "RECEIVED" ? "aluno" : "coordenador",
-          conteudo: m.body,
-          timestamp: m.sent_at,
-          userSender: m.userSender,
-        }));
-        atendimentoStore.setHistorico(ticket_id, historico);
-      },
-      onDelivered: (payload) => {
-        logger.log("Mensagem entregue:", payload);
-      },
-      onClosed: (payload) => {
-        logger.log("Chat fechado:", payload);
-      },
-      onError: (err) => {
-        logger.error("Erro no chat:", err);
-      },
-    });
-
-    return cleanup;
-  }, [socketStore.isReady]);
-
   // Sincroniza o store do MobX com as perguntas do componente pai
+  /*
   useEffect(() => {
     if (!token) return;
     
@@ -191,25 +139,26 @@ const PerguntasEmAtendimento = observer(({
       }
     });
   }, [perguntas, token]);
+  */
 
   return (
     <Box className="w-full pl-5 pr-5 ml-1 mt-[10px] mb-[10px] rounded-md drop-shadow-md space-y-3">
-      {perguntas.length === 0 ? (
+      {atendimentoStore.emAtendimento.length === 0 ? (
         <Typography className="text-sm text-gray-500 ml-[49px]">
           Nenhum atendimento em andamento.
         </Typography>
-      ) : perguntasFiltradas.length === 0 ? (
+      ) : tickets.length === 0 ? (
         <Typography className="text-sm text-gray-500 ml-[49px]">
           Nenhum aluno encontrado.
         </Typography>
       ) : (
         <div ref={containerRef} className="space-y-3 overflow-y-auto overflow-x-hidden pr-2" style={{ maxHeight: isMobile? "85vh" : "60vh" }}>
-          {perguntasFiltradas.map((p) => {
+          {tickets.map((p) => {
             const createdAt = new Date(p.created_at);
             const data = createdAt.toLocaleDateString();
             const hora = createdAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
-            const ticketAtual = atendimentoStore.emAtendimento.find(t => t.id === p.id);
+            const ticketAtual = p;
             if (!ticketAtual) return null;
 
             return (
@@ -353,7 +302,7 @@ const PerguntasEmAtendimento = observer(({
 
                         {/* Botão Finalizar */}
                         <Button
-                          onClick={() => onFinalizarAtendimento(p)}
+                          onClick={() => onFinalizarAtendimento(p.id)}
                           sx={{
                             width: { xs: "95%", sm: "220px" },
                             height: "48px",
