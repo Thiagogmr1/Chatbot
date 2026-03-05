@@ -21,6 +21,16 @@ export interface Aluno {
       user_id: number;
    }[];
  }
+
+ export interface Ticket {
+    id: number;
+    student?: Aluno;
+    type: string;
+    created_at: string;
+    description: string;
+    status: TicketStatus;
+    respostas?: Resposta[];
+  }
   
   export interface Resposta {
     remetente: "aluno" | "coordenador";
@@ -34,16 +44,6 @@ export interface Aluno {
       role: string;
     };
   }
-  
- export interface Pergunta {
-   id: number;
-   student?: Aluno;
-   type: string;
-   created_at: string;
-   description: string;
-   resposta?: Resposta[];
-   status: "PENDING" | "ONGOING" | "FINISHED";
- }
 
  export interface HistoryPayload {
   ticket_id: number;
@@ -56,26 +56,4 @@ export interface Aluno {
       name: string;
     } | null;
   }[];
-}
-
-export interface TicketFront {
-  id: number;
-  created_at: string;
-  status: TicketStatus;
-  type: string;
-  description: string;
-  student?: Aluno;
-  respostas?: Resposta[];
-}
-
-export function mapPerguntaToTicketFront(p: Pergunta): TicketFront {
-  return {
-    id: p.id,
-    created_at: p.created_at,
-    status: p.status,
-    type: p.type,
-    description: p.description,
-    student: p.student,
-    respostas: p.resposta ?? [],
-  };
 }
