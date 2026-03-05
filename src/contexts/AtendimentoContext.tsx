@@ -1,40 +1,71 @@
 "use client";
 
-import React, { createContext, useContext, useState } from "react";
+import { createContext, useContext } from "react";
 import type { ReactNode } from "react";
-import type { Pergunta } from "types/legacy";
+import type { Ticket } from "types/legacy";
 import { useEffect } from "react";
 import api from "../services/api";
 import { USE_MOCKS } from "../config/appConfig";
 import { mockAtendimentosFinalizados } from "../mocks/mockFinalizados";
 import useAuth from "../hooks/useAuth";
-import { chatSocket } from "../features/chat/chat.socket";
+import { registerChatHandlers } from "../features/chat/chat.handlers";
 import { logger } from "../utils/Logger/logger";
 import { socketStore } from "../stores/SocketStore";
-import { observer } from "mobx-react-lite";
+import { atendimentoStore } from "../stores/AtendimentoStore";
 
 interface AtendimentoContextType {
-  emAtendimento: Pergunta[];
-  setEmAtendimento: React.Dispatch<React.SetStateAction<Pergunta[]>>;
-  atendimentosFinalizados: Pergunta[];
-  setAtendimentosFinalizados: React.Dispatch<React.SetStateAction<Pergunta[]>>;
-  handleFinalizarAtendimento: (pergunta: Pergunta) => void;
+  handleFinalizarAtendimento: (pergunta: Ticket) => void;
 }
 
 const AtendimentoContext = createContext<AtendimentoContextType | undefined>(undefined);
 
-export const AtendimentoProvider = observer(({ children }: { children: ReactNode }) => {
-  // Inicializa os estados como arrays vazios, sem usar o localStorage
-  const [emAtendimento, setEmAtendimento] = useState<Pergunta[]>([]);
-  const [atendimentosFinalizados, setAtendimentosFinalizados] = useState<Pergunta[]>([]);
+export const AtendimentoProvider = ({ children }: { children: ReactNode }) => {
 
   const { auth } = useAuth();
   const token = auth?.token;
 
+  // Real-time listener centralizado na raiz de Atendimentos
+  useEffect(() => {
+    if (!token) return;
+    if (!socketStore.isReady) return;
+
+    const cleanup = registerChatHandlers({
+      onMessage: (msg) => {
+        atendimentoStore.adicionarMensagem(msg.ticket_id, {
+          remetente: msg.direction === "RECEIVED" ? "aluno" : "coordenador",
+          conteudo: msg.body,
+          timestamp: msg.sent_at,
+          userSender: msg.userSender,
+        });
+      },
+      onHistory: (payload) => {
+        const mensagens = payload.messages.map((msg: any) => ({
+          remetente: msg.direction === "RECEIVED" ? "aluno" as const : "coordenador" as const,
+          conteudo: msg.body,
+          timestamp: msg.sent_at,
+          userSender: msg.userSender,
+        }));
+      
+        atendimentoStore.setHistorico(payload.ticket_id, mensagens);
+      },
+      onDelivered: (payload) => {
+        logger.log("Mensagem entregue:", payload);
+      },
+      onClosed: (payload) => {
+        logger.log("Chat fechado:", payload);
+      },
+      onError: (err) => {
+        logger.error("Erro no chat:", err);
+      },
+    });
+
+    return cleanup;
+  }, [token, socketStore.isReady]);
+
   // Buscar tickets finalizados do backend
   useEffect(() => {
     if (USE_MOCKS) {
-      setAtendimentosFinalizados(mockAtendimentosFinalizados);
+      atendimentoStore.setFinalizados(mockAtendimentosFinalizados);
       return;
     }
 
@@ -42,7 +73,7 @@ export const AtendimentoProvider = observer(({ children }: { children: ReactNode
 
     const fetchTicketsFinalizados = async () => {
       try {
-        let allTickets: Pergunta[] = [];
+        let allTickets: Ticket[] = [];
         let page = 1;
         let hasMore = true;
 
@@ -62,14 +93,12 @@ export const AtendimentoProvider = observer(({ children }: { children: ReactNode
         }
 
         const ticketsFinalizados = allTickets.filter(
-          (t: Pergunta) => t.status === "FINISHED"
+          (t: Ticket) => t.status === "FINISHED"
         );
 
-        setAtendimentosFinalizados(ticketsFinalizados);
-        
         // BUSCAR MENSAGENS PARA CADA TICKET
         const ticketsComMensagens = await Promise.all(
-          ticketsFinalizados.map(async (ticket: Pergunta) => {
+          ticketsFinalizados.map(async (ticket: Ticket) => {
             try {
               const msgResponse = await api.get(`/tickets/${ticket.id}/messages`);
               
@@ -82,6 +111,7 @@ export const AtendimentoProvider = observer(({ children }: { children: ReactNode
               return {
                 ...ticket,
                 resposta: mensagens,
+                respostas: mensagens, // Retrocompatibilidade para quem usa TicketFront
               };
             } catch (error) {
               logger.error(`Erro ao buscar mensagens do ticket ${ticket.id}:`, error);
@@ -89,52 +119,11 @@ export const AtendimentoProvider = observer(({ children }: { children: ReactNode
             }
           })
         );
-        
-        setAtendimentosFinalizados(ticketsComMensagens);
+
+        atendimentoStore.setFinalizados(ticketsComMensagens as any);
   
-      // esse useEffect deveria estar fora do catch (err). No entanto, se eu mudar isso, o evento chat:history:result é chamado infinitamente.
       } catch (err) {
         logger.error("Erro ao buscar tickets finalizados:", err);
-        // Listener para atualizar mensagens em tempo real nos tickets em atendimento
-        useEffect(() => {
-          if (!token) return;
-          if (!socketStore.isReady) return;
-
-          const handleHistory = (payload: any) => {
-            setEmAtendimento((prev) => {
-              const index = prev.findIndex(t => t.id === payload.ticket_id);
-            
-              const mensagens = payload.messages.map((msg: any) => ({
-                remetente: msg.direction === "RECEIVED" ? "aluno" : "coordenador",
-                conteudo: msg.body,
-                timestamp: msg.sent_at,
-              }));
-            
-              // se não existir ainda, cria placeholder
-              if (index === -1) {
-                return [
-                  ...prev,
-                  {
-                    id: payload.ticket_id,
-                    resposta: mensagens,
-                  } as any,
-                ];
-              }
-            
-              // se existir, atualiza normal
-              const updated = [...prev];
-              updated[index] = { ...updated[index], resposta: mensagens };
-            
-              return updated;
-            });
-          };
-      
-          chatSocket.onHistory(handleHistory);
-      
-          return () => {
-            chatSocket.off("chat:history:result", handleHistory);
-          };
-        }, [token, socketStore.isReady]);
       }
     };
   
@@ -142,47 +131,20 @@ export const AtendimentoProvider = observer(({ children }: { children: ReactNode
   }, [token]);
         
   // Função de finalizar atendimento
-  const handleFinalizarAtendimento = async (pergunta: Pergunta) => {
-    setEmAtendimento((prev) => prev.filter((p) => p.id !== pergunta.id));
-  
-    try {
-      const msgResponse = await api.get(`/tickets/${pergunta.id}/messages`);
-  
-      const mensagens = msgResponse.data.map((msg: any) => ({
-        remetente: msg.direction === "RECEIVED" ? "aluno" : "coordenador",
-        conteudo: msg.body,
-        timestamp: msg.sent_at,
-      }));
-  
-      const ticketAtualizado = {
-        ...pergunta,
-        status: "FINISHED" as const,
-        resposta: mensagens,
-      };
-  
-      setAtendimentosFinalizados((prev) => [
-        ...prev.filter(p => p.id !== pergunta.id),
-        ticketAtualizado
-      ]);
-    } catch (error) {
-      logger.error("Erro ao buscar mensagens ao finalizar:", error);
-    }
+  const handleFinalizarAtendimento = async (pergunta: Ticket) => {
+    await atendimentoStore.finalizarAtendimento(pergunta.id);
   };
 
   return (
     <AtendimentoContext.Provider
       value={{
-        emAtendimento,
-        setEmAtendimento,
-        atendimentosFinalizados,
-        setAtendimentosFinalizados,
         handleFinalizarAtendimento,
       }}
     >
       {children}
     </AtendimentoContext.Provider>
   );
-});
+};
 
 
 export const useAtendimento = () => {
