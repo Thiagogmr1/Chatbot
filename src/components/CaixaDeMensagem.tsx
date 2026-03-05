@@ -6,15 +6,15 @@ import AccordionDetails from "@mui/material/AccordionDetails";
 import AccordionSummary from "@mui/material/AccordionSummary";
 import { AccordionActions, Button, TextField, Box } from "@mui/material";
 import { ExpandMoreOutlined } from "@mui/icons-material";
-import type { Aluno, Pergunta } from "../types/legacy";
+import type { Aluno, Ticket } from "../types/legacy";
 import { useRef } from "react";
 import { useIsMobile } from "../hooks/useIsMobile";
 import DetalhesAluno from "./DetalhesDoAluno";
 
 interface MessageProps {
-  pendentes: Pergunta[];
+  pendentes: Ticket[];
   totalPendentes: number;
-  perguntas: Pergunta[];
+  perguntas: Ticket[];
   totalEmAtendimento: number;
   respostas: { [id: number]: string };
   onChangeResposta: (id: number, value: string) => void;
@@ -23,7 +23,7 @@ interface MessageProps {
   setExpandedPendente: (id: number | null) => void;
   setExpandedAtendimento: (id: number | null) => void;
   onSelectAluno: (aluno: Aluno | null) => void;
-  onFinalizarAtendimento?: (pergunta: Pergunta) => void;
+  onFinalizarAtendimento?: (pergunta: Ticket) => void;
 }
 
 export default function Message({
@@ -44,8 +44,8 @@ export default function Message({
   const isMobile = useIsMobile();
   
   // ===== FUNÇÃO PARA RENDERIZAR RESPOSTAS EXISTENTES =====
-  const renderRespostasExistentes = (pergunta: Pergunta) => {
-    if (!pergunta.resposta || pergunta.resposta.length === 0) {
+  const renderRespostasExistentes = (pergunta: Ticket) => {
+    if (!pergunta.respostas || pergunta.respostas.length === 0) {
       return null;
     }
 
@@ -54,20 +54,20 @@ export default function Message({
         <Typography variant="subtitle2" className="font-semibold mb-2 text-gray-700">
           Histórico de mensagens:
         </Typography>
-        {pergunta.resposta.map((resposta, index) => (
+        {pergunta.respostas.map((respostas, index) => (
           <Box 
             key={index} 
             className={`mb-2 p-2 rounded ${
-              resposta.remetente === 'coordenador' 
+              respostas.remetente === 'coordenador' 
                 ? 'bg-blue-50 ml-4 border-l-4 border-blue-500' 
                 : 'bg-green-50 mr-4 border-l-4 border-green-500'
             }`}
           >
             <Typography variant="caption" className="font-medium text-gray-600">
-              {resposta.remetente === 'coordenador' ? 'Você' : pergunta.student?.name || 'Aluno'}:
+              {respostas.remetente === 'coordenador' ? 'Você' : pergunta.student?.name || 'Aluno'}:
             </Typography>
             <Typography variant="body2" className="text-gray-800 mt-1">
-              {resposta.conteudo}
+              {respostas.conteudo}
             </Typography>
           </Box>
         ))}
@@ -152,9 +152,9 @@ export default function Message({
                         <span className="text-primary">{p.type}</span>
                         
                         {/* Badge para mostrar número de respostas */}
-                        {p.resposta && p.resposta.length > 0 && (
+                        {p.respostas && p.respostas.length > 0 && (
                           <span className="ml-2 px-2 py-0.5 bg-blue-100 text-blue-800 text-xs rounded-full">
-                            {p.resposta.length} mensagem{p.resposta.length !== 1 ? 's' : ''}
+                            {p.respostas.length} mensagem{p.respostas.length !== 1 ? 's' : ''}
                           </span>
                         )}
                       </div>
