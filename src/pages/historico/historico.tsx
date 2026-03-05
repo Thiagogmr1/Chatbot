@@ -12,9 +12,8 @@ import CloseIcon from "@mui/icons-material/Close";
 import PrintIcon from "@mui/icons-material/Print";
 
 import { useState, useEffect, useRef } from "react";
-import type { Aluno, Pergunta } from "types/legacy";
+import type { Aluno, Ticket } from "types/legacy";
 
-import { useAtendimento } from "../../contexts/AtendimentoContext";
 import AtendimentosFinalizados from "components/AtendimentosFinalizados";
 import filtrarAlunos from "../../utils/Filtros/filtroAlunos";
 import DetalhesAluno from "components/DetalhesDoAluno";
@@ -25,17 +24,19 @@ import filtrarTickets from "../../utils/Filtros/filtroTickets";
 import Divider from '@mui/material/Divider';
 import { logger } from "../../utils/Logger/logger";
 import { useReactToPrint } from "react-to-print";
+import { atendimentoStore } from "../../stores/AtendimentoStore";
+import { observer } from "mobx-react-lite";
 
-export default function Historico() {
-  const { atendimentosFinalizados } = useAtendimento();
+export default observer(function Historico() {
+  const atendimentosFinalizados = atendimentoStore.finalizados;
 
   const [alunoSelecionado, setAlunoSelecionado] = useState<Aluno | null>(null);
 
   // ticket que está aberto no modal
-  const [modalAberto, setModalAberto] = useState<Pergunta | null>(null);
+  const [modalAberto, setModalAberto] = useState<Ticket | null>(null);
 
   // ticket selecionado dentro da aba lateral
-  const [ticketAtivo, setTicketAtivo] = useState<Pergunta | null>(null);
+  const [ticketAtivo, setTicketAtivo] = useState<Ticket | null>(null);
 
   const [busca, setBusca] = useState("");
 
@@ -73,7 +74,7 @@ export default function Historico() {
   // ============================
   // Agrupamento de atendimentos por data
   // ============================
-  const agruparTickets = (tickets: Pergunta[]) => {
+  const agruparTickets = (tickets: Ticket[]) => {
     const ordenados = [...tickets].sort(
       (a, b) =>
         new Date(b.created_at).getTime() -
@@ -93,7 +94,7 @@ export default function Historico() {
       acc[chave].push(t);
 
       return acc;
-    }, {} as Record<string, Pergunta[]>);
+    }, {} as Record<string, Ticket[]>);
   };
 
   // Sempre que abrir um ticket, define como ativo
@@ -114,7 +115,7 @@ export default function Historico() {
     );
 
     // Aplica filtro de busca na sidebar
-    const ticketsFiltrados: Pergunta[] = filtrarTickets(ticketsAluno, buscaSidebar);
+    const ticketsFiltrados: Ticket[] = filtrarTickets(ticketsAluno, buscaSidebar);
 
     const grupos = agruparTickets(ticketsFiltrados);
 
@@ -193,7 +194,7 @@ export default function Historico() {
         ))}
       </Box>
     );
-  };
+};
 
   // ============================
   // Render Chat (conteúdo + impressão)
@@ -283,7 +284,7 @@ export default function Historico() {
         </Box>
   
         {/* Respostas */}
-        {(ticketAtivo.resposta ?? []).map((r, idx) => {
+        {((ticketAtivo.respostas ?? (ticketAtivo as any).respostas) ?? []).map((r, idx) => {
           const hora = r.timestamp
             ? new Date(r.timestamp).toLocaleTimeString("pt-BR", {
                 hour: "2-digit",
@@ -292,7 +293,8 @@ export default function Historico() {
             : "";
 
           // datas para verificar troca de dia
-          const anterior = (ticketAtivo.resposta ?? [])[idx - 1];
+          const arrayMensagens = (ticketAtivo.respostas ?? (ticketAtivo as any).respostas) ?? [];
+          const anterior = arrayMensagens[idx - 1];
           const diaInicial = formatarDia(ticketAtivo.created_at);
           const diaAtual = formatarDia(r.timestamp);
           const diaAnterior = anterior ? formatarDia(anterior.timestamp) : null;
@@ -475,4 +477,4 @@ export default function Historico() {
       {renderModal()}
     </Box>
   );
-}
+});
