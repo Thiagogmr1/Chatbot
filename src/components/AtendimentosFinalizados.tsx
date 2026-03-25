@@ -1,17 +1,17 @@
 "use client";
 
 import { Box, Button, Typography, Stack } from "@mui/material";
-import type { Pergunta, Aluno } from "types/legacy";
+import type { Ticket, Aluno } from "types/legacy";
 import HistoryIcon from '@mui/icons-material/History';
 import Pagination from "../components/Paginacao";
 import { useState, useEffect } from "react";
 import { useIsMobile } from "../hooks/useIsMobile";
 
 interface Props {
-  atendimentosFinalizados: Pergunta[];
+  atendimentosFinalizados: Ticket[];
   alunoSelecionado: Aluno | null;
   onSelectAluno: (aluno: Aluno | null) => void;
-  setOpenModal: (pergunta: Pergunta) => void;
+  setOpenModal: (pergunta: Ticket) => void;
 }
 
 export default function AtendimentosFinalizados({
@@ -35,7 +35,7 @@ export default function AtendimentosFinalizados({
     
     acc[alunoId].tickets.push(ticket);
     return acc;
-  }, {} as Record<number, { aluno: Aluno; tickets: Pergunta[] }>);
+  }, {} as Record<number, { aluno: Aluno; tickets: Ticket[] }>);
 
   const isMobile = useIsMobile();
 

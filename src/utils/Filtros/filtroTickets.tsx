@@ -15,14 +15,14 @@
 */
 
 // >> IMPORTAÇÃO DE BIBLIOTECAS E COMPONENTES <<
-import type { Pergunta } from '../../types/legacy';
+import type { Ticket } from '../../types/legacy';
 
 // Função para remover acentuação
 export function removerAcentos(str: string): string {
     return str.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   }
   
-  export default function filtrarTickets(tickets: Pergunta[], busca: string): Pergunta[] {
+  export default function filtrarTickets(tickets: Ticket[], busca: string): Ticket[] {
     const buscaLimpa = removerAcentos(busca.trim().toLowerCase());
     if (!buscaLimpa) return tickets;
   

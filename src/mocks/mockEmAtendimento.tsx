@@ -1,6 +1,6 @@
-import type { Pergunta } from "types/legacy";
+import type { Ticket } from "types/legacy";
 
-export const mockEmAtendimento: Pergunta[] = [
+export const mockEmAtendimento: Ticket[] = [
   {
     id: 21,
     type: "Documentação",
@@ -28,7 +28,7 @@ export const mockEmAtendimento: Pergunta[] = [
       role: "Aluno",
     },
 
-    resposta: [
+    respostas: [
       {
         remetente: "aluno",
         conteudo: "Não estou conseguindo enviar meu documento no portal.",
@@ -70,7 +70,7 @@ export const mockEmAtendimento: Pergunta[] = [
       role: "Aluno",
     },
 
-    resposta: [
+    respostas: [
       {
         remetente: "aluno",
         conteudo: "Posso remarcar meu atendimento para amanhã?",

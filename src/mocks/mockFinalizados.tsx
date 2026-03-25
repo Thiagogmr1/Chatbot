@@ -1,6 +1,6 @@
-import type { Pergunta } from "types/legacy";
+import type { Ticket } from "types/legacy";
 
-export const mockAtendimentosFinalizados: Pergunta[] = [
+export const mockAtendimentosFinalizados: Ticket[] = [
   {
     id: 31,
     type: "Documentação",
@@ -28,7 +28,7 @@ export const mockAtendimentosFinalizados: Pergunta[] = [
       role: "Aluno",
     },
 
-    resposta: [
+    respostas: [
       {
         remetente: "aluno",
         conteudo:
@@ -76,7 +76,7 @@ export const mockAtendimentosFinalizados: Pergunta[] = [
       role: "Aluno",
     },
 
-    resposta: [
+    respostas: [
       {
         remetente: "coordenador",
         conteudo:
@@ -123,7 +123,7 @@ export const mockAtendimentosFinalizados: Pergunta[] = [
       role: "Aluno",
     },
 
-    resposta: [
+    respostas: [
       {
         remetente: "coordenador",
         conteudo:
@@ -181,7 +181,7 @@ export const mockAtendimentosFinalizados: Pergunta[] = [
       role: "Aluno",
     },
 
-    resposta: Array.from({ length: 160 }).map((_, i) => {
+    respostas: Array.from({ length: 160 }).map((_, i) => {
       const aluno = i % 2 === 0;
 
       const timestamp = new Date(
@@ -223,7 +223,7 @@ export const mockAtendimentosFinalizados: Pergunta[] = [
       role: "Aluno",
     },
 
-    resposta: [
+    respostas: [
       {
         remetente: "aluno",
         conteudo: "Meu comprovante foi aprovado?",
@@ -304,7 +304,7 @@ export const mockAtendimentosFinalizados: Pergunta[] = [
       role: "Aluno",
     },
 
-    resposta: [
+    respostas: [
       {
         remetente: "aluno",
         conteudo: "Como remarco uma prova?",
@@ -345,7 +345,7 @@ export const mockAtendimentosFinalizados: Pergunta[] = [
       role: "Aluno",
     },
 
-    resposta: [
+    respostas: [
       {
         remetente: "aluno",
         conteudo: "Como gero o boleto deste mês?",
@@ -386,7 +386,7 @@ export const mockAtendimentosFinalizados: Pergunta[] = [
       role: "Aluno",
     },
 
-    resposta: [
+    respostas: [
       {
         remetente: "aluno",
         conteudo: "Quantas horas complementares preciso completar?",
@@ -427,7 +427,7 @@ export const mockAtendimentosFinalizados: Pergunta[] = [
       role: "Aluno",
     },
 
-    resposta: [
+    respostas: [
       {
         remetente: "aluno",
         conteudo: "Tenho alguma multa na biblioteca?",
@@ -468,7 +468,7 @@ export const mockAtendimentosFinalizados: Pergunta[] = [
       role: "Aluno",
     },
 
-    resposta: [
+    respostas: [
       {
         remetente: "aluno",
         conteudo: "Posso trocar de turma?",
@@ -509,7 +509,7 @@ export const mockAtendimentosFinalizados: Pergunta[] = [
       role: "Aluno",
     },
 
-    resposta: [
+    respostas: [
       {
         remetente: "aluno",
         conteudo: "Meu termo já foi validado?",
@@ -550,7 +550,7 @@ export const mockAtendimentosFinalizados: Pergunta[] = [
       role: "Aluno",
     },
 
-    resposta: [
+    respostas: [
       {
         remetente: "aluno",
         conteudo: "O portal está com erro 500.",
@@ -591,7 +591,7 @@ export const mockAtendimentosFinalizados: Pergunta[] = [
       role: "Aluno",
     },
 
-    resposta: [
+    respostas: [
       {
         remetente: "aluno",
         conteudo: "Quando abrem as inscrições da monitoria?",
@@ -632,7 +632,7 @@ export const mockAtendimentosFinalizados: Pergunta[] = [
       role: "Aluno",
     },
 
-    resposta: [
+    respostas: [
       {
         remetente: "aluno",
         conteudo: "Posso trocar o RG enviado?",
@@ -673,7 +673,7 @@ export const mockAtendimentosFinalizados: Pergunta[] = [
       role: "Aluno",
     },
 
-    resposta: [
+    respostas: [
       {
         remetente: "aluno",
         conteudo: "Tenho direito ao desconto de pontualidade?",
@@ -714,7 +714,7 @@ export const mockAtendimentosFinalizados: Pergunta[] = [
       role: "Aluno",
     },
 
-    resposta: [
+    respostas: [
       {
         remetente: "aluno",
         conteudo: "Meu relatório foi aprovado?",
@@ -755,7 +755,7 @@ export const mockAtendimentosFinalizados: Pergunta[] = [
       role: "Aluno",
     },
 
-    resposta: [
+    respostas: [
       {
         remetente: "aluno",
         conteudo: "Meu e-mail institucional não entra.",
@@ -796,7 +796,7 @@ export const mockAtendimentosFinalizados: Pergunta[] = [
       role: "Aluno",
     },
 
-    resposta: [
+    respostas: [
       {
         remetente: "aluno",
         conteudo: "Como atualizo meu supervisor?",
@@ -837,7 +837,7 @@ export const mockAtendimentosFinalizados: Pergunta[] = [
       role: "Aluno",
     },
 
-    resposta: [
+    respostas: [
       {
         remetente: "aluno",
         conteudo: "Como vejo meu desempenho geral?",
@@ -876,7 +876,7 @@ export const mockAtendimentosFinalizados: Pergunta[] = [
       role: "Aluno",
     },
 
-    resposta: [
+    respostas: [
       {
         remetente: "coordenador",
         conteudo: "Olá Ana, como posso ajudar você hoje?",
@@ -924,7 +924,7 @@ export const mockAtendimentosFinalizados: Pergunta[] = [
       situation: "Ativo",
       role: "Aluno",
     },
-    resposta: [
+    respostas: [
       {
         remetente: "coordenador",
         conteudo: "Olá Carlos, em que posso ajudar você hoje?",

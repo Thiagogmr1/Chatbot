@@ -1,7 +1,7 @@
 // src/mocks/pendentes.ts
-import type { Pergunta } from "../types/legacy";
+import type { Ticket } from "../types/legacy";
 
-export const mockPendentes: Pergunta[] = [
+export const mockPendentes: Ticket[] = [
   {
     id: 1,
     type: "Documentação",
