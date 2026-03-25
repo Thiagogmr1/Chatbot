@@ -7,8 +7,6 @@ let socket: Socket | null = null;
 
 export const connectSocket = (token: string) => {
   if (!socket || !socket.connected) {
-    
-    if (socket?.connected) return socket;
 
     const backendUrl = import.meta.env.VITE_BACKEND_URL;
 
