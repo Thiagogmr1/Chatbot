@@ -32,10 +32,14 @@ class AtendimentoStore {
       }
     });
 
+    // Create a Set of API ticket IDs for instant O(1) lookups
+    const apiTicketIds = new Set(apiTickets.map(t => t.id));
+
     // Remove obsolete tickets safely via MobX filter/splice
     for (let i = this.pendentes.length - 1; i >= 0; i--) {
-      const exists = apiTickets.some(t => t.id === this.pendentes[i].id);
-      if (!exists) this.pendentes.splice(i, 1);
+      if (!apiTicketIds.has(this.pendentes[i].id)) {
+        this.pendentes.splice(i, 1);
+      }
     }
   }
 
@@ -56,10 +60,14 @@ class AtendimentoStore {
       }
     });
 
+    // Create a Set of API ticket IDs for instant O(1) lookups
+    const apiTicketIds = new Set(apiTickets.map(t => t.id));
+
     // Remove obsolete tickets safely via MobX filter/splice
     for (let i = this.emAtendimento.length - 1; i >= 0; i--) {
-      const exists = apiTickets.some(t => t.id === this.emAtendimento[i].id);
-      if (!exists) this.emAtendimento.splice(i, 1);
+      if (!apiTicketIds.has(this.emAtendimento[i].id)) {
+        this.emAtendimento.splice(i, 1);
+      }
     }
   }
 
