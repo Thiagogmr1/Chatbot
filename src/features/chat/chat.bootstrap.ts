@@ -10,7 +10,13 @@ export function bootstrapChat() {
 
   registerChatHandlers({
     onMessage: (msg) => {
-      atendimentoStore.adicionarMensagem(msg.ticket_id, msg);
+      const resposta: Resposta = {
+        remetente: msg.direction === "RECEIVED" ? "aluno" : "coordenador",
+        conteudo: msg.body,
+        timestamp: msg.sent_at,
+        userSender: msg.userSender,
+      };
+      atendimentoStore.adicionarMensagem(msg.ticket_id, resposta);
     },
 
     onHistory: ({ ticket_id, messages }) => {
