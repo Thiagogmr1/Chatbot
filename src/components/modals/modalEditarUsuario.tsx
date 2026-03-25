@@ -13,6 +13,7 @@ import CloseIcon from '@mui/icons-material/Close';
 import api from '../../services/api';
 import AddIcon from '@mui/icons-material/Add';
 import InputAdornment from '@mui/material/InputAdornment';
+import { logger } from '../../utils/Logger/logger';
 
 interface TextMaskCustomProps {
   onChange: any;
@@ -141,7 +142,7 @@ export default function ModalEditarUsuario({
         return;
       }
     } catch (err) {
-      console.error('Falha ao validar e-mail duplicado', err);
+      logger.error('Falha ao validar e-mail duplicado', err);
     }
 
     // Validação de senha (apenas se for campo de senha)
@@ -206,7 +207,7 @@ export default function ModalEditarUsuario({
         return;
       }
     } catch (err) {
-      console.error('Falha ao validar telefone duplicado', err);
+      logger.error('Falha ao validar telefone duplicado', err);
     }
 
     // Se tudo estiver certo, chama o onSubmit original

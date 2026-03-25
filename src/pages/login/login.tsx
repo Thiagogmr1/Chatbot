@@ -40,11 +40,14 @@ import api from '../../services/api';
 import { useNavigate } from "react-router-dom";
 import Logo from '../../assets/Logo/logoUni.png';
 import Swal from 'sweetalert2';
+import useAuth from '../../hooks/useAuth';
+import { logger } from '../../utils/Logger/logger';
 
 function LoginPage() {
   const [email, setEmail] = useState(""); // Estado que armazena o e-mail digitado
   const [password, setPassword] = useState(""); // Estado que armazena a senha digitada
   const navigate = useNavigate(); // Hook do React Router para navegação programática
+  const { setAuth } = useAuth(); // Hook de autenticação para atualizar o estado de autenticação global
 
   // Função para tratar o esquecimento de senha: exibe um pop-up solicitando o e-mail, envia a solicitação ao backend e mostra mensagens de sucesso ou erro conforme a resposta.
   const handleForgotPassword = async () => {
@@ -87,7 +90,7 @@ function LoginPage() {
         });
       }
     } catch (err) {
-      console.error("Erro ao enviar solicitação de redefinição:", err);
+      logger.error("Erro ao enviar solicitação de redefinição:", err);
       await Swal.fire({
         icon: 'error',
         title: 'Erro!',
@@ -108,7 +111,7 @@ function LoginPage() {
       if (response.status === 200) {
         const data = response.data;
 
-        console.log("Login bem-sucedido:");
+        logger.log("Login bem-sucedido:");
   
         if (!data.token) {
           throw new Error("Erro ao pegar o token de acesso do backend");
@@ -127,10 +130,15 @@ function LoginPage() {
         });
   
         // Armazena o token e a role no localStorage para manter o usuário logado
-        localStorage.setItem("user", JSON.stringify({
+        const authData = {
           token: data.token,
-          role: data.role
-        }));
+          role: data.role,
+          name: data.name,
+          id: data.id
+        };
+        
+        localStorage.setItem("user", JSON.stringify(authData));
+        setAuth(authData); // Atualiza o estado de autenticação global com os dados do usuário logado
         
         const userRole = data.role;
 
@@ -153,7 +161,7 @@ function LoginPage() {
       });
 
       // Alerta no console para depuração
-      console.error("Erro no login:", err);
+      logger.error("Erro no login:", err);
       return;
     }
   };

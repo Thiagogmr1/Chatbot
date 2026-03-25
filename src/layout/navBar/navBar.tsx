@@ -31,12 +31,13 @@
 import React, { useState, useEffect } from 'react';
 import { AppBar, Toolbar, IconButton, Stack, Button, Tooltip, Avatar, Box, Menu, MenuItem, Typography } from '@mui/material';
 import LogoutIcon from '@mui/icons-material/Logout';
+import Swal from 'sweetalert2';
 import api from '../../services/api';
 import { useNavigate } from "react-router-dom";
 
 // >> IMPORTAÇÃO DE COMPONENTES <<
 import Logo from '../../assets/Logo/logoUni.svg';
-import Swal from 'sweetalert2';
+import { logger } from '../../utils/Logger/logger';
 
 /*
 |                       =========================================================
@@ -73,7 +74,7 @@ export default function NavBar({ type }: NavBarProps) {
   
   // Define os botões de navegação com base no tipo de navbar
   const navButtons = type === 'admin'
-    ? [{ label: 'Central de Cadastro', onClick: () => console.log('Central de Cadastro') }]
+    ? [{ label: 'Central de Cadastro', onClick: () => logger.log('Central de Cadastro') }]
     : [
         { label: 'Home', onClick: () => navigate("/dashboard") },
         { label: 'Histórico', onClick: () => navigate("/historico") },
@@ -90,7 +91,7 @@ export default function NavBar({ type }: NavBarProps) {
           setUserInfo(response.data.data.userInfo);
         }
       } catch (err) {
-        console.error("Erro ao buscar info do usuário:", err);
+        logger.error("Erro ao buscar info do usuário:", err);
       }
     };
   

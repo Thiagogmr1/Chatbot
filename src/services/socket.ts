@@ -1,20 +1,19 @@
 // src/services/socket.ts
 import { io, Socket } from "socket.io-client";
+import { socketStore } from "../stores/SocketStore";
+import { logger } from "../utils/Logger/logger";
 
 let socket: Socket | null = null;
 
 export const connectSocket = (token: string) => {
   if (!socket || !socket.connected) {
-    
+
     const backendUrl = import.meta.env.VITE_BACKEND_URL;
 
-    console.log("[Socket] Tentando conectar...");
+    logger.log("[Socket] Tentando conectar...");
 
     socket = io(`${backendUrl}`, {
       auth: { token },
-      extraHeaders: {
-        Authorization: `Bearer ${token}`,
-      },
       transports: ["websocket"], // evita polling → evita erros de headers
       
       // Configurações de reconexão automática
@@ -26,19 +25,22 @@ export const connectSocket = (token: string) => {
     });
 
     socket.on("connect", () => {
-      console.log("[Socket] Conectado:", socket!.id);
+      logger.log("[Socket] Conectado:", socket!.id);
+      socketStore.setReady(true);
     });
 
     socket.on("connect_error", (err) => {
-      console.error("[Socket] Erro de conexão:", err.message, err);
+      logger.error("[Socket] Erro de conexão:", err.message, err);
+      socketStore.setReady(false);
     });
 
     socket.on("disconnect", (reason) => {
-      console.warn("[Socket] Desconectado. Motivo:", reason);
+      logger.warn("[Socket] Desconectado. Motivo:", reason);
+      socketStore.setReady(false);
     });
 
     socket.onAny((eventName, ...args) => {
-      console.log(`[Socket] Evento recebido: ${eventName}`, args);
+      logger.log(`[Socket] Evento recebido: ${eventName}`, args);
     });
   }
 
@@ -46,6 +48,6 @@ export const connectSocket = (token: string) => {
 };
 
 export const getSocket = () => {
-  if (!socket) throw new Error("Socket não iniciado");
+  if (!socket || !socketStore.isReady) throw new Error("Socket não iniciado");
   return socket;
 };

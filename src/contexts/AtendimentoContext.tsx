@@ -1,59 +1,64 @@
 "use client";
 
-import React, { createContext, useContext, useState } from "react";
+import { createContext, useContext } from "react";
 import type { ReactNode } from "react";
-import type { Pergunta } from "types/legacy";
+import type { Ticket } from "types/legacy";
 import { useEffect } from "react";
 import api from "../services/api";
+import { USE_MOCKS } from "../config/appConfig";
+import { mockAtendimentosFinalizados } from "../mocks/mockFinalizados";
+import useAuth from "../hooks/useAuth";
+import { logger } from "../utils/Logger/logger";
+import { atendimentoStore } from "../stores/AtendimentoStore";
 
 interface AtendimentoContextType {
-  emAtendimento: Pergunta[];
-  setEmAtendimento: React.Dispatch<React.SetStateAction<Pergunta[]>>;
-  atendimentosFinalizados: Pergunta[];
-  setAtendimentosFinalizados: React.Dispatch<React.SetStateAction<Pergunta[]>>;
-  handleFinalizarAtendimento: (pergunta: Pergunta) => void;
+  handleFinalizarAtendimento: (pergunta: Ticket) => void;
 }
 
 const AtendimentoContext = createContext<AtendimentoContextType | undefined>(undefined);
 
 export const AtendimentoProvider = ({ children }: { children: ReactNode }) => {
-  // Inicializa os estados como arrays vazios, sem usar o localStorage
-  const [emAtendimento, setEmAtendimento] = useState<Pergunta[]>([]);
-  const [atendimentosFinalizados, setAtendimentosFinalizados] = useState<Pergunta[]>([]);
 
-  // Função para popular atendimentos
-  useEffect(() => {
-    const fetchTicketsEmAtendimento = async () => {
-
-      try {
-        const response = await api.get("/tickets/list");
-  
-        // Filtra apenas tickets que estão em andamento
-        const tickets = response.data.data;
-        const ticketsOngoing = tickets.filter((t: Pergunta) => t.status === "ONGOING");
-        setEmAtendimento(ticketsOngoing);
-
-      } catch (err) {
-        console.error("Erro ao buscar tickets em atendimento:", err);
-      }
-    };
-  
-    fetchTicketsEmAtendimento();
-  }, []);
+  const { auth } = useAuth();
+  const token = auth?.token;
 
   // Buscar tickets finalizados do backend
   useEffect(() => {
+    if (USE_MOCKS) {
+      atendimentoStore.setFinalizados(mockAtendimentosFinalizados);
+      return;
+    }
+
+    if (!token) return;
+
     const fetchTicketsFinalizados = async () => {
-  
       try {
-        const response = await api.get("/tickets/list");
-  
-        const tickets = response.data.data;
-        const ticketsFinalizados = tickets.filter((t: Pergunta) => t.status === "FINISHED");
-        
+        let allTickets: Ticket[] = [];
+        let page = 1;
+        let hasMore = true;
+
+        while (hasMore) {
+          const response = await api.get("/tickets/list", {
+            params: { page, limit: 10 }
+          });
+
+          const tickets = response.data.data;
+
+          if (!tickets || tickets.length === 0) {
+            hasMore = false;
+          } else {
+            allTickets = [...allTickets, ...tickets];
+            page++;
+          }
+        }
+
+        const ticketsFinalizados = allTickets.filter(
+          (t: Ticket) => t.status === "FINISHED"
+        );
+
         // BUSCAR MENSAGENS PARA CADA TICKET
         const ticketsComMensagens = await Promise.all(
-          ticketsFinalizados.map(async (ticket: Pergunta) => {
+          ticketsFinalizados.map(async (ticket: Ticket) => {
             try {
               const msgResponse = await api.get(`/tickets/${ticket.id}/messages`);
               
@@ -65,52 +70,33 @@ export const AtendimentoProvider = ({ children }: { children: ReactNode }) => {
               
               return {
                 ...ticket,
-                resposta: mensagens,
+                respostas: mensagens,
               };
             } catch (error) {
-              console.error(`Erro ao buscar mensagens do ticket ${ticket.id}:`, error);
+              logger.error(`Erro ao buscar mensagens do ticket ${ticket.id}:`, error);
               return ticket; // Retorna sem mensagens
             }
           })
         );
-        
-        setAtendimentosFinalizados(ticketsComMensagens);
+
+        atendimentoStore.setFinalizados(ticketsComMensagens as any);
   
       } catch (err) {
-        console.error("Erro ao buscar tickets finalizados:", err);
+        logger.error("Erro ao buscar tickets finalizados:", err);
       }
     };
   
     fetchTicketsFinalizados();
-  }, []);
-
+  }, [token]);
+        
   // Função de finalizar atendimento
-  const handleFinalizarAtendimento = (pergunta: Pergunta) => {
-    console.log("🔄 Finalizando ticket com mensagens:", pergunta.resposta?.length || 0);
-    
-    setEmAtendimento((prev) => prev.filter((p) => p.id !== pergunta.id));
-    
-    // ⭐ GARANTIR que as mensagens são preservadas
-    const ticketComMensagens = {
-      ...pergunta,
-      status: "FINISHED" as const,
-      resposta: pergunta.resposta || [], // Preservar array de mensagens
-    };
-    
-    setAtendimentosFinalizados((prev) =>
-      prev.some((p) => p.id === pergunta.id) 
-        ? prev 
-        : [...prev, ticketComMensagens]
-    );
+  const handleFinalizarAtendimento = async (pergunta: Ticket) => {
+    await atendimentoStore.finalizarAtendimento(pergunta.id);
   };
 
   return (
     <AtendimentoContext.Provider
       value={{
-        emAtendimento,
-        setEmAtendimento,
-        atendimentosFinalizados,
-        setAtendimentosFinalizados,
         handleFinalizarAtendimento,
       }}
     >
@@ -118,6 +104,7 @@ export const AtendimentoProvider = ({ children }: { children: ReactNode }) => {
     </AtendimentoContext.Provider>
   );
 };
+
 
 export const useAtendimento = () => {
   const context = useContext(AtendimentoContext);

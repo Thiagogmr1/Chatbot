@@ -1,197 +1,483 @@
 "use client";
 
-import { Box, Card, Modal, IconButton, Typography } from "@mui/material";
+import {
+  Box,
+  Card,
+  Modal,
+  IconButton,
+  Typography,
+} from "@mui/material";
+
 import CloseIcon from "@mui/icons-material/Close";
-import { useState } from "react";
-import type { Aluno, Pergunta } from "types/legacy";
-import { useAtendimento } from "../../contexts/AtendimentoContext";
+import PrintIcon from "@mui/icons-material/Print";
+
+import { useState, useEffect, useRef } from "react";
+import type { Aluno, Ticket } from "types/legacy";
+
 import AtendimentosFinalizados from "components/AtendimentosFinalizados";
-import filtrarAlunos  from "../../utils/Filtros/filtroAlunos";
+import filtrarAlunos from "../../utils/Filtros/filtroAlunos";
 import DetalhesAluno from "components/DetalhesDoAluno";
 import styles from "./historico.module.css";
+import api from "../../services/api";
+import React from "react";
+import filtrarTickets from "../../utils/Filtros/filtroTickets";
+import Divider from '@mui/material/Divider';
+import { logger } from "../../utils/Logger/logger";
+import { useReactToPrint } from "react-to-print";
+import { atendimentoStore } from "../../stores/AtendimentoStore";
+import { observer } from "mobx-react-lite";
 
-export default function Historico() {
-  const { atendimentosFinalizados } = useAtendimento();
+export default observer(function Historico() {
+  const atendimentosFinalizados = atendimentoStore.finalizados;
+
   const [alunoSelecionado, setAlunoSelecionado] = useState<Aluno | null>(null);
+
+  // ticket que está aberto no modal
+  const [modalAberto, setModalAberto] = useState<Ticket | null>(null);
+
+  // ticket selecionado dentro da aba lateral
+  const [ticketAtivo, setTicketAtivo] = useState<Ticket | null>(null);
+
   const [busca, setBusca] = useState("");
 
-  // State do modal
-  const [modalAberto, setModalAberto] = useState<Pergunta | null>(null);
+  const [user, setUser] = useState<{ name: string } | null>(null);
 
-// Filtra atendimentos pelo nome do aluno
-const atendimentosFiltrados = atendimentosFinalizados
-  .filter(a => a.student) // garante que o student existe
-  .filter(a => filtrarAlunos([a.student!], busca).length > 0);
+  const printRef = useRef<HTMLDivElement>(null);
 
+  const handlePrint = useReactToPrint({
+    contentRef: printRef,
+  });
+
+  const [buscaSidebar, setBuscaSidebar] = useState("");
+
+  // busca nome do usuário (coordenador)
+  useEffect(() => {
+    const fetchUserInfo = async () => {
+      try {
+        const response = await api.get("/me");
+        if (response.data.success && response.data.data?.userInfo) {
+          setUser({name: response.data.data.userInfo.name});
+        }
+      } catch (err) {
+        logger.error("Erro ao buscar info do usuário:", err);
+      }
+    };
+
+    fetchUserInfo();
+  }, []);
+
+  // Filtra alunos pelo nome ou matrícula
+  const atendimentosFiltrados = atendimentosFinalizados
+    .filter(a => a.student)
+    .filter(a => filtrarAlunos([a.student!], busca).length > 0);
+
+  // ============================
+  // Agrupamento de atendimentos por data
+  // ============================
+  const agruparTickets = (tickets: Ticket[]) => {
+    const ordenados = [...tickets].sort(
+      (a, b) =>
+        new Date(b.created_at).getTime() -
+        new Date(a.created_at).getTime()
+    );
+
+    return ordenados.reduce((acc, t) => {
+      const d = new Date(t.created_at);
+
+      const chave = d.toLocaleDateString("pt-BR", {
+        day: "2-digit",
+        month: "long",
+        year: "numeric",
+      });
+
+      if (!acc[chave]) acc[chave] = [];
+      acc[chave].push(t);
+
+      return acc;
+    }, {} as Record<string, Ticket[]>);
+  };
+
+  // Sempre que abrir um ticket, define como ativo
+  useEffect(() => {
+    if (modalAberto) {
+      setTicketAtivo(modalAberto);
+    }
+  }, [modalAberto]);
+
+  // ============================
+  // Render Sidebar
+  // ============================
+  const renderSidebar = () => {
+    if (!modalAberto?.student) return null;
+
+    const ticketsAluno = atendimentosFiltrados.filter(
+      t => t.student?.id === modalAberto.student?.id
+    );
+
+    // Aplica filtro de busca na sidebar
+    const ticketsFiltrados: Ticket[] = filtrarTickets(ticketsAluno, buscaSidebar);
+
+    const grupos = agruparTickets(ticketsFiltrados);
+
+    return (
+      <Box
+        sx={{
+          width: { xs: "50%", md: "30%" },
+          borderRight: "1px solid #e5e7eb",
+          overflowY: "auto",
+          padding: "8px",
+        }}
+      >
+        <input
+          type="search"
+          placeholder="Buscar por tópico"
+          value={buscaSidebar}
+          onChange={(e) => setBuscaSidebar(e.target.value)}
+          style={{
+            width: "100%",
+            padding: "8px",
+            marginBottom: "8px",
+            borderRadius: "6px",
+            border: "1px solid #ccc",
+          }}
+        />
+        {Object.entries(grupos).map(([data, lista]) => (
+          <Box key={data} sx={{ mb: 2 }}>
+
+            {/* Data do grupo */}
+            <Typography
+              sx={{
+                fontWeight: "bold",
+                fontSize: "0.85rem",
+                color: "#555",
+                mb: 1,
+              }}
+            >
+              {data}
+            </Typography>
+
+            {/* Tickets */}
+            {lista.map(t => (
+              <Box
+                key={t.id}
+                onClick={() => setTicketAtivo(t)}
+                sx={{
+                  padding: "8px",
+                  marginBottom: "6px",
+                  borderRadius: "6px",
+                  cursor: "pointer",
+                  backgroundColor: ticketAtivo?.id === t.id ? "#e5e7eb" : "#fff",
+                  ...(ticketAtivo?.id !== t.id && {
+                    "&:hover": {
+                      backgroundColor: "#f4f4f4",
+                    },
+                  }),
+                }}
+              >
+                {new Date(t.created_at).toLocaleTimeString("pt-BR", {
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })}
+
+                <Typography
+                  sx={{
+                    fontSize: "0.9rem",
+                    color: "#4b5563",
+                    mt: 0.3,
+                  }}
+                >
+                  {t.type}
+                </Typography>
+              </Box>
+            ))}
+          </Box>
+        ))}
+      </Box>
+    );
+};
+
+  // ============================
+  // Render Chat (conteúdo + impressão)
+  // ============================
+  
+  const renderChat = () => {
+    if (!ticketAtivo) return null;
+
+    const dataFormatada = new Date(ticketAtivo.created_at).toLocaleDateString(
+      "pt-BR",
+      {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      }
+    );
+
+    // função para formatar dia
+    const formatarDia = (timestamp?: string) => {
+      if (!timestamp) return "";
+      return new Date(timestamp).toLocaleDateString("pt-BR", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      });
+    };
+
+    const mensagens = ticketAtivo.respostas ?? [];
+
+    return (
+      <Box
+        ref={printRef}
+        sx={{
+          width: { xs: "100%", md: "70%" },
+          padding: 2,
+          overflowY: "auto",
+          display: "flex",
+          flexDirection: "column",
+          gap: 1,
+        }}
+      >
+    <Typography sx={{ fontWeight: "bold", fontSize: "1.1rem", textAlign: "center" }}>
+      {ticketAtivo.type}
+    </Typography>
+
+    {/* Marcador ANTES da primeira mensagem */}
+    <Box
+      sx={{
+        textAlign: "center",
+        margin: "0 0 12px 0",
+        color: "#6b7280",
+        fontSize: "0.85rem",
+        fontWeight: "bold",
+      }}
+    >
+      <Divider>{dataFormatada}</Divider>
+    </Box>
+
+        {/* Pergunta inicial */}
+        <Box
+          sx={{
+            alignSelf: "flex-start",
+            backgroundColor: "#e5e7eb",
+            padding: "12px",
+            borderRadius: "12px",
+            maxWidth: "70%",
+          }}
+        >
+          <strong>{ticketAtivo.student?.name}:</strong>
+          <br />
+          {ticketAtivo.description}
+          <br />
+            <span
+              style={{
+                fontSize: "0.75rem",
+                opacity: 0.7,
+                display: "block",
+                marginTop: "4px",
+                textAlign: "right",
+              }}
+            >
+              {ticketAtivo.created_at
+                ? new Date(ticketAtivo.created_at).toLocaleTimeString("pt-BR", {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })
+                : ""}
+            </span>
+        </Box>
+  
+        {/* Respostas */}
+        {mensagens.map((r, idx) => {
+          const hora = r.timestamp
+            ? new Date(r.timestamp).toLocaleTimeString("pt-BR", {
+                hour: "2-digit",
+                minute: "2-digit",
+              })
+            : "";
+
+          const anterior = mensagens[idx - 1];
+
+          const diaInicial = formatarDia(ticketAtivo.created_at);
+          const diaAtual = formatarDia(r.timestamp);
+          const diaAnterior = anterior ? formatarDia(anterior.timestamp) : null;
+
+          const mudouDia = diaAtual !== diaAnterior;
+
+          return (
+            <React.Fragment key={idx}>
+              {/* MARCADOR DE DIA */}
+              {mudouDia && diaAtual !== diaInicial && (
+                <Box
+                  sx={{
+                    textAlign: "center",
+                    margin: "16px 0 8px 0",
+                    color: "#6b7280",
+                    fontSize: "0.85rem",
+                    fontWeight: "bold",
+                  }}
+                >
+                  <Divider>{diaAtual}</Divider>
+                </Box>
+              )}
+
+              {/* BOLHA DA MENSAGEM */}
+              <Box
+                sx={{
+                  alignSelf:
+                    r.remetente === "coordenador" ? "flex-end" : "flex-start",
+                  backgroundColor:
+                    r.remetente === "coordenador" ? "#3b82f6" : "#e5e7eb",
+                  color: r.remetente === "coordenador" ? "#fff" : "#000",
+                  borderRadius: "12px",
+                  padding: "12px",
+                  maxWidth: "70%",
+                  breakInside: "avoid",
+                  pageBreakInside: "avoid",
+                }}
+              >
+                <strong>
+                  {r.remetente === "coordenador"
+                    ? user?.name
+                    : ticketAtivo.student?.name}
+                  :
+                </strong>
+
+                <br />
+                {r.conteudo}
+                <br />
+                <span
+                  style={{
+                    fontSize: "0.75rem",
+                    opacity: 0.7,
+                    display: "block",
+                    marginTop: "4px",
+                    textAlign: "right",
+                  }}
+                >
+                  {hora}
+                </span>
+              </Box>
+            </React.Fragment>
+          );
+        })}
+    </Box>
+    );
+  };
+  
+
+  // ============================
+  // Render Modal
+  // ============================
+  const renderModal = () => {
+    if (!modalAberto) return null;
+
+    return (
+      <Modal open={!!modalAberto} onClose={() => setModalAberto(null)}>
+        <Box
+          sx={{
+            width: { xs: "95%", md: "70%" },
+            height: "80vh",
+            backgroundColor: "#fff",
+            margin: "auto",
+            marginTop: "5vh",
+            borderRadius: "16px",
+            display: "flex",
+            flexDirection: "column",
+            boxShadow: 6,
+          }}
+        >
+          {/* Cabeçalho */}
+          <Box
+            sx={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              padding: "10px 16px",
+              borderBottom: "1px solid #e5e7eb",
+            }}
+          >
+            <Typography sx={{ fontWeight: "bold"}}>
+              {modalAberto.student?.name} 
+              
+              <span style={{ color: "#1a2852", fontWeight: 600 }}>
+                {" • RA: "}
+                {modalAberto.student?.ra?.[0]?.value ?? "N/A"}
+              </span>
+            </Typography>
+
+            <Box sx={{ display: "flex", gap: 1 }}>
+              <IconButton onClick={handlePrint}>
+                <PrintIcon />
+              </IconButton>
+
+              <IconButton onClick={() => setModalAberto(null)}>
+                <CloseIcon />
+              </IconButton>
+            </Box>
+          </Box>
+
+          {/* Corpo (sidebar + conteúdo) */}
+          <Box sx={{ display: "flex", flex: 1, minHeight: 0 }}>
+            {renderSidebar()}
+            {renderChat()}
+          </Box>
+        </Box>
+      </Modal>
+    );
+  };
+
+  // ============================
+  // Render Página
+  // ============================
   return (
-    <Box className="flex flex-row h-full w-full">
+    <Box className="flex flex-col md:flex-row pt-[59px] gap-4">
 
       {/* COLUNA ESQUERDA */}
-      <Box className="flex flex-col h-full w-1/2">
-        {/* Card de boas-vindas */}
+      <Box className="flex flex-col w-full md:w-1/2">
+
         <Card className={styles.cardBemVindoHistorico}>
-          <p className="text-lg font-extrabold mb-[1%] ml-[10px]">
-            Bem-vindo(a) ao Histórico!
-          </p>
-          <p className="text-sm font-normal text-[#4B5563] ml-[10px]">
-            Aqui você encontra o registro das perguntas atendidas e o feedback dos alunos sobre o seu atendimento.
+          <p className="text-lg font-extrabold mb-[1%]">Bem-vindo(a) ao Histórico!</p>
+          <p className="text-sm text-[#4B5563]">
+            Aqui você encontra o registro de todos os atendimentos finalizados.
           </p>
         </Card>
 
-        {/* Card de quantidade + barra de busca */}
         <Card className={styles.cardPerguntasFinalizadas}>
-          <p className="text-lg font-extrabold ml-[10px] mb-1 mt-1 whitespace-nowrap">
-            Atendimentos Finalizados
-          </p>
-          <div className="flex items-center justify-center bg-primary text-white h-7 w-7 ml-[2%] mb-1 mt-1 rounded-md">
-            {atendimentosFiltrados.length}
-          </div>
-
-          <input
-            type="search"
-            placeholder="Buscar"
-            value={busca}
-            onChange={(e) => setBusca(e.target.value)}
-            className="w-[40%] ml-[260px] mr-[16px] bg-gray-100 p-2 border border-gray-200 rounded-lg text-sm"
-          />
+          <div className={`flex flex-col md:flex-row md:flex-wrap gap-2 w-full`}> 
+            <div className={`flex items-center gap-2 titleGroup`}> 
+              <p className="text-lg font-extrabold mb-1 mt-1 whitespace-nowrap"> 
+                Atendimentos Finalizados 
+              </p>
+              <div className="flex items-center justify-center bg-primary text-white h-7 rounded-md px-2 min-w-[28px]">
+                {atendimentosFiltrados.length}
+              </div> 
+            </div> 
+          
+            <input 
+              type="search" 
+              placeholder="Buscar por nome ou matrícula" 
+              value={busca} onChange={(e) => setBusca(e.target.value)} 
+              className={`flex-1 w-full md:min-w-[150px] md:ml-2 breakSearch bg-gray-100 p-2 border border-gray-200 rounded-lg text-sm`} 
+            /> 
+          </div> 
         </Card>
 
-        {/* Lista de atendimentos finalizados com modal */}
-        
-        {busca.trim() !== "" && atendimentosFiltrados.length === 0 ? (
-            <div className="ml-[40px] text-gray-500 text-sm mt-5">
-            <Typography>
-              Nenhum aluno encontrado.
-            </Typography>
-          </div>
-
-          ) : (
-            <AtendimentosFinalizados
-              atendimentosFinalizados={atendimentosFiltrados}
-              alunoSelecionado={alunoSelecionado}
-              onSelectAluno={setAlunoSelecionado}
-              setOpenModal={setModalAberto} 
-            />
-          )}
-
+        <AtendimentosFinalizados
+          atendimentosFinalizados={atendimentosFiltrados}
+          alunoSelecionado={alunoSelecionado}
+          onSelectAluno={setAlunoSelecionado}
+          setOpenModal={setModalAberto}
+        />
       </Box>
 
       {/* COLUNA DIREITA */}
-      <Box className="flex flex-col w-1/2">
-        <Card className="w-95% p-[1%] mt-[81px] ml-[60px] mr-[29px] rounded-md drop-shadow-md">
+      <Box className="flex flex-col w-full md:w-1/2 md:pl-2 md:pr-2">
+        <Card className={styles.cardDetalhesAluno}>
           <DetalhesAluno aluno={alunoSelecionado} />
         </Card>
       </Box>
 
-      {/* Modal de histórico completo */}
-      <Modal
-        open={!!modalAberto}
-        onClose={() => setModalAberto(null)}
-      >
-        <Box
-          className="bg-white p-8 rounded-2xl shadow-2xl m-auto max-w-3xl mt-24
-                    transition-transform transform scale-95 animate-fadeIn"
-          sx={{
-            "@keyframes fadeIn": {
-              "0%": { opacity: 0, transform: "scale(0.95)" },
-              "100%": { opacity: 1, transform: "scale(1)" },
-            },
-            animation: "fadeIn 0.25s ease-out forwards",
-
-            maxHeight: "80vh", // limite de altura da tela
-            display: "flex",
-            flexDirection: "column",
-          }}
-        >
-          {modalAberto && (
-            <>
-              {/* Cabeçalho fixo */}
-              <Box
-                sx={{
-                  position: "sticky",
-                  top: 0,
-                  backgroundColor: "#fff",
-                  zIndex: 10,
-                  paddingBottom: "10px",
-                  display: "flex",
-                  alignItems: "center",
-                }}
-                >
-                <Box sx={{ position: "relative", width: "100%" }}>
-                  <h2 className="text-lg -translate-y-1.5 font-bold">
-                    {modalAberto.student?.name}
-                  </h2>
-                  <IconButton
-                    onClick={() => setModalAberto(null)}
-                    sx={{
-                      color: "gray",
-                      position: "absolute",
-                      right: -12.5,
-                      top: -14,
-                    }}
-                  >
-                    <CloseIcon />
-                  </IconButton>
-                </Box>
-              </Box>
-
-              {/* Área rolável */}
-              <Box
-                sx={{
-                  overflowY: "auto",
-                  paddingRight: "8px",
-                  maxHeight: "calc(80vh - 60px)",
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: 2,
-                }}
-              >
-                {/* Primeira mensagem do aluno */}
-                <Box
-                  sx={{
-                    alignSelf: "flex-start",
-                    backgroundColor: "#e5e7eb",
-                    color: "#000",
-                    padding: "12px 16px",
-                    borderRadius: "12px",
-                    boxShadow: "0 1px 3px rgba(0,0,0,0.1)",
-                    maxWidth: "70%",
-                    wordWrap: "break-word",
-                    whiteSpace: "pre-wrap",
-                    mt: 2,
-                  }}
-                >
-                      {modalAberto.description}
-                </Box>
-
-                {/* Respostas */}
-                {modalAberto.resposta?.map((r, idx) => (
-                  <Box
-                    key={idx}
-                    sx={{
-                      alignSelf: r.remetente === "coordenador" ? "flex-end" : "flex-start",
-                      backgroundColor: r.remetente === "coordenador" ? "#3b82f6" : "#e5e7eb",
-                      color: r.remetente === "coordenador" ? "#fff" : "#000",
-                      padding: "12px 16px",
-                      borderRadius: "12px",
-                      boxShadow: "0 1px 3px rgba(0,0,0,0.1)",
-                      maxWidth: "70%",
-                      wordWrap: "break-word",
-                    }}
-                  >
-                    <strong>
-                      {r.remetente === "coordenador" ? "Coordenador" : "Aluno"} :
-                    </strong>{" "}
-
-                    <br />{r.conteudo}
-                    
-                  </Box>
-                ))}
-              </Box>
-            </>
-          )}
-        </Box>
-      </Modal>
+      {/* MODAL FINAL */}
+      {renderModal()}
     </Box>
   );
-}
+});

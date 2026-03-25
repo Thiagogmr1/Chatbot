@@ -1,4 +1,5 @@
 // tipos legados (usados apenas no frontend)
+import type { TicketStatus } from "./domain";
 
 export interface Aluno {
    id: number;
@@ -20,6 +21,16 @@ export interface Aluno {
       user_id: number;
    }[];
  }
+
+ export interface Ticket {
+    id: number;
+    student?: Aluno;
+    type: string;
+    created_at: string;
+    description: string;
+    status: TicketStatus;
+    respostas?: Resposta[];
+  }
   
   export interface Resposta {
     remetente: "aluno" | "coordenador";
@@ -33,14 +44,16 @@ export interface Aluno {
       role: string;
     };
   }
-  
- export interface Pergunta {
-   id: number;
-   student?: Aluno;
-   type: string;
-   created_at: string;
-   description: string;
-   resposta?: Resposta[];
-   status: "PENDING" | "ONGOING" | "FINISHED";
-   _refresh?: number; // campo extra para forçar rerender
- }
+
+ export interface HistoryPayload {
+  ticket_id: number;
+  messages: {
+    direction: "RECEIVED" | "SENT";
+    body: string;
+    sent_at: string;
+    userSender?: {
+      id: number;
+      name: string;
+    } | null;
+  }[];
+}

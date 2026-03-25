@@ -1,5 +1,7 @@
 // src/mocks/pendentes.ts
-export const mockPendentes = [
+import type { Ticket } from "../types/legacy";
+
+export const mockPendentes: Ticket[] = [
   {
     id: 1,
     type: "Documentação",
@@ -23,6 +25,7 @@ export const mockPendentes = [
       situation: "Ativo",
       role: "Aluno",
     },
+    status: "PENDING"
   },
 
   {
@@ -48,6 +51,7 @@ export const mockPendentes = [
       situation: "Ativo",
       role: "Aluno",
     },
+    status: "PENDING"
   },
 
   {
@@ -73,6 +77,7 @@ export const mockPendentes = [
       situation: "Ativo",
       role: "Aluno",
     },
+    status: "PENDING"
   },
     {
     id: 4,
@@ -97,6 +102,7 @@ export const mockPendentes = [
       situation: "Ativo",
       role: "Aluno",
     },
+    status: "PENDING"
   },
 
   {
@@ -122,6 +128,7 @@ export const mockPendentes = [
       situation: "Ativo",
       role: "Aluno",
     },
+    status: "PENDING"
   },
 
   {
@@ -147,6 +154,7 @@ export const mockPendentes = [
       situation: "Ativo",
       role: "Aluno",
     },
+    status: "PENDING"
   },
 
   {
@@ -172,6 +180,7 @@ export const mockPendentes = [
       situation: "Ativo",
       role: "Aluno",
     },
+    status: "PENDING"
   },
 
   {
@@ -197,6 +206,7 @@ export const mockPendentes = [
       situation: "Ativo",
       role: "Aluno",
     },
+    status: "PENDING"
   },
 
   {
@@ -222,6 +232,7 @@ export const mockPendentes = [
       situation: "Ativo",
       role: "Aluno",
     },
+    status: "PENDING"
   },
 
   {
@@ -247,5 +258,6 @@ export const mockPendentes = [
       situation: "Ativo",
       role: "Aluno",
     },
+    status: "PENDING"
   },
 ];

@@ -11,10 +11,10 @@ import Register from "../pages/cadastro/cadastro";
 import Dashboard from "../pages/dashboard/dashboard";
 import MainLayout from "../layout/main/mainLayout";
 import ResetPassword from "../pages/reset-password/reset-password";
+import Historico from "../pages/historico/historico";
 
 // Componente de rota protegida
 import ProtectedRoute from "./ProtectedRoute";
-import Historico from "../pages/historico/historico";
 import { AtendimentoProvider } from "../contexts/AtendimentoContext";
 
 const AppRoutes = () => {

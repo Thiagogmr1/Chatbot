@@ -5,9 +5,10 @@ import {
   IconButton, Button, Box, Menu, MenuItem,
   Card, ListItemIcon, Table, TableBody, TableCell,
   TableContainer, TableHead, TableRow, Paper,
-  Switch, FormControlLabel, Typography, FormControl,
+  Switch, FormControlLabel, FormControl,
   InputLabel, Select
 } from '@mui/material';
+import { useIsMobile } from '../../hooks/useIsMobile';
 import type { SelectChangeEvent } from '@mui/material/Select';
 import AddIcon from '@mui/icons-material/Add';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
@@ -15,7 +16,7 @@ import EditIcon from '@mui/icons-material/Edit';
 import axios from 'axios';
 import { useEffect } from 'react';
 import Swal from 'sweetalert2';
-
+import Pagination from '../../components/Paginacao';
 import style from './cadastro.module.css';
 import ModalCadastrarUsuario from 'components/modals/modalCadastrarUsuario';
 import type { FormDataType } from 'components/modals/modalCadastrarUsuario';
@@ -24,6 +25,8 @@ import NavBar from 'layout/navBar/navBar';
 import filtrarUsuarios from "../../utils/Filtros/filtroUsuarios";
 import { formatPhone } from "../../utils/FormatarTelefone/formatarTelefone";
 import type { User, Phone } from 'types/domain';
+import api from '../../services/api';
+import { logger } from '../../utils/Logger/logger';
 
 export default function Cadastro() {
   // Variável de ambiente para URL do backend
@@ -39,24 +42,20 @@ export default function Cadastro() {
   const [menuUser, setMenuUser] = useState<any>(null);
   const [page, setPage] = useState(0);
   const [situationFilter, setSituationFilter] = useState<'ALL' | 'ACTIVE' | 'INACTIVE' | 'DELETED'>('ALL');
-  const [rowsPerPage] = useState(6);
+  const isMobile = useIsMobile();
+  const rowsPerPage = isMobile ? 4 : 6;
 
   // Função para buscar usuários
   const fetchUsers = async () => {
-    const userString = localStorage.getItem('user');
-    const user = userString ? JSON.parse(userString) : null;
-    const token = user?.token || '';
-  
     try {
       let allUsers: any[] = [];
       let page = 1;
       let hasMore = true;
   
       while (hasMore) {
-        const response = await axios.get(
-          `${backendUrl}/admin/users?page=${page}&limit=10`,
-          { headers: { Authorization: `Bearer ${token}` } }
-        );
+        const response = await api.get('/admin/users', {
+          params: { page, limit: 10 }
+        });
   
         const data = response.data.data;
         if (data.length === 0) {
@@ -83,7 +82,7 @@ export default function Cadastro() {
       setSelectedUsers(statusMap);
   
     } catch (err) {
-      console.error('Erro ao buscar usuários:', err);
+      logger.error('Erro ao buscar usuários:', err);
     }
   };
 
@@ -233,7 +232,7 @@ export default function Cadastro() {
       const token = user?.token || '';
   
       if (!token) {
-        console.warn('⚠️ Nenhum token encontrado! Você está autenticado?');
+        logger.warn('⚠️ Nenhum token encontrado! Você está autenticado?');
       }
 
       // Remove máscara do telefone antes de enviar:
@@ -257,7 +256,7 @@ export default function Cadastro() {
         payload.password = formDataCadastrar.password;
       }
       
-      console.log('Payload enviado:', payload);
+      logger.log('Payload enviado:', payload);
 
       let endpoint = '';
       
@@ -295,7 +294,7 @@ export default function Cadastro() {
       });
 
       // Aviso no console
-      console.log('Usuário cadastrado:', response.data);
+      logger.log('Usuário cadastrado:', response.data);
   
       // Atualiza a lista de usuários
       await fetchUsers();
@@ -315,7 +314,7 @@ export default function Cadastro() {
       });
     } catch (err) {
       if (axios.isAxiosError(err) && err.response) {
-        console.error('Erro no cadastro:', err.response.data); 
+        logger.error('Erro no cadastro:', err.response.data); 
         Swal.fire({
           icon: 'error',
           title: 'Erro!',
@@ -324,7 +323,7 @@ export default function Cadastro() {
           width: '450px',
         });
       } else {
-        console.error('Erro desconhecido no cadastro:', err);
+        logger.error('Erro desconhecido no cadastro:', err);
         Swal.fire({
           icon: 'error',
           title: 'Erro!',
@@ -349,7 +348,7 @@ export default function Cadastro() {
     const token = user?.token || "";
 
     if (!token) {
-      console.error("Token não encontrado");
+      logger.error("Token não encontrado");
       return;
     }
 
@@ -390,7 +389,7 @@ export default function Cadastro() {
         payload.user.password = formDataEditar.password;
       }
   
-      console.log("Payload enviado:", payload);
+      logger.log("Payload enviado:", payload);
   
       await fetch(`${backendUrl}/update/${formDataEditar.id}`, {
         method: "PUT",
@@ -487,10 +486,10 @@ export default function Cadastro() {
       setOpenEditar(false);
       setEditPassword(false);
 
-      console.log("Usuário editado com sucesso");
+      logger.log("Usuário editado com sucesso");
 
     } catch (error) {
-      console.error("Erro na edição:", error);
+      logger.error("Erro na edição:", error);
     }
   };
   
@@ -549,9 +548,9 @@ export default function Cadastro() {
       width: '450px',
     });
   
-      console.log(`Usuário ${userId} agora está ${newStatus ? 'ATIVO' : 'INATIVO'}`);
+      logger.log(`Usuário ${userId} agora está ${newStatus ? 'ATIVO' : 'INATIVO'}`);
     } catch (err) {
-      console.error('Erro ao atualizar situação do usuário:', err);
+      logger.error('Erro ao atualizar situação do usuário:', err);
     }
   };
 
@@ -636,12 +635,12 @@ export default function Cadastro() {
               </TableRow>
             </TableHead>
             <TableBody>
-              {rowsPerPage === 0 ? (
-              <TableRow>
-                <TableCell colSpan={8} align="center">
-                  Nenhum usuário exibido (defina "Usuários por página" maior que 0)
-                </TableCell>
-              </TableRow>
+              {filteredUsers.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={8} align="center">
+                    Nenhum usuário encontrado.
+                  </TableCell>
+                </TableRow>
             ) : (
               filteredUsers
                 .slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage)
@@ -811,11 +810,7 @@ export default function Cadastro() {
                       }}
                       anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
                       transformOrigin={{ vertical: 'top', horizontal: 'right' }}
-                      PaperProps={{
-                        sx: {
-                          boxShadow: '0px 2px 8px rgba(0,0,0,0.25)',
-                        },
-                      }}
+                      slotProps={{ paper: { sx: { borderRadius: 2 } } }}
                     >
                       <MenuItem
                         onClick={() => {
@@ -848,109 +843,13 @@ export default function Cadastro() {
               mb: 1.5
             }}
           >
-            {/* Barra de paginação compacta */}
-            <Box display="flex" alignItems="center" gap={2}>
-              <Typography variant="body2">
-                {`${page * rowsPerPage + 1}-${Math.min(
-                  (page + 1) * rowsPerPage,
-                  filteredUsers.length
-                )} de ${filteredUsers.length}`}
-              </Typography>
-
-              {/* Controles de navegação */}
-              <Box display="flex" gap={1} alignItems="center">
-                {/* Ir para o início */}
-                <Button
-                  variant="outlined"
-                  size="small"
-                  onClick={() => setPage(0)}
-                  disabled={page === 0}
-                  sx={{ minWidth: 32, borderColor: '#102753', color: '#102753' }}
-                >
-                  «
-                </Button>
-
-                {/* Voltar uma */}
-                <Button
-                  variant="outlined"
-                  size="small"
-                  onClick={() => setPage((prev) => Math.max(prev - 1, 0))}
-                  disabled={page === 0}
-                  sx={{ minWidth: 32, borderColor: '#102753', color: '#102753' }}
-                >
-                  ‹
-                </Button>
-
-                {/* Botões de páginas visíveis */}
-                {(() => {
-                  const totalPages = Math.ceil(filteredUsers.length / rowsPerPage);
-                  const maxVisible = 3;
-
-                  // Define o primeiro e último botão visível
-                  let start = Math.max(0, page - 1);
-                  let end = Math.min(totalPages, start + maxVisible);
-
-                  // Ajusta se estiver perto do final
-                  if (end - start < maxVisible) {
-                    start = Math.max(0, end - maxVisible);
-                  }
-
-                  const pages = [];
-                  for (let i = start; i < end; i++) {
-                    pages.push(
-                      <Button
-                        key={i}
-                        variant={i === page ? 'contained' : 'outlined'}
-                        size="small"
-                        onClick={() => setPage(i)}
-                        sx={{
-                          minWidth: 32,
-                          padding: '4px 8px',
-                          backgroundColor: i === page ? '#102753' : 'transparent',
-                          color: i === page ? 'white' : '#102753',
-                          borderColor: '#102753',
-                          '&:hover': {
-                            backgroundColor: i === page ? '#102753' : '#e5e7eb',
-                          },
-                        }}
-                      >
-                        {i + 1}
-                      </Button>
-                    );
-                  }
-
-                  return pages;
-                })()}
-
-                {/* Avançar uma */}
-                <Button
-                  variant="outlined"
-                  size="small"
-                  onClick={() =>
-                    setPage((prev) =>
-                      Math.min(prev + 1, Math.ceil(filteredUsers.length / rowsPerPage) - 1)
-                    )
-                  }
-                  disabled={page >= Math.ceil(filteredUsers.length / rowsPerPage) - 1}
-                  sx={{ minWidth: 32, borderColor: '#102753', color: '#102753' }}
-                >
-                  ›
-                </Button>
-
-                {/* Ir para o fim */}
-                <Button
-                  variant="outlined"
-                  size="small"
-                  onClick={() =>
-                    setPage(Math.ceil(filteredUsers.length / rowsPerPage) - 1)
-                  }
-                  disabled={page >= Math.ceil(filteredUsers.length / rowsPerPage) - 1}
-                  sx={{ minWidth: 32, borderColor: '#102753', color: '#102753' }}
-                >
-                  »
-                </Button>
-              </Box>
-            </Box>
+            <Pagination
+              page={page}
+              rowsPerPage={rowsPerPage}
+              totalPages={Math.ceil(filteredUsers.length / rowsPerPage)}
+              totalItems={filteredUsers.length}
+              onPageChange={setPage}
+            />
           </Box>
         </TableContainer>
       </div>
