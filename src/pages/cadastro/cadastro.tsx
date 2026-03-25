@@ -42,7 +42,8 @@ export default function Cadastro() {
   const [menuUser, setMenuUser] = useState<any>(null);
   const [page, setPage] = useState(0);
   const [situationFilter, setSituationFilter] = useState<'ALL' | 'ACTIVE' | 'INACTIVE' | 'DELETED'>('ALL');
-  const [rowsPerPage] = useIsMobile() ? useState(4) : useState(6);
+  const isMobile = useIsMobile();
+  const rowsPerPage = isMobile ? 4 : 6;
 
   // Função para buscar usuários
   const fetchUsers = async () => {
@@ -634,12 +635,12 @@ export default function Cadastro() {
               </TableRow>
             </TableHead>
             <TableBody>
-              {rowsPerPage === 0 ? (
-              <TableRow>
-                <TableCell colSpan={8} align="center">
-                  Nenhum usuário exibido (defina "Usuários por página" maior que 0)
-                </TableCell>
-              </TableRow>
+              {filteredUsers.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={8} align="center">
+                    Nenhum usuário encontrado.
+                  </TableCell>
+                </TableRow>
             ) : (
               filteredUsers
                 .slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage)
@@ -809,11 +810,7 @@ export default function Cadastro() {
                       }}
                       anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
                       transformOrigin={{ vertical: 'top', horizontal: 'right' }}
-                      PaperProps={{
-                        sx: {
-                          boxShadow: '0px 2px 8px rgba(0,0,0,0.25)',
-                        },
-                      }}
+                      slotProps={{ paper: { sx: { borderRadius: 2 } } }}
                     >
                       <MenuItem
                         onClick={() => {
