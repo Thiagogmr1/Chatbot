@@ -8,9 +8,7 @@ import api from "../services/api";
 import { USE_MOCKS } from "../config/appConfig";
 import { mockAtendimentosFinalizados } from "../mocks/mockFinalizados";
 import useAuth from "../hooks/useAuth";
-import { registerChatHandlers } from "../features/chat/chat.handlers";
 import { logger } from "../utils/Logger/logger";
-import { socketStore } from "../stores/SocketStore";
 import { atendimentoStore } from "../stores/AtendimentoStore";
 
 interface AtendimentoContextType {
@@ -23,44 +21,6 @@ export const AtendimentoProvider = ({ children }: { children: ReactNode }) => {
 
   const { auth } = useAuth();
   const token = auth?.token;
-
-  // Real-time listener centralizado na raiz de Atendimentos
-  useEffect(() => {
-    if (!token) return;
-    if (!socketStore.isReady) return;
-
-    const cleanup = registerChatHandlers({
-      onMessage: (msg) => {
-        atendimentoStore.adicionarMensagem(msg.ticket_id, {
-          remetente: msg.direction === "RECEIVED" ? "aluno" : "coordenador",
-          conteudo: msg.body,
-          timestamp: msg.sent_at,
-          userSender: msg.userSender,
-        });
-      },
-      onHistory: (payload) => {
-        const mensagens = payload.messages.map((msg: any) => ({
-          remetente: msg.direction === "RECEIVED" ? "aluno" as const : "coordenador" as const,
-          conteudo: msg.body,
-          timestamp: msg.sent_at,
-          userSender: msg.userSender,
-        }));
-      
-        atendimentoStore.setHistorico(payload.ticket_id, mensagens);
-      },
-      onDelivered: (payload) => {
-        logger.log("Mensagem entregue:", payload);
-      },
-      onClosed: (payload) => {
-        logger.log("Chat fechado:", payload);
-      },
-      onError: (err) => {
-        logger.error("Erro no chat:", err);
-      },
-    });
-
-    return cleanup;
-  }, [token, socketStore.isReady]);
 
   // Buscar tickets finalizados do backend
   useEffect(() => {
@@ -110,8 +70,7 @@ export const AtendimentoProvider = ({ children }: { children: ReactNode }) => {
               
               return {
                 ...ticket,
-                resposta: mensagens,
-                respostas: mensagens, // Retrocompatibilidade para quem usa TicketFront
+                respostas: mensagens,
               };
             } catch (error) {
               logger.error(`Erro ao buscar mensagens do ticket ${ticket.id}:`, error);
