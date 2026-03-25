@@ -59,9 +59,12 @@ export default function AtendimentosFinalizados({
     <Box className="w-[96%] p-[1%] ml-[1.5%] mt-[10px] mb-[10px] drop-shadow-md space-y-3">
       {alunosPaginados.map(({ aluno, tickets }) => {
         const selecionado = alunoSelecionado?.id === aluno.id;
-        const ultimoTicket = tickets.sort(
+        
+        // Criar uma cópia do array antes de ordenar para evitar mutação in place
+        const ultimoTicket = [...tickets].sort(
           (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
         )[0];
+        
         const totalTickets = tickets.length;
 
         return (
