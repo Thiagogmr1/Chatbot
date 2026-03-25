@@ -222,6 +222,8 @@ export default observer(function Historico() {
       });
     };
 
+    const mensagens = ticketAtivo.respostas ?? [];
+
     return (
       <Box
         ref={printRef}
@@ -284,7 +286,7 @@ export default observer(function Historico() {
         </Box>
   
         {/* Respostas */}
-        {((ticketAtivo.respostas ?? (ticketAtivo as any).respostas) ?? []).map((r, idx) => {
+        {mensagens.map((r, idx) => {
           const hora = r.timestamp
             ? new Date(r.timestamp).toLocaleTimeString("pt-BR", {
                 hour: "2-digit",
@@ -292,70 +294,71 @@ export default observer(function Historico() {
               })
             : "";
 
-          // datas para verificar troca de dia
-          const arrayMensagens = (ticketAtivo.respostas ?? (ticketAtivo as any).respostas) ?? [];
-          const anterior = arrayMensagens[idx - 1];
+          const anterior = mensagens[idx - 1];
+
           const diaInicial = formatarDia(ticketAtivo.created_at);
           const diaAtual = formatarDia(r.timestamp);
           const diaAnterior = anterior ? formatarDia(anterior.timestamp) : null;
 
           const mudouDia = diaAtual !== diaAnterior;
-  
+
           return (
             <React.Fragment key={idx}>
-            {/* MARCADOR DE DIA */}
-            {mudouDia && diaAtual !== diaInicial && (
+              {/* MARCADOR DE DIA */}
+              {mudouDia && diaAtual !== diaInicial && (
+                <Box
+                  sx={{
+                    textAlign: "center",
+                    margin: "16px 0 8px 0",
+                    color: "#6b7280",
+                    fontSize: "0.85rem",
+                    fontWeight: "bold",
+                  }}
+                >
+                  <Divider>{diaAtual}</Divider>
+                </Box>
+              )}
+
+              {/* BOLHA DA MENSAGEM */}
               <Box
                 sx={{
-                  textAlign: "center",
-                  margin: "16px 0 8px 0",
-                  color: "#6b7280",
-                  fontSize: "0.85rem",
-                  fontWeight: "bold",
+                  alignSelf:
+                    r.remetente === "coordenador" ? "flex-end" : "flex-start",
+                  backgroundColor:
+                    r.remetente === "coordenador" ? "#3b82f6" : "#e5e7eb",
+                  color: r.remetente === "coordenador" ? "#fff" : "#000",
+                  borderRadius: "12px",
+                  padding: "12px",
+                  maxWidth: "70%",
+                  breakInside: "avoid",
+                  pageBreakInside: "avoid",
                 }}
               >
-                <Divider>{diaAtual}</Divider>
+                <strong>
+                  {r.remetente === "coordenador"
+                    ? user?.name
+                    : ticketAtivo.student?.name}
+                  :
+                </strong>
+
+                <br />
+                {r.conteudo}
+                <br />
+                <span
+                  style={{
+                    fontSize: "0.75rem",
+                    opacity: 0.7,
+                    display: "block",
+                    marginTop: "4px",
+                    textAlign: "right",
+                  }}
+                >
+                  {hora}
+                </span>
               </Box>
-            )}
-
-            {/* BOLHA DA MENSAGEM */}
-            <Box
-              sx={{
-                alignSelf:
-                  r.remetente === "coordenador" ? "flex-end" : "flex-start",
-                backgroundColor:
-                  r.remetente === "coordenador" ? "#3b82f6" : "#e5e7eb",
-                color: r.remetente === "coordenador" ? "#fff" : "#000",
-                borderRadius: "12px",   
-                padding: "12px",
-                maxWidth: "70%",
-                breakInside: "avoid",
-                pageBreakInside: "avoid",
-              }}
-            >
-              <strong>
-                {r.remetente === "coordenador" ? user?.name : ticketAtivo.student?.name}
-                :
-              </strong>
-
-              <br />
-              {r.conteudo}
-              <br />
-              <span
-                style={{
-                  fontSize: "0.75rem",
-                  opacity: 0.7,
-                  display: "block",
-                  marginTop: "4px",
-                  textAlign: "right",
-                }}
-              >
-                {hora}
-              </span>
-            </Box>
-          </React.Fragment>
-        );
-      })}
+            </React.Fragment>
+          );
+        })}
     </Box>
     );
   };
