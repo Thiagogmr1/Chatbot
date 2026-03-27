@@ -190,7 +190,7 @@ function LoginPage() {
             alignItems: 'center',
           }}
         >
-          <Box sx={{ mb: 4, textAlign: 'center' }}>
+          <Box sx={{ margin: '5px 0', textAlign: 'center' }}>
           </Box>
 
           <Box 
@@ -204,7 +204,7 @@ function LoginPage() {
             onSubmit={fetchResults} 
           >
             <Box>
-              <img src={Logo} alt="Logo da Uni" style={{ display: 'block', margin: '0 auto' }}/>
+              <img src={Logo} alt="Logo da Uni" style={{ display: 'flex', margin: '0 auto' }}/>
               <Typography variant="body2" sx={{ mb: 1, fontWeight: 500 }}>
                 Identificação do docente *
               </Typography>
