@@ -29,7 +29,8 @@ export interface Ra {
     value: string;
     user: User;
     user_id: number;
-    course: string;
+    course_id: number;
+    course: Course;
     class?: string;
     semester?: number;
     enrollments: Enrollment[]; 
@@ -37,6 +38,11 @@ export interface Ra {
     ticket_as_student: TicketMessages[];
     meeting_as_student: Meeting[];
     meeting_as_academic: Meeting[];
+}
+
+export interface Course {
+    id: number;
+    name: string;
 }
 
 export interface Enrollment {
