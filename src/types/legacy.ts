@@ -20,9 +20,9 @@ export interface Aluno {
       value: string;
       user_id: number;
    }[];
- }
+}
 
- export interface Ticket {
+export interface Ticket {
     id: number;
     student?: Aluno;
     type: string;
@@ -30,22 +30,22 @@ export interface Aluno {
     description: string;
     status: TicketStatus;
     respostas?: Resposta[];
-  }
+}
   
-  export interface Resposta {
-    remetente: "aluno" | "coordenador";
-    conteudo: string;
-    timestamp?: string;
-    userSender?: {
-      id: number;
-      name: string;
-      email: string;
-      situation: string;
-      role: string;
-    };
-  }
+export interface Resposta {
+  remetente: "aluno" | "coordenador";
+  conteudo: string;
+  timestamp?: string;
+  userSender?: {
+    id: number;
+    name: string;
+    email: string;
+    situation: string;
+    role: string;
+  };
+}
 
- export interface HistoryPayload {
+export interface HistoryPayload {
   ticket_id: number;
   messages: {
     direction: "RECEIVED" | "SENT";
