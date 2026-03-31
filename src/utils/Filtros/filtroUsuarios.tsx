@@ -14,10 +14,13 @@
 |
 */
 
+// Importa tipos necessários
+import type { Course } from 'types/domain';
+
 // Tipagem do usuário
 export type UserType = {
     name: string;
-    ra?: { value: string; course?: string; class?: string | null; semester?: string | null }[];
+    ra?: { value: string; course?: Course; class?: string | null; semester?: string | null }[];
     [key: string]: any; // Permite outros campos opcionais
   };
 
