@@ -1,12 +1,12 @@
-const isDev = import.meta.env.DEV;
+const isLoggerEnabled = import.meta.env.VITE_ENABLE_LOGGER === 'true';
 
 export const logger = {
   log: (...args: any[]) => {
-    if (isDev) console.log(...args);
+    if (isLoggerEnabled) console.log(...args);
   },
 
   warn: (...args: any[]) => {
-    if (isDev) console.warn(...args);
+    if (isLoggerEnabled) console.warn(...args);
   },
 
   error: (...args: any[]) => {
