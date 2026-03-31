@@ -5,7 +5,6 @@ import {
   Box, Modal, Typography, TextField, FormControl,
   InputLabel, Select, MenuItem, Button
 } from '@mui/material';
-import type { SelectChangeEvent } from '@mui/material/Select';
 import { IMaskInput } from "react-imask";
 import IconButton from '@mui/material/IconButton';
 import CloseIcon from '@mui/icons-material/Close';
@@ -18,7 +17,7 @@ export type FormDataType = {
   confirmPassword: string;
   role: string;
   phone: { id?: number; value: string }[];
-  ra: { value: string; course?: string; class?: string | null; semester?: string | null }[];
+  ra: { value: string; course_id: number; class?: string | null; semester?: string | null }[];
   situation?: string;
 };
 
@@ -60,7 +59,6 @@ type ModalCadastrarUsuarioProps = {
   onClose: () => void;
   formData: FormDataType;
   onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
-  onSelect: (e: SelectChangeEvent<string>) => void;
   onSubmit: (e: React.FormEvent) => void;
 };
 
@@ -69,7 +67,6 @@ export default function ModalCadastrarUsuario({
   onClose,
   formData,
   onChange,
-  onSelect,
   onSubmit
 }: ModalCadastrarUsuarioProps) {
 
@@ -78,8 +75,8 @@ export default function ModalCadastrarUsuario({
     if (open) {
       onChange({
         target: {
-          name: "ra[0].course",
-          value: "Engenharia de Software",
+          name: "ra[0].course_id",
+          value: "",
         },
       } as any);
     }
@@ -89,7 +86,7 @@ export default function ModalCadastrarUsuario({
   const isFormIncomplete = !formData.name ||
     !formData.email ||
     !formData.role ||
-    !formData.ra?.[0]?.course || 
+    !formData.ra?.[0]?.course_id || 
     !formData.phone?.[0]?.value ||
     !formData.ra?.[0]?.value ||
     (formData.role !== 'STUDENT' && (!formData.password || !formData.confirmPassword));
@@ -159,7 +156,7 @@ export default function ModalCadastrarUsuario({
               size='small'
               sx={{ padding: '5px' }}
               value={formData.role}
-              onChange={onSelect}
+              onChange={onChange as any}
               label='Cargo Universitário *'
             >    
               <MenuItem value="COORDINATOR">Coordenador(a) Geral</MenuItem>
@@ -178,6 +175,7 @@ export default function ModalCadastrarUsuario({
             onChange={onChange}
             value={formData.ra?.[0]?.value || ''}
             placeholder='Matrícula *'
+            inputProps={{ maxLength: 7, pattern: "\\d*" }} // Limita a matrícula a apenas 7 dígitos numéricos
           />
 
           <TextField
@@ -207,17 +205,26 @@ export default function ModalCadastrarUsuario({
             }}
           />
 
-          {/* Curso (ra[0].course) */}
-          <TextField
-            required
-            fullWidth
-            name='ra[0].course'
-            type="text"
-            size="small"
-            onChange={onChange}
-            value={formData.ra?.[0]?.course || ''}
-            placeholder='Curso*'
-          />
+          {/* Curso (ra[0].course_id) */}
+          <FormControl fullWidth>
+            <InputLabel id="course-select-label">Curso *</InputLabel>
+            <Select
+              required
+              labelId="course-select-label"
+              name='ra[0].course_id'
+              size='small'
+              sx={{ padding: '5px' }}
+              value={formData.ra?.[0]?.course_id || ''}
+              onChange={onChange as any}
+              label='Curso *'
+            >    
+              <MenuItem value={1}>Geral</MenuItem>
+              <MenuItem value={2}>Engenharia Civil</MenuItem>
+              <MenuItem value={3}>Engenharia de Software</MenuItem>
+              <MenuItem value={4}>Engenharia Elétrica</MenuItem>
+              <MenuItem value={5}>Engenharia Mecânica</MenuItem>
+            </Select>
+          </FormControl>
 
           {/* Senhas só para perfis diferentes de STUDENT; só aparece se o usuário já estiver informado alguma role*/}
           {formData.role && formData.role !== 'STUDENT' && (

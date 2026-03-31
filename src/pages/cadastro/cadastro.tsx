@@ -9,7 +9,6 @@ import {
   InputLabel, Select
 } from '@mui/material';
 import { useIsMobile } from '../../hooks/useIsMobile';
-import type { SelectChangeEvent } from '@mui/material/Select';
 import AddIcon from '@mui/icons-material/Add';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
 import EditIcon from '@mui/icons-material/Edit';
@@ -108,7 +107,7 @@ export default function Cadastro() {
     confirmPassword: '',
     role: '',
     phone: [{ value: '' }],
-    ra: [{ value: '', course: '' }],
+    ra: [{ value: '', course_id: 1 }],
   });
 
   const [formDataEditar, setFormDataEditar] = useState<FormDataType>({
@@ -118,13 +117,18 @@ export default function Cadastro() {
     confirmPassword: '',
     role: '',
     phone: [{ value: '' }],
-    ra: [{ value: '', course: '' }]
+    ra: [{ value: '', course_id: 1 }]
   });
 
   const [editPassword, setEditPassword] = useState(false);
 
   const onChangeCadastrar = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
+
+    const parsedValue =
+    name.includes("course_id")
+      ? value === "" ? "" : Number(value)
+      : value;
 
     setFormDataCadastrar((prev) => {
       const newData = { ...prev };
@@ -140,13 +144,18 @@ export default function Cadastro() {
         current = current[key];
       }
 
-      current[path[path.length - 1]] = value;
+      current[path[path.length - 1]] = parsedValue;
       return newData;
     });
   };
 
   const onChangeEditar = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
+
+    const parsedValue =
+    name.includes("course_id")
+      ? value === "" ? "" : Number(value)
+      : value;
 
     // SE FOR CAMPO SIMPLES (name, email, password)
     if (!name.includes('.') && !name.includes('[')) {
@@ -173,7 +182,7 @@ export default function Cadastro() {
         current = current[key];
       }
 
-      current[path[path.length - 1]] = value;
+      current[path[path.length - 1]] = parsedValue;
       return newData;
     });
   };
@@ -183,12 +192,6 @@ export default function Cadastro() {
     setAnchorEl(event.currentTarget);
     setMenuUser(user); // ← salva o usuário do botão clicado
   };
-
-  const handleSelectCadastrar = (e: SelectChangeEvent<string>) =>
-    setFormDataCadastrar({ ...formDataCadastrar, [e.target.name]: e.target.value });
-
-  const handleSelectEditar = (e: SelectChangeEvent<string>) =>
-    setFormDataEditar({ ...formDataEditar, [e.target.name]: e.target.value });
 
   const [, setUserToEdit] = useState<FormDataType | null>(null);
 
@@ -205,9 +208,13 @@ export default function Cadastro() {
       confirmPassword: '',
       role: clonedUser.role || '',
       phone: clonedUser.phone?.length ? clonedUser.phone : [{ value: '' }],
-      ra: clonedUser.ra?.length ? clonedUser.ra : [{ value: '', course: '' }],
+      ra: clonedUser.ra?.length
+        ? clonedUser.ra.map((r: any) => ({
+            ...r,
+            course_id: r.course_id ?? r.course?.id ?? '',
+          }))
+        : [{ value: '', course_id: '' }],
     });
-
   
     setOpenEditar(true);
   };
@@ -248,7 +255,7 @@ export default function Cadastro() {
         role: formDataCadastrar.role,
         phone: cleanedPhone?.[0]?.value || '',
         ra: formDataCadastrar.ra?.[0]?.value || '',
-        course: formDataCadastrar.ra?.[0]?.course || '',
+        course_id: formDataCadastrar.ra?.[0]?.course_id || 1,
       };
       
       // Para coordenador/supervisor, adiciona a senha
@@ -282,6 +289,7 @@ export default function Cadastro() {
         }
       );
 
+      // Ajustar esse pop-up depois que tiver a resposta do backend, pra mostrar mensagens de erro específicas (ex: email já existe, etc)
       // Pop-up de sucesso
       Swal.fire({
         icon: 'success',
@@ -310,7 +318,7 @@ export default function Cadastro() {
         confirmPassword: '',
         role: '',
         phone: [{ value: '' }],
-        ra: [{ value: '', course: '' }],
+        ra: [{ value: '', course_id: 1 }],
       });
     } catch (err) {
       if (axios.isAxiosError(err) && err.response) {
@@ -378,10 +386,13 @@ export default function Cadastro() {
         user: {
           name: formDataEditar.name,
           email: formDataEditar.email,
-          ra: formDataEditar.ra?.[0]?.value || "",
           role: formDataEditar.role,
           ...(editPassword || roleChangedFromStudentToAcademic ? { password: formDataEditar.password } : {})
         },
+        ra: {
+          value: formDataEditar.ra?.[0]?.value || "",
+          course_id: formDataEditar.ra?.[0]?.course_id || 1,
+        }
       };
   
       // incluir senha somente se o usuário estiver alterando
@@ -401,7 +412,7 @@ export default function Cadastro() {
       });
 
       // ======================================================
-      // 2) TELEFONES
+      // 2) PUT TELEFONES
       // ======================================================
 
       // Telefone que existiam no banco antes da edição
@@ -466,13 +477,19 @@ export default function Cadastro() {
       }
 
       // ======================================================
-      // 3) REFRESH USERS
+      // 3) PUT CURSOS E RA
+      // ======================================================
+
+
+      // ======================================================
+      // 4) REFRESH USERS
       // ======================================================
       await fetchUsers();
 
       // ======================================================
-      // 4) FEEDBACK
+      // 5) FEEDBACK
       // ======================================================
+      // Ajustar esse pop-up depois que tiver a resposta do backend, pra mostrar mensagens de erro específicas (ex: email já existe, etc)
       Swal.fire({
         icon: "success",
         iconColor: "#102753",
@@ -602,20 +619,20 @@ export default function Cadastro() {
           onChange={(e) => { setSearchTerm(e.target.value); setPage(0)}}
         />
         <FormControl variant="outlined" size="small" sx={{ width: '100%', mt: { xs: 1, md: 0 }, maxWidth: { md: '150px' } }}>
-        <InputLabel>Situação</InputLabel>
-        <Select
-          value={situationFilter}
-          onChange={(e) => {
-            setSituationFilter(e.target.value as 'ALL' | 'ACTIVE' | 'DELETED');
-            setPage(0);
-          }}
-          label="Situação"
-        >
-          <MenuItem value="ALL">Todos</MenuItem>
-          <MenuItem value="ACTIVE">Ativos</MenuItem>
-          <MenuItem value="DELETED">Deletados</MenuItem>
-        </Select>
-      </FormControl>
+          <InputLabel>Situação</InputLabel>
+          <Select
+            value={situationFilter}
+            onChange={(e) => {
+              setSituationFilter(e.target.value as 'ALL' | 'ACTIVE' | 'DELETED');
+              setPage(0);
+            }}
+            label="Situação"
+          >
+            <MenuItem value="ALL">Todos</MenuItem>
+            <MenuItem value="ACTIVE">Ativos</MenuItem>
+            <MenuItem value="DELETED">Deletados</MenuItem>
+          </Select>
+        </FormControl>
     </Card>
 
       {/* Tabela */}
@@ -667,7 +684,7 @@ export default function Cadastro() {
                       overflow: 'hidden',
                       textOverflow: 'ellipsis',
                     }}
-                  >{roleLabels[user.role] || user.role}</TableCell>
+                  >{roleLabels[user.role] || 'user.role'}</TableCell>
 
                   <TableCell align="center"
                     sx={{
@@ -688,7 +705,7 @@ export default function Cadastro() {
                       textOverflow: 'ellipsis',
                       whiteSpace: 'normal'
                     }}
-                  >{user.ra?.[0]?.course || '-'}</TableCell>
+                  >{user.ra?.[0]?.course?.name || '-'}</TableCell>
 
                   <TableCell align="center"
                     sx={{
@@ -860,7 +877,6 @@ export default function Cadastro() {
         onClose={() => setOpenCadastrar(false)}
         formData={formDataCadastrar}
         onChange={onChangeCadastrar}
-        onSelect={handleSelectCadastrar}
         onSubmit={handleSubmitCadastrar}
       />
       <ModalEditarUsuario
@@ -868,7 +884,6 @@ export default function Cadastro() {
         onClose={() => setOpenEditar(false)}
         formData={formDataEditar}
         onChange={onChangeEditar}
-        onSelect={handleSelectEditar}
         onSubmit={handleSubmitEditar}
         editPassword={editPassword}
         setEditPassword={setEditPassword}
