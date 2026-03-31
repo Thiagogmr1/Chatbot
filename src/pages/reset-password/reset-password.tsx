@@ -39,7 +39,7 @@ export default function ResetPassword() {
       }
 
       try {
-        const { data } = await api.get(`/auth/validate-token/${token}`);
+        const { data } = await api.get(`/validate-token/${token}`);
 
         if (data.success) {
           setTokenValid(true);
@@ -84,7 +84,7 @@ export default function ResetPassword() {
     }
 
     try {
-      const { data } = await api.post("/auth/reset-password", {
+      const { data } = await api.post("/reset-password", {
         token,
         password,
       });
