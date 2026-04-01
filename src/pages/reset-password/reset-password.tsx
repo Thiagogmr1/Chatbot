@@ -10,6 +10,7 @@ import {
 } from "@mui/material";
 import Swal from "sweetalert2";
 import api from "../../services/api";
+import Logo from '../../assets/Logo/logoUni.png';
 import { useNavigate } from "react-router-dom";
 
 export default function ResetPassword() {
@@ -134,23 +135,28 @@ export default function ResetPassword() {
             alignItems: "center",
           }}
         >
+          <Box>
+          <img src={Logo} alt="Logo da Uni" style={{ display: 'flex', margin: '0 auto' }}/>
           <Typography variant="h5" textAlign="center" mb={2}>
             Redefinir Senha
           </Typography>
+          </Box>
 
           {loadingToken ? (
             <Box sx={{ display: "flex", justifyContent: "center", py: 4 }}>
               <CircularProgress />
             </Box>
           ) : tokenValid ? (
+
             <Box
-              sx={{
-                width: "100%",
-                display: "flex",
-                flexDirection: "column",
-                gap: 2,
-              }}
+            sx={{
+              width: "100%",
+              display: "flex",
+              flexDirection: "column",
+              gap: 2,
+            }}
             >
+              
               <Box>
                 <Typography variant="body2" sx={{ mb: 1, fontWeight: 500 }}>
                   Nova senha *
