@@ -2,14 +2,15 @@ import { useEffect, useState } from "react";
 import {
   Box,
   Button,
-  Card,
-  CardContent,
   CircularProgress,
   TextField,
   Typography,
+  Container,
+  Paper
 } from "@mui/material";
 import Swal from "sweetalert2";
 import api from "../../services/api";
+import Logo from '../../assets/Logo/logoUni.png';
 import { useNavigate } from "react-router-dom";
 
 export default function ResetPassword() {
@@ -21,7 +22,6 @@ export default function ResetPassword() {
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
 
-  // pega token da URL
   const token = new URLSearchParams(window.location.search).get("token");
 
   useEffect(() => {
@@ -32,14 +32,13 @@ export default function ResetPassword() {
           title: "Token inválido",
           text: "O link de redefinição está incompleto.",
           confirmButtonColor: "#1a2852",
-          width: "450px",
         });
         navigate("/login");
         return;
       }
 
       try {
-        const { data } = await api.get(`/auth/validate-token/${token}`);
+        const { data } = await api.get(`/validate-token/${token}`);
 
         if (data.success) {
           setTokenValid(true);
@@ -84,7 +83,7 @@ export default function ResetPassword() {
     }
 
     try {
-      const { data } = await api.post("/auth/reset-password", {
+      const { data } = await api.post("/reset-password", {
         token,
         password,
       });
@@ -104,7 +103,7 @@ export default function ResetPassword() {
           text: data.message || "Não foi possível redefinir a senha.",
         });
       }
-    } catch (err) {
+    } catch {
       Swal.fire({
         icon: "error",
         title: "Erro no servidor",
@@ -116,55 +115,110 @@ export default function ResetPassword() {
   return (
     <Box
       sx={{
+        width: "100vw",
         height: "100vh",
+        bgcolor: "#1a2852",
         display: "flex",
-        alignItems: "center",
         justifyContent: "center",
-        background: "#f5f6fa",
+        alignItems: "center",
       }}
     >
-      <Card sx={{ width: 380, padding: 2 }}>
-        <CardContent>
+      <Container maxWidth="xs">
+        <Paper
+          elevation={3}
+          sx={{
+            padding: 4,
+            borderRadius: 2,
+            bgcolor: "white",
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+          }}
+        >
+          <Box>
+          <img src={Logo} alt="Logo da Uni" style={{ display: 'flex', margin: '0 auto' }}/>
           <Typography variant="h5" textAlign="center" mb={2}>
             Redefinir Senha
           </Typography>
+          </Box>
 
           {loadingToken ? (
             <Box sx={{ display: "flex", justifyContent: "center", py: 4 }}>
               <CircularProgress />
             </Box>
           ) : tokenValid ? (
-            <>
-              <TextField
-                label="Nova Senha"
-                type="password"
-                fullWidth
-                margin="normal"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
 
-              <TextField
-                label="Confirmar Senha"
-                type="password"
-                fullWidth
-                margin="normal"
-                value={confirm}
-                onChange={(e) => setConfirm(e.target.value)}
-              />
+            <Box
+            sx={{
+              width: "100%",
+              display: "flex",
+              flexDirection: "column",
+              gap: 2,
+            }}
+            >
+              
+              <Box>
+                <Typography variant="body2" sx={{ mb: 1, fontWeight: 500 }}>
+                  Nova senha *
+                </Typography>
+
+                <TextField
+                  fullWidth
+                  type="password"
+                  size="small"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  sx={{
+                    "& .MuiOutlinedInput-root": {
+                      borderRadius: 1,
+                    },
+                  }}
+                />
+              </Box>
+
+              <Box>
+                <Typography variant="body2" sx={{ mb: 1, fontWeight: 500 }}>
+                  Confirmar senha *
+                </Typography>
+
+                <TextField
+                  fullWidth
+                  type="password"
+                  size="small"
+                  value={confirm}
+                  onChange={(e) => setConfirm(e.target.value)}
+                  sx={{
+                    "& .MuiOutlinedInput-root": {
+                      borderRadius: 1,
+                    },
+                  }}
+                />
+              </Box>
 
               <Button
                 variant="contained"
-                fullWidth
-                sx={{ mt: 2 }}
                 onClick={handleReset}
+                disabled={!password || !confirm}
+                sx={{
+                  mt: 1,
+                  bgcolor: "#1a2852",
+                  "&:hover": {
+                    bgcolor: "#141e3d",
+                  },
+                  width: "100%",
+                  borderRadius: 1,
+                  py: 1,
+                  textTransform: "uppercase",
+                  opacity: !password || !confirm ? 0.5 : 1,
+                  cursor: !password || !confirm ? "not-allowed" : "pointer",
+                }}
               >
-                Redefinir Senha
+                REDEFINIR SENHA
               </Button>
-            </>
+            </Box>
           ) : null}
-        </CardContent>
-      </Card>
+        </Paper>
+      </Container>
     </Box>
   );
 }
