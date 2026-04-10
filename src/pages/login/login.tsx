@@ -217,7 +217,7 @@ function LoginPage() {
                 size="small"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="testinho@gmail.com"
+                placeholder="E-mail institucional"
                 sx={{ 
                   '& .MuiOutlinedInput-root': {
                     borderRadius: 1,
